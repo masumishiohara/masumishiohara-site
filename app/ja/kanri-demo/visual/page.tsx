@@ -14,11 +14,11 @@ const PAGES: Page[] = [
 ];
 
 const frameWidth = 1280;
+const frameHeight = 900;
 
 export default function VisualSelectorPage() {
   const [path, setPath] = useState("/");
   const [viewWidth, setViewWidth] = useState(850);
-  const [pageHeight, setPageHeight] = useState(1000);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [selected, setSelected] = useState<ImageItem | null>(null);
   const [status, setStatus] = useState("ページを読み込んでいます…");
@@ -65,11 +65,6 @@ export default function VisualSelectorPage() {
     try {
       if (!frame.contentDocument) throw new Error("unavailable");
       doc = frame.contentDocument;
-      // プレビューのiframeはページ全体の高さに伸びるため、svh指定のヒーローが無制限に伸びないようにする。
-      // 実サイトのCSSではなく、このiframe内の表示だけを補正する。
-      if (frame.contentWindow?.location.pathname === "/") {
-        doc.querySelector<HTMLElement>("main > section:first-of-type")?.style.setProperty("min-height", "864px", "important");
-      }
     } catch {
       setStatus("このページは埋め込み表示を許可していません。安全のためページを移動せずに停止しました。");
       return;
@@ -91,7 +86,6 @@ export default function VisualSelectorPage() {
           position: percentage < 34 ? "ページ上部" : percentage < 68 ? "ページ中央付近" : "ページ下部",
         };
       });
-      setPageHeight(Math.min(60000, docHeight + 16));
       setImages(data);
       setStatus(data.length ? "実際のページを表示しています。赤枠にしたい画像を、ページ上でクリックしてください。" : "このページにはクリックできる画像がありません。ほかのページを選んでください。");
       return data;
@@ -133,7 +127,6 @@ export default function VisualSelectorPage() {
     setSelected(null);
     setImages([]);
     setStatus("ページを読み込んでいます…");
-    setPageHeight(1000);
     highlightedRef.current = null;
     setShowFinal(false);
   };
@@ -147,7 +140,7 @@ export default function VisualSelectorPage() {
   };
 
   const scale = overview ? Math.min(1, viewWidth / frameWidth) : 1;
-  const displayedHeight = pageHeight * scale;
+  const displayedHeight = frameHeight * scale;
 
   return (
     <main className={styles.app}>
@@ -167,7 +160,7 @@ export default function VisualSelectorPage() {
           {PAGES.map(page => <option value={page.path} key={page.path}>{page.label}</option>)}
         </select>
         <div className={styles.pager}>
-          <button className={overview ? styles.active : styles.inactive} onClick={() => setOverview(true)}>ページ全体を縮小して見る</button>
+          <button className={overview ? styles.active : styles.inactive} onClick={() => setOverview(true)}>ページを縮小して見る</button>
           <button className={!overview ? styles.active : styles.inactive} onClick={() => setOverview(false)}>大きく見る</button>
         </div>
       </section>
@@ -178,7 +171,7 @@ export default function VisualSelectorPage() {
             <div><strong>実際のページの表示</strong><span>{path}（プレビュー環境内）</span></div>
             <span className={styles.tag}>閲覧専用</span>
           </div>
-          <p className={styles.instruction}>👇 ページを上から下まで見て、変更したい画像を直接クリックしてください。画像が赤枠で囲まれます。</p>
+          <p className={styles.instruction}>👇 左側のページ内をスクロールして全体を確認し、変更したい画像を直接クリックしてください。画像が赤枠で囲まれます。</p>
           <div className={styles.browserScroll} ref={wrapperRef}>
             <div className={styles.scaledPage} style={{height: displayedHeight, width: overview ? frameWidth * scale : frameWidth}}>
               <iframe
@@ -188,7 +181,7 @@ export default function VisualSelectorPage() {
                 onLoad={onFrameLoad}
                 title="公開ページ全体の配置を確認する（閲覧専用）"
                 className={styles.realPage}
-                style={{width: frameWidth, height: pageHeight, transform: `scale(${scale})`}}
+                style={{width: frameWidth, height: frameHeight, transform: `scale(${scale})`}}
               />
             </div>
           </div>
