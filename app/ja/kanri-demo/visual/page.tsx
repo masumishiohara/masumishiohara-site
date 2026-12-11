@@ -95,12 +95,12 @@ export default function VisualSelectorPage() {
     const initial = updateImages();
     const onClick = (event: MouseEvent) => {
       const target = event.target;
-      if (!(target instanceof frame.contentWindow!.HTMLElement)) return;
+      if (!target || !(target as Element).closest) return;
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
       const image = target.closest("img");
-      if (image instanceof frame.contentWindow!.HTMLImageElement) {
+      if (image && image.tagName.toLowerCase() === "img") {
         markImage(image as HTMLImageElement, initial);
       }
     };
@@ -112,7 +112,7 @@ export default function VisualSelectorPage() {
     const imageObserver = new MutationObserver(() => {
       const latest = updateImages();
       // 見た目が動いた場合にも選択情報がずれないようにする。
-      if (selected && latest.length < selected.index) setSelected(null);
+      if (latest.length === 0) setSelected(null);
     });
     imageObserver.observe(doc.body, { childList: true, subtree: true });
     return () => {
@@ -120,7 +120,7 @@ export default function VisualSelectorPage() {
       doc.removeEventListener("submit", onSubmit, true);
       imageObserver.disconnect();
     };
-  }, [markImage, selected]);
+  }, [markImage]);
 
   // iframeの同一ページ表示を切り替えるときは選択をリセット。
   const switchPage = (next: string) => {
