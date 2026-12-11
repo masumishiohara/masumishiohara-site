@@ -99,7 +99,7 @@ export default function VisualSelectorPage() {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
-      const image = target.closest("img");
+      const image = (target as Element).closest("img");
       if (image && image.tagName.toLowerCase() === "img") {
         markImage(image as HTMLImageElement, initial);
       }
