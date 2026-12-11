@@ -15,8 +15,8 @@
     "next": "^16.4.6",
     "next-sanity": "^13.5.0",
     "postcss": "^8.4.47",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "sanity": "^6.23.0",
     "styled-components": "^6.4.3",
     "tailwindcss": "^3.4.1",
@@ -26,6 +26,30 @@
     "@vercel/frameworks": {
       "js-yaml": "3.15.2",
       "smol-toml": "1.9.1"
+    },
+    "@module-federation/dts-plugin": {
+      "ws": "8.23.2"
+    },
+    "@oclif/core@4": {
+      "minimatch": "11.0.12"
+    },
+    "node-html-parser": {
+      "css-select": "7.0.0"
+    },
+    "skills": {
+      "tar": "8.1.7"
+    },
+    "@sanity/cli": {
+      "tar": "8.1.7"
+    },
+    "@sanity/workbench-cli": {
+      "tar": "8.1.7"
+    },
+    "@sanity/cli-build": {
+      "dompurify": "3.5.1"
+    },
+    "isomorphic-dompurify": {
+      "dompurify": "3.5.1"
     }
   }
 }
