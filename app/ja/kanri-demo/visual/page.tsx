@@ -65,6 +65,11 @@ export default function VisualSelectorPage() {
     try {
       if (!frame.contentDocument) throw new Error("unavailable");
       doc = frame.contentDocument;
+      // プレビューのiframeはページ全体の高さに伸びるため、svh指定のヒーローが無制限に伸びないようにする。
+      // 実サイトのCSSではなく、このiframe内の表示だけを補正する。
+      if (frame.contentWindow?.location.pathname === "/") {
+        doc.querySelector<HTMLElement>("main > section:first-of-type")?.style.setProperty("min-height", "864px", "important");
+      }
     } catch {
       setStatus("このページは埋め込み表示を許可していません。安全のためページを移動せずに停止しました。");
       return;
