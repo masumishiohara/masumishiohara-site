@@ -70,6 +70,7 @@ export default function KanriDemoPage() {
             <div className={styles.eyebrow}>まず、やりたいことを選んでください</div>
             <h1>今日は何をしますか？</h1>
             <p className={styles.lead}>専門用語を覚える必要はありません。画面の案内に沿って進めます。</p>
+            <div style={{marginBottom:24,padding:20,background:"#fff0ed",border:"2px solid #e44c3b",borderRadius:14}}><strong style={{display:"block",marginBottom:8,fontSize:18}}>実際のページ全体を見ながら変更場所を選べます</strong><p style={{margin:"0 0 14px",fontSize:14}}>ページをそのまま表示し、変えたい画像を直接押すと赤枠で示す新しい画面です。まだ保存・公開はできません。</p><a href="/ja/kanri-demo/visual" style={{display:"inline-block",padding:"12px 18px",borderRadius:9,background:"#2e6340",color:"white",fontWeight:700,textDecoration:"none"}}>実際のページを見て、画像の場所を選ぶ ›</a></div>
             <div className={styles.actionGrid}>
               <button className={styles.actionCard} onClick={() => setStage("where")}><span className={styles.actionIcon}>＋</span><strong>新しい作品を追加する</strong><span>写真・作品名・説明を登録する練習</span><b>ここから始める ›</b></button>
               <button className={styles.actionCard} onClick={() => setStage("where")}><span className={styles.actionIcon}>✎</span><strong>作品を直す</strong><span>写真や文章を変更する画面の練習</span><b>場所を選ぶ ›</b></button>
