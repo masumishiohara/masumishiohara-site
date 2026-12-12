@@ -1,0 +1,41 @@
+.app { min-height: 100vh; padding: 22px clamp(10px, 2.3vw, 44px); background: #f5f4f0; color: #20392f; font: 14px/1.55 "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
+.app h1 { font-size: 24px; font-weight: 650; }
+.app a { font-size: 13px; color: #486256; }
+.header,.controls,.tools,.toggle,.position { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.header { justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #d1d9d3; margin-bottom: 12px; }
+.app button,.app select { font: inherit; font-weight: 600; color: #254737; background: white; border: 1px solid #c2cec7; border-radius: 7px; padding: 9px 13px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+.app button:hover,.app a:hover { color: #101a15; background: #e7eee9; }
+.app button[aria-pressed=true] { background: #244c3b; color: white; }
+.toggle { gap: 0; }
+.toggle button:first-child { border-radius: 7px 0 0 7px; }
+.toggle button:last-child { border-radius: 0 7px 7px 0; }
+.tools { margin: 12px 0; font-size: 13px; }
+.tools button { padding: 6px 11px; }
+.tools span:first-child { font-weight: bold; }
+.dimensions { margin-right: auto; color: #51635a; }
+.warning { font-size: 13px; color: #724e19; background: #fff2d9; border-left: 3px solid #c38329; margin: 8px 0; padding: 7px 12px; }
+.board { border-radius: 12px; background: #e1e4df; overflow: hidden; }
+.pair,.labels { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.labels { text-align: center; font-size: 15px; color: #34463e; }
+.labels strong { padding: 10px 0; }
+.labels strong:last-child { color: #1c5a40; background: #d4e7db; }
+.scroll { overflow: hidden auto; position: relative; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.pair { position: sticky; top: 0; }
+.column { display: flex; justify-content: center; overflow: clip; }
+.column iframe { display: block; border: none; max-width: none; pointer-events: none; transform-origin: top left; }
+.position { padding: 10px 15px; font-size: 12px; color: #34463e; }
+.position input { flex: 1; min-width: 0; height: 24px; accent-color: #24513b; cursor: pointer; }
+.position span:last-child { width: 42px; text-align: right; }
+.note { font-size: 13px; color: #52645a; margin-top: 12px; }
+@media(max-width:700px) {
+  .app { padding-top: 12px; font-size: 13px; }
+  .app h1 { font-size: 20px; }
+  .controls { gap: 6px; }
+  .controls select { width: 100%; }
+  .labels { font-size: 13px; }
+  .tools { gap: 6px; }
+  .tools span:first-child { flex: 1 0 58%; }
+}
+/* 比較画面の外側だけナビゲーションを省き、左右のページ内には公開時のヘッダーを残す。 */
+:global(body):has(.app) > :global(.museuGlobalHeader) { display: none; }

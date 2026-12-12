@@ -2,95 +2,12 @@
 
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
-import { workSeries } from "../../../work-series-data";
+import {
+  type EditTarget, type ImageItem, type SavedPhotoDraft, clampPosition, draftKey, draftRequest,
+  imageSelector, readDraft, resolveEditTarget, sameTarget,
+} from "./drafts";
 
 type Page = { path: string; label: string; note: string };
-type EditTarget = {
-  slotId: string;
-  seriesSlug: string;
-  sourcePage: string;
-  sourceExpression: string;
-  assetPath: string;
-  label: string;
-  verified: boolean;
-};
-type ImageItem = {
-  index: number; alt: string; src: string; top: number; position: string;
-  target?: EditTarget;
-};
-
-// この管理画面がソースの参照先まで照合できる、明示的な編集スロットだけを扱う。
-// DOM上の画像番号だけでは照合済みとは判定しない。
-function resolveEditTarget(pagePath: string, img: HTMLImageElement): EditTarget | undefined {
-  const slotId = img.getAttribute("data-editor-slot") || "";
-  const seriesSlug = img.getAttribute("data-editor-series") || "";
-  const declaredAsset = img.getAttribute("data-editor-asset") || "";
-  if (!slotId || !seriesSlug || !declaredAsset) return undefined;
-
-  const series = workSeries.find((entry) => entry.slug === seriesSlug);
-  if (!series || img.ownerDocument.location.pathname !== pagePath) return undefined;
-  const slots = img.ownerDocument.querySelectorAll("[data-editor-slot]");
-  if (Array.from(slots).filter(el => el.getAttribute("data-editor-slot") === slotId).length !== 1) return undefined;
-
-  let sourcePage = "";
-  let sourceExpression = "";
-  let label = "";
-
-  if (pagePath === "/") {
-    sourcePage = "app/page.tsx";
-    if (slotId === "home-hero" && seriesSlug === "black-ground-botanical-works") {
-      sourceExpression = "primarySeries.heroImage";
-      label = "英語トップページ・右側メイン作品";
-    } else if (slotId === `home-series-${seriesSlug}` && workSeries.slice(0, 6).includes(series)) {
-      sourceExpression = "featuredSeries.map(series => series.heroImage)";
-      label = "英語トップページ・作品シリーズ一覧";
-    } else if (slotId === "home-material-canvas" && seriesSlug === "canvas-botanical-studies") {
-      sourceExpression = "canvasSeries.heroImage";
-      label = "英語トップページ・素材紹介";
-    } else if (slotId === "home-signature-vellum" && seriesSlug === "vellum-fruit-studies") {
-      sourceExpression = "vellumSeries.heroImage";
-      label = "英語トップページ・羊皮紙作品";
-    }
-  } else if (pagePath === "/projects/botanical-portraits" &&
-             slotId === `works-index-series-${seriesSlug}`) {
-    sourcePage = "app/projects/botanical-portraits/page.tsx";
-    sourceExpression = "workSeries.map(series => series.heroImage)";
-    label = "作品シリーズ一覧・該当カード";
-  }
-
-  if (!sourceExpression) return undefined;
-  let actualAsset = "";
-  try {
-    const url = new URL(img.currentSrc || img.src, img.ownerDocument.baseURI);
-    if (url.origin === location.origin && url.href === img.src) actualAsset = url.pathname;
-  } catch { /* 未解決の画像は照合不一致にする */ }
-
-  return {
-    slotId, seriesSlug, sourcePage, sourceExpression,
-    assetPath: series.heroImage, label,
-    verified: declaredAsset === series.heroImage && actualAsset === series.heroImage,
-  };
-}
-function sameTarget(a?: EditTarget, b?: EditTarget) {
-  return !!a?.verified && !!b?.verified && a.slotId === b.slotId &&
-    a.seriesSlug === b.seriesSlug && a.assetPath === b.assetPath &&
-    a.sourcePage === b.sourcePage && a.sourceExpression === b.sourceExpression;
-}
-
-const imageSelector = "main img, header img, footer img";
-
-type SavedPhotoDraft = {
-  key: string;
-  file: Blob;
-  name: string;
-  fitPercent: number;
-  paddingColor: string;
-  offsetX: number;
-  offsetY: number;
-  savedAt: string;
-  // 新しい下書きではソース上の位置も記録。旧下書きには存在しなくても復元可能。
-  sourceTarget?: EditTarget;
-};
 type PhotoPreviewRecord = {
   image: HTMLImageElement;
   url: string;
@@ -104,64 +21,6 @@ type PhotoPreviewRecord = {
   dispose: () => void;
 };
 
-// ブラウザーのIndexedDBだけに保存する。Sanityや外部サーバーには通信しない。
-const DRAFT_DATABASE = "masumi-shiohara-local-image-drafts";
-const DRAFT_STORE = "visual-drafts";
-const draftKey = (page: string, image: ImageItem) => page + "::" + image.index + "::" + image.src;
-
-function openDraftDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === "undefined") {
-      reject(new Error("このブラウザーはローカル下書き保存に対応していません。"));
-      return;
-    }
-    const request = indexedDB.open(DRAFT_DATABASE, 1);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(DRAFT_STORE)) {
-        request.result.createObjectStore(DRAFT_STORE, { keyPath: "key" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("ブラウザーの保存領域を開けません。"));
-    request.onblocked = () => reject(new Error("保存領域が使用中です。別タブを閉じてください。"));
-  });
-}
-
-async function draftRequest<T>(
-  mode: IDBTransactionMode,
-  perform: (store: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-  const db = await openDraftDatabase();
-  return new Promise<T>((resolve, reject) => {
-    let result: T;
-    let finished = false;
-    const fail = (reason: unknown) => {
-      if (finished) return;
-      finished = true;
-      db.close();
-      reject(reason || new Error("ローカル下書きの処理に失敗しました。"));
-    };
-    try {
-      const tx = db.transaction(DRAFT_STORE, mode);
-      const request = perform(tx.objectStore(DRAFT_STORE));
-      request.onsuccess = () => { result = request.result; };
-      tx.oncomplete = () => {
-        if (finished) return;
-        finished = true;
-        db.close();
-        resolve(result);
-      };
-      tx.onerror = () => fail(tx.error);
-      tx.onabort = () => fail(tx.error);
-      request.onerror = () => fail(request.error);
-    } catch (error) {
-      fail(error);
-    }
-  });
-}
-
-const readDraft = (key: string) =>
-  draftRequest<SavedPhotoDraft | undefined>("readonly", (store) => store.get(key));
 // 別タブで更新された下書きを古い情報で上書きしない。照合と更新は同じトランザクション内で行う。
 async function updateDraft(key: string, expectedDate: string | undefined, target: EditTarget,
                            stillSelected: () => boolean, replacement?: SavedPhotoDraft) {
@@ -197,6 +56,7 @@ const frameHeight = 900;
 
 export default function VisualSelectorPage() {
   const [path, setPath] = useState("/");
+  const [frameReady, setFrameReady] = useState(false);
   const [viewWidth, setViewWidth] = useState(0);
   const [offsets, setOffsets] = useState({ x: 0, y: 0 });
   const [photoReady, setPhotoReady] = useState(false);
@@ -376,6 +236,7 @@ export default function VisualSelectorPage() {
     const onSubmit = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation(); };
     doc.addEventListener("click", onClick, true);
     doc.addEventListener("submit", onSubmit, true);
+    setFrameReady(true);
 
     // 選択とページレイアウトの照合だけ。ページ内の動作や投稿は行いません。
     const imageObserver = new MutationObserver(() => {
@@ -410,6 +271,7 @@ export default function VisualSelectorPage() {
   const switchPage = (next: string) => {
     restorePreview();
     cleanupFrame.current?.();
+    setFrameReady(false);
     setPath(next);
     setSelected(null);
     setImages([]);
@@ -542,22 +404,7 @@ export default function VisualSelectorPage() {
       currentPercent = Math.max(25, Math.min(200, size));
       handle.setAttribute("aria-valuenow", String(currentPercent));
       const rect = overlay.getBoundingClientRect();
-      if (photo.naturalWidth > 0 && photo.naturalHeight > 0 && rect.width > 0 && rect.height > 0) {
-        const boxWidth = rect.width * currentPercent / 100;
-        const boxHeight = rect.height * currentPercent / 100;
-        const imageScale = Math.min(boxWidth / photo.naturalWidth, boxHeight / photo.naturalHeight);
-        const shownWidth = photo.naturalWidth * imageScale;
-        const shownHeight = photo.naturalHeight * imageScale;
-        // 100％を超えた場合は、はみ出した写真を枠内でパンできるようにする。
-        // 枠より小さい場合は、余白の中だけで写真を移動できる。
-        const maxX = Math.abs(rect.width - shownWidth) / 2;
-        const maxY = Math.abs(rect.height - shownHeight) / 2;
-        offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
-        offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
-      } else {
-        offsetX = 0;
-        offsetY = 0;
-      }
+      [offsetX, offsetY] = clampPosition(rect, photo, currentPercent, offsetX, offsetY);
       const x = Math.round(offsetX / Math.max(1, rect.width) * 1000) / 10;
       const y = Math.round(offsetY / Math.max(1, rect.height) * 1000) / 10;
       setOffsets(prev => prev.x === x && prev.y === y ? prev : { x, y });
@@ -842,6 +689,8 @@ export default function VisualSelectorPage() {
     node.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  const comparisonUrl = "/ja/kanri-demo/visual/compare" +
+    (path === "/projects/botanical-portraits" ? "?page=works" : "");
   const scale = overview ? Math.min(1, viewWidth / frameWidth) : 1;
   const displayedHeight = frameHeight * scale;
   const conflict = !!savedDraftInfo?.sourceTarget && !sameTarget(savedDraftInfo.sourceTarget, selected?.target);
@@ -857,7 +706,12 @@ export default function VisualSelectorPage() {
         </div>
       </header>
 
-      <div className={styles.warning}><strong>操作練習用です。</strong> 画像の場所を選び、写真を仮表示できます。本番サイトの画像変更・保存・公開は一切行いません。</div>
+      <div className={styles.warning}>
+        <span>下書きはこのブラウザーだけに保存されます。本番サイトには反映されません。</span>
+        <a className={styles.compare} href={comparisonUrl} target="_blank" rel="noopener">
+          保存した下書きを比較する ↗
+        </a>
+      </div>
 
       <section className={styles.controls}>
         <label htmlFor="page-select">どのページを見ますか？</label>
@@ -886,7 +740,7 @@ export default function VisualSelectorPage() {
                 onLoad={onFrameLoad}
                 title="公開ページ全体の配置を確認する（閲覧専用）"
                 className={styles.realPage}
-                style={{width: frameWidth, height: frameHeight, transform: `scale(${scale})`}}
+                style={{width: frameWidth, height: frameHeight, pointerEvents: frameReady ? "auto" : "none", transform: `scale(${scale})`}}
               />}
             </div>
           </div>
@@ -1017,6 +871,11 @@ export default function VisualSelectorPage() {
                         </button>}
                         <p>写真・拡大率・位置・余白色は変えず、確認済みの掲載場所だけを保存します。</p>
                       </>
+                    )}
+                    {canSave && savedDraftInfo.sourceTarget && (
+                      <a className={styles.compare} href={comparisonUrl} target="_blank" rel="noopener">
+                        保存した下書きを比較する ↗
+                      </a>
                     )}
                     <p>保存日時：{new Date(savedDraftInfo.savedAt).toLocaleString("ja-JP")}</p>
                     <button type="button" disabled={draftBusy || !canSave} onClick={loadLocalDraft}>保存した下書きを復元</button>
