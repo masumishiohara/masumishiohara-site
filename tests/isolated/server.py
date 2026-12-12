@@ -125,6 +125,9 @@ class Gate:
             return self.begin(body, cookie)
         if path == "/finish":
             return self.finish(body, cookie)
+        return self.upload(body, cookie)
+
+    def upload(self, body, cookie):
         require(set(body) == {"token", "expected", "image", "meta"})
         data = base64.b64decode(body["image"], validate=True)
         rev = self.vault.upload(body["token"], body["expected"], data, body["meta"],
@@ -169,12 +172,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def isolated(mode=None, *, vault_factory=Vault):
+def isolated(mode=None, *, vault_factory=Vault, gate_factory=Gate):
     require(mode == "isolated-test" and not os.getenv("VERCEL") and os.getenv("NODE_ENV") != "production")
     with ExitStack() as stack:
         vault = vault_factory(stack)
         server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Handler))
-        server.gate = Gate(f"http://localhost:{server.server_port}", vault)
+        server.gate = gate_factory(f"http://localhost:{server.server_port}", vault)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

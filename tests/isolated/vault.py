@@ -168,10 +168,12 @@ class Vault:
         require(re.fullmatch("[0-9a-f]{48}", token))
         self.db.execute("INSERT INTO requests VALUES (?,?,?)", (token, action, result))
 
-    def upload(self, token, expected, data, meta, guard):
+    def upload(self, token, expected, data, meta, guard, *, evidence=None):
         require(set(meta) == {"mime", "sourceTarget", "sha256", "fitPercent", "offsetX", "offsetY", "paddingColor"})
         require(expected == self.head() and expected["pending"] is None)
         item = record(data, meta, expected)
+        if evidence is not None:
+            item["review"] = evidence
         rev = item["revision"]
         with self.db:
             self.claim(token, "upload", rev)

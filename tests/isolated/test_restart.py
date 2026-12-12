@@ -101,7 +101,7 @@ def worker(paths, refs, keys, control, action, token):
         control.close()
 
 
-class Restart(unittest.TestCase):
+class ServerCase(unittest.TestCase):
     def setUp(self):
         stack = self.enterContext(ExitStack())
         self.paths = locations(stack)
@@ -115,11 +115,11 @@ class Restart(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(sha(ORIGINAL.read_bytes()), self.original)
 
-    def start(self, action, offline=False):
+    def start(self, action, offline=False, *, target=worker):
         supervisor, keys = CTX.Pipe()
         parent, child = CTX.Pipe()
         self.addCleanup(parent.close)
-        process = CTX.Process(target=worker, args=(self.paths, self.refs, keys, child, action, self.token))
+        process = CTX.Process(target=target, args=(self.paths, self.refs, keys, child, action, self.token))
         process.start()
         child.close()
         keys.close()
@@ -195,6 +195,8 @@ class Restart(unittest.TestCase):
         self.assertEqual(self.snapshot(), saved)
         return report["error"]
 
+
+class Restart(ServerCase):
     def test_restart_and_rotation(self):
         self.switch()
         for role in ("primary", "backup"):
