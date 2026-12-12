@@ -1,10 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 type Page = { path: string; label: string; note: string };
 type ImageItem = { index: number; alt: string; src: string; top: number; position: string };
+type PhotoPreviewRecord = {
+  image: HTMLImageElement;
+  src: string | null;
+  srcset: string | null;
+  sizes: string | null;
+  url: string;
+};
 const PAGES: Page[] = [
   { path: "/", label: "トップページ（英語）", note: "実際のトップページ全体を表示" },
   { path: "/ja", label: "日本語トップページ", note: "画像がない場合も、そのまま表示" },
@@ -24,9 +31,34 @@ export default function VisualSelectorPage() {
   const [status, setStatus] = useState("ページを読み込んでいます…");
   const [overview, setOverview] = useState(true);
   const [showFinal, setShowFinal] = useState(false);
+  const [previewName, setPreviewName] = useState("");
+  const [previewError, setPreviewError] = useState("");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const highlightedRef = useRef<HTMLImageElement | null>(null);
+  const previewRef = useRef<PhotoPreviewRecord | null>(null);
+
+  // ブラウザ内の一時プレビューだけを復元する。ファイルは送信・保存しない。
+  const restorePreview = useCallback(() => {
+    const previous = previewRef.current;
+    if (previous) {
+      const restoreAttribute = (key: "src" | "srcset" | "sizes", value: string | null) => {
+        if (value === null) previous.image.removeAttribute(key);
+        else previous.image.setAttribute(key, value);
+      };
+      restoreAttribute("src", previous.src);
+      restoreAttribute("srcset", previous.srcset);
+      restoreAttribute("sizes", previous.sizes);
+      URL.revokeObjectURL(previous.url);
+      previewRef.current = null;
+    }
+    setPreviewName("");
+    setPreviewError("");
+  }, []);
+
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current.url);
+  }, []);
 
   useEffect(() => {
     const element = wrapperRef.current;
@@ -39,6 +71,7 @@ export default function VisualSelectorPage() {
   }, []);
 
   const markImage = useCallback((img: HTMLImageElement, items: ImageItem[]) => {
+    if (previewRef.current && previewRef.current.image !== img) restorePreview();
     if (highlightedRef.current) {
       highlightedRef.current.style.removeProperty("outline");
       highlightedRef.current.style.removeProperty("outline-offset");
@@ -56,9 +89,10 @@ export default function VisualSelectorPage() {
     highlightedRef.current = img;
     setSelected(item);
     setShowFinal(false);
-  }, []);
+  }, [restorePreview]);
 
   const onFrameLoad = useCallback(() => {
+    restorePreview();
     const frame = iframeRef.current;
     if (!frame) return;
     let doc: Document;
@@ -119,16 +153,57 @@ export default function VisualSelectorPage() {
       doc.removeEventListener("submit", onSubmit, true);
       imageObserver.disconnect();
     };
-  }, [markImage]);
+  }, [markImage, restorePreview]);
 
   // iframeの同一ページ表示を切り替えるときは選択をリセット。
   const switchPage = (next: string) => {
+    restorePreview();
     setPath(next);
     setSelected(null);
     setImages([]);
     setStatus("ページを読み込んでいます…");
     highlightedRef.current = null;
     setShowFinal(false);
+  };
+
+  // 利用者が選んだ作品ファイルを、クリックした画像の位置へ一時表示する。
+  const previewFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || !selected) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+      setPreviewError("JPEG・PNG・WebP・AVIF形式の画像を選択してください。");
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setPreviewError("100MB以下の画像を選択してください。");
+      return;
+    }
+
+    const node = iframeRef.current?.contentDocument?.querySelectorAll<HTMLImageElement>(
+      "main img, header img, footer img"
+    )[selected.index - 1];
+    if (!node) {
+      setPreviewError("選択した画像の位置を確認できません。もう一度選んでください。");
+      return;
+    }
+
+    restorePreview();
+    const url = URL.createObjectURL(file);
+    previewRef.current = {
+      image: node,
+      src: node.getAttribute("src"),
+      srcset: node.getAttribute("srcset"),
+      sizes: node.getAttribute("sizes"),
+      url,
+    };
+    // 元画像のsrcsetを一時解除し、候補写真の表示を優先する。
+    node.removeAttribute("srcset");
+    node.removeAttribute("sizes");
+    node.setAttribute("src", url);
+    setPreviewName(file.name);
+    setStatus("作品写真を仮表示しました。サイトへの保存・公開は行っていません。");
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const jumpTo = (item: ImageItem) => {
@@ -152,7 +227,7 @@ export default function VisualSelectorPage() {
         </div>
       </header>
 
-      <div className={styles.warning}><strong>操作練習用です。</strong> ページの画像に赤枠を付けるだけで、本番サイトの変更・保存・公開は一切行いません。</div>
+      <div className={styles.warning}><strong>操作練習用です。</strong> 画像の場所を選び、写真を仮表示できます。本番サイトの画像変更・保存・公開は一切行いません。</div>
 
       <section className={styles.controls}>
         <label htmlFor="page-select">どのページを見ますか？</label>
@@ -169,7 +244,7 @@ export default function VisualSelectorPage() {
         <section className={styles.viewer}>
           <div className={styles.bar}>
             <div><strong>実際のページの表示</strong><span>{path}（プレビュー環境内）</span></div>
-            <span className={styles.tag}>閲覧専用</span>
+            <span className={styles.tag}>仮表示のみ・保存なし</span>
           </div>
           <p className={styles.instruction}>👇 左側のページ内をスクロールして全体を確認し、変更したい画像を直接クリックしてください。画像が赤枠で囲まれます。</p>
           <div className={styles.browserScroll} ref={wrapperRef}>
@@ -197,7 +272,26 @@ export default function VisualSelectorPage() {
               <p className={styles.alt}>画像の説明：{selected.alt}</p>
               <div className={styles.selectedNotice}>ページ全体の中で、<strong>赤枠が付いている画像</strong>を選んでいます。</div>
               <button className={styles.confirm} onClick={() => setShowFinal(true)}>この場所で間違いないか確認する</button>
-              {showFinal && <div className={styles.final}><strong>確認画面（練習用）</strong><p>「{PAGES.find(page => page.path === path)?.label}」の {selected.position} にある、赤枠の画像が変更候補です。</p><p><strong>まだ画像変更・保存・公開は行っていません。</strong></p><button onClick={() => setShowFinal(false)}>元の表示に戻る</button></div>}
+              {showFinal && <div className={styles.final}><strong>確認画面（練習用）</strong><p>「{PAGES.find(page => page.path === path)?.label}」の {selected.position} にある、赤枠の画像が変更候補です。</p><p><strong>まだ画像変更・保存・公開は行っていません。</strong></p><button onClick={() => setShowFinal(false)}>確認を閉じる</button>
+                <div style={{ marginTop: 16, borderTop: "1px solid #cbd9ce", paddingTop: 16 }}>
+                  <strong>次の段階：作品写真を仮表示する</strong>
+                  <p>パソコン内の本物の作品写真を選ぶと、左側の赤枠の位置に一時表示されます。</p>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={previewFile}
+                    aria-label="仮表示する作品写真を選択"
+                    style={{ display: "block", width: "100%", maxWidth: "100%", marginBottom: 10 }}
+                  />
+                  <p>JPEG・PNG・WebP・AVIFに対応（100MB以内）。外部への送信は行いません。</p>
+                  {previewError && <p role="alert" style={{ color: "#b42318" }}>{previewError}</p>}
+                  {previewName && <>
+                    <p><strong>仮表示中：</strong>{previewName}</p>
+                    <p>左側のページ全体で見え方を確認してください。必要なら別の画像も選べます。</p>
+                    <button type="button" onClick={restorePreview}>元の作品写真に戻す</button>
+                  </>}
+                </div>
+              </div>}
             </>
           ) : <div className={styles.empty}>まだ画像は選ばれていません。<strong>左側の本物のページを見て、編集したい写真を直接クリック</strong>してください。</div>}
           <div className={styles.overview}>
@@ -219,7 +313,7 @@ export default function VisualSelectorPage() {
           <div className={styles.status}>{status}</div>
         </aside>
       </div>
-      <footer className={styles.footer}>この画面は同じプレビュードメイン内の実際のページを表示する、閲覧専用の試作品です。ページの変更は保存されません。</footer>
+      <footer className={styles.footer}>この画面は試作品です。差し替え候補はブラウザー内だけで仮表示され、再読み込みで消えます。本番データは変更されません。</footer>
     </main>
   );
 }
