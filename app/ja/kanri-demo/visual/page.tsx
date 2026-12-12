@@ -116,6 +116,13 @@ export default function VisualSelectorPage() {
   const [savedDraftInfo, setSavedDraftInfo] = useState<{ name: string; savedAt: string } | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
   const [draftBusy, setDraftBusy] = useState(false);
+  // 保存前は緑、保存後は青。「保存後に編集した」状態も明確に区別する。
+  const [draftSaved, setDraftSaved] = useState(false);
+  const editRevisionRef = useRef(0);
+  const markDraftChanged = () => {
+    editRevisionRef.current += 1;
+    setDraftSaved(false);
+  };
   const selectedKeyRef = useRef("");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -152,6 +159,7 @@ export default function VisualSelectorPage() {
     }
     setPreviewName("");
     setPreviewError("");
+    setDraftSaved(false);
   }, []);
 
   // ページを移動した場合もローカル画像とイベントを解放する。
@@ -460,6 +468,7 @@ export default function VisualSelectorPage() {
       handle.setAttribute("aria-valuenow", String(next));
       applyPosition(next);
       setFitPercent(next);
+      markDraftChanged();
     };
     const onPointerMove = (pointer: PointerEvent) => {
       if (!dragging) return;
@@ -501,6 +510,7 @@ export default function VisualSelectorPage() {
       offsetX = originalX + pointer.clientX - dragX;
       offsetY = originalY + pointer.clientY - dragY;
       applyPosition(currentPercent);
+      markDraftChanged();
     };
     const onMoveFinish = () => {
       movingImage = false;
@@ -548,6 +558,7 @@ export default function VisualSelectorPage() {
     setFitPercent(initialSize);
     setPaddingColor(initialColor);
     setPreviewName(name);
+    setDraftSaved(Boolean(saved));
     setDraftMessage(saved ? "保存済みの下書きを復元しました。まだ公開されていません。" : "");
     setStatus("仮表示中。固定枠の中で写真をドラッグして移動、右下の白いハンドルで25～200％に調整できます。保存・公開はしていません。");
     node.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -573,6 +584,7 @@ export default function VisualSelectorPage() {
     if (!selected || !current || draftBusy) return;
     const key = draftKey(path, selected);
     const offsets = current.getOffsets();
+    const revisionAtSave = editRevisionRef.current;
     const item: SavedPhotoDraft = {
       key, file: current.file, name: current.name, fitPercent, paddingColor,
       ...offsets, savedAt: new Date().toISOString(),
@@ -583,7 +595,13 @@ export default function VisualSelectorPage() {
       await writeDraft(item);
       if (selectedKeyRef.current === key) {
         setSavedDraftInfo({ name: item.name, savedAt: item.savedAt });
-        setDraftMessage("保存しました。このブラウザーで同じ画像を選ぶと復元できます。");
+        if (editRevisionRef.current === revisionAtSave && previewRef.current === current) {
+          setDraftSaved(true);
+          setDraftMessage("保存しました。このブラウザーで同じ画像を選ぶと復元できます。");
+        } else {
+          setDraftSaved(false);
+          setDraftMessage("保存中にさらに変更がありました。現在の調整は再保存してください。");
+        }
       }
     } catch (error) {
       setDraftMessage("下書きを保存できませんでした。空き容量・プライベートモードをご確認ください：" + String(error));
@@ -618,6 +636,7 @@ export default function VisualSelectorPage() {
       await removeDraft(key);
       if (selectedKeyRef.current === key) {
         setSavedDraftInfo(null);
+        setDraftSaved(false);
         setDraftMessage("保存済み下書きを削除しました。画面で仮表示中の写真はそのままです。");
       }
     } catch (error) {
@@ -707,24 +726,24 @@ export default function VisualSelectorPage() {
                   {previewName && <>
                     <p><strong>仮表示中：</strong>{previewName}</p>
                     <p><strong>写真をドラッグすると、固定枠の中で上下左右に移動できます。</strong> 右下の白い「↘」で25～200％に大きさを変更できます。100％を超えると枠からはみ出した部分は見えなくなりますが、元ファイルは切り抜きません。</p>
-                    <button type="button" onClick={() => previewRef.current?.centerPosition()}>写真を中央に戻す</button>
+                    <button type="button" onClick={() => { previewRef.current?.centerPosition(); markDraftChanged(); }}>写真を中央に戻す</button>
                     <p>写真は初期状態で中央です。縮小したときは余白の範囲、拡大したときは枠から見切れる範囲で位置を動かせます。</p>
                     <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
                       <label htmlFor="artwork-fit-size"><strong>写真の大きさ：{fitPercent}%</strong></label>
                       <input
                         id="artwork-fit-size" type="range" min={25} max={200} step={1}
-                        value={fitPercent} onChange={(e) => setFitPercent(Number(e.target.value))}
+                        value={fitPercent} onChange={(e) => { setFitPercent(Number(e.target.value)); markDraftChanged(); }}
                         style={{ width: "100%", accentColor: "#355e42" }}
                       />
-                      <button type="button" onClick={() => { setFitPercent(100); previewRef.current?.centerPosition(); }}>写真を100％・中央に戻す</button>
+                      <button type="button" onClick={() => { setFitPercent(100); previewRef.current?.centerPosition(); markDraftChanged(); }}>写真を100％・中央に戻す</button>
                       <label htmlFor="artwork-padding-color"><strong>上下・左右の余白の色</strong></label>
                       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         <input id="artwork-padding-color" type="color" value={paddingColor}
-                          onChange={(e) => setPaddingColor(e.target.value)}
+                          onChange={(e) => { setPaddingColor(e.target.value); markDraftChanged(); }}
                           style={{ width: 58, height: 38, cursor: "pointer" }}
                         />
                         <span>{paddingColor.toUpperCase()}</span>
-                        <button type="button" onClick={() => setPaddingColor("#000000")}>黒に戻す</button>
+                        <button type="button" onClick={() => { setPaddingColor("#000000"); markDraftChanged(); }}>黒に戻す</button>
                       </div>
                       <p>写真の縦横比と外側の枠を維持します。100％以下でできる余白には選択した色を表示し、100％超では枠外にはみ出す部分を隠します。</p>
                     </div>
@@ -732,10 +751,35 @@ export default function VisualSelectorPage() {
                     <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 12, paddingTop: 12 }}>
                       <strong>この画像の下書きを保存</strong>
                       <p>写真・大きさ・位置・余白の色を、このパソコンのブラウザーに保存します。</p>
-                      <button type="button" onClick={saveLocalDraft} disabled={draftBusy}
-                        style={{ background: "#28553c", color: "white", padding: "10px 12px", borderRadius: 7 }}>
-                        {draftBusy ? "処理中…" : "現在の調整を下書き保存"}
+                      <button
+                        type="button"
+                        onClick={saveLocalDraft}
+                        disabled={draftBusy || draftSaved}
+                        aria-label={draftSaved ? "下書き保存済み" : "現在の調整を下書き保存"}
+                        style={{
+                          backgroundColor: draftSaved ? "#205493" : "#236c45",
+                          border: draftSaved ? "2px solid #17416e" : "2px solid #175331",
+                          color: "#ffffff",
+                          fontWeight: 700,
+                          fontSize: 14,
+                          padding: "10px 14px",
+                          borderRadius: 7,
+                          minHeight: 46,
+                          width: "100%",
+                          opacity: 1,
+                          cursor: draftBusy || draftSaved ? "default" : "pointer",
+                        }}
+                      >
+                        {draftBusy ? "保存中…" : draftSaved ? "✓ 保存済み" :
+                          savedDraftInfo ? "変更あり・再保存" : "現在の調整を下書き保存"}
                       </button>
+                      <p aria-live="polite" style={{
+                        color: draftSaved ? "#205493" : "#236c45",
+                        fontWeight: 700, marginTop: 8
+                      }}>
+                        {draftSaved ? "青＝保存完了。再調整すると緑に戻ります。" :
+                          "緑＝未保存。調整が決まったら押してください。"}
+                      </p>
                     </div>
                   </>}
                   {savedDraftInfo && <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 14, paddingTop: 12 }}>
