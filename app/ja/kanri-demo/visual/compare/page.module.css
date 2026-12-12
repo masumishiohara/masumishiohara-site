@@ -39,3 +39,31 @@
 }
 /* 比較画面の外側だけナビゲーションを省き、左右のページ内には公開時のヘッダーを残す。 */
 :global(body):has(.app) > :global(.museuGlobalHeader) { display: none; }
+.app .jump { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.sheet,.current { margin-top: 16px; padding: clamp(12px, 2vw, 24px); border-radius: 12px; background: white; overflow-wrap: anywhere; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.heading h2 { font-size: 21px; }
+.heading h3 { font-size: 16px; }
+.sheet > .heading button { background: #244c3b; color: white; }
+.app button:disabled { cursor: not-allowed; opacity: .55; }
+.result { margin: 14px 0; font-weight: bold; }
+.entry { border: 1px solid #cbd6d0; border-radius: 10px; padding: 16px; margin-top: 12px; }
+.entry[data-active=true] { border-color: #477d60; background: #f4f8f5; }
+.entry label { cursor: pointer; font-weight: 600; }
+.entry input { vertical-align: middle; width: 20px; height: 20px; accent-color: #244c3b; margin-right: 8px; }
+.entry .heading:last-child { border-top: 1px solid #d0dbd3; padding-top: 12px; margin: 14px 0 0; }
+.details,.photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+.details { margin-top: 12px; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+.photos figure { margin: 0; }
+.photos img { width: 100%; height: 168px; object-fit: contain; background: #161613; border-radius: 5px; }
+.photos figcaption { font-size: 13px; margin-top: 5px; }
+.fields { font-size: 13px; line-height: 1.75; }
+.fields i { display: inline-block; width: 15px; height: 15px; vertical-align: middle; border: 1px solid #999; }
+.fields summary { cursor: pointer; text-decoration: underline; }
+.current .photos img { height: 116px; }
+@media(max-width:760px) {
+  .details { grid-template-columns: minmax(0,1fr); }
+  .entry { padding: 10px; }
+  .photos { gap: 8px; }
+  .photos img { height: 132px; }
+}

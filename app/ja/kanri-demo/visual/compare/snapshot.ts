@@ -1,6 +1,6 @@
 import { clampPosition, draftKey, imageSelector, sameTarget, verifyTarget, type SavedPhotoDraft } from "../drafts";
 
-export type Snapshot = { html: string; origin: string; live: boolean };
+export type Snapshot = { html: string; origin: string; live: boolean; pageHash?: string };
 const allowed = new Set("header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style".split(" "));
 
 // 公開ページの静的な本文・スタイルだけを複製する。取得した HTML をそのまま実行しない。
@@ -22,6 +22,7 @@ export function snapshot(html: string, origin: string, live: boolean): Snapshot 
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = asset(sheet.getAttribute("href") || "", "/_next/static/");
+    if (!live && process.env.NODE_ENV === "development") link.href = link.href.replace(/\?v=\d+$/, "");
     return link.outerHTML;
   }).join("");
   const body = Array.from(root.querySelectorAll("header,main,footer"))
@@ -77,6 +78,20 @@ function identify(img: HTMLImageElement, path: string, live: boolean) {
   return data.editorSlot === slot && data.editorSeries === slug;
 }
 
+export function validFile(file: Blob) {
+  return file instanceof Blob && file.size > 0 && file.size <= 100 * 1024 * 1024 &&
+    /^image\/(jpeg|png|webp|avif)$/.test(file.type);
+}
+
+export function validMetadata(draft: SavedPhotoDraft) {
+  return typeof draft.name === "string" && !!draft.name.trim() && !/blob:|data:/i.test(draft.name) &&
+    typeof draft.savedAt === "string" && Number.isFinite(Date.parse(draft.savedAt)) &&
+    typeof draft.paddingColor === "string" && /^#[0-9a-fA-F]{6}$/.test(draft.paddingColor) &&
+    [draft.fitPercent, draft.offsetX, draft.offsetY].every(Number.isFinite) &&
+    Math.abs(draft.offsetX) <= 0.5 && Math.abs(draft.offsetY) <= 0.5 &&
+    draft.fitPercent >= 25 && draft.fitPercent <= 200;
+}
+
 export function matches(doc: Document, path: string, source: Snapshot, drafts: SavedPhotoDraft[]) {
   const images = Array.from(doc.querySelectorAll<HTMLImageElement>(imageSelector));
   const known = images.map(img => identify(img, path, source.live));
@@ -87,10 +102,9 @@ export function matches(doc: Document, path: string, source: Snapshot, drafts: S
     const key = draftKey(path, { index: i + 1, src: location.origin + target.assetPath });
     const draft = drafts.find(item => item.key === key);
     if (!draft || !sameTarget(target, draft.sourceTarget) ||
-        !(draft.file instanceof Blob) || !/^image\/(jpeg|png|webp|avif)$/.test(draft.file.type) ||
-        !/^#[0-9a-fA-F]{6}$/.test(draft.paddingColor) ||
-        ![draft.fitPercent, draft.offsetX, draft.offsetY].every(Number.isFinite) ||
-        draft.fitPercent < 25 || draft.fitPercent > 200) return [];
+        drafts.filter(item => item.sourceTarget?.slotId === target.slotId).length !== 1 ||
+        !validMetadata(draft) ||
+        !validFile(draft.file)) return [];
     return [{ img, draft, target }];
   });
 }
@@ -123,5 +137,5 @@ export async function place(img: HTMLImageElement, draft: SavedPhotoDraft, url: 
   });
   box.append(photo);
   doc.body.append(box);
-  return { top: top + height / 2, name: draft.name, id: box.dataset.comparisonSlot };
+  return { top: top + height / 2, name: draft.name, id: box.dataset.comparisonSlot, url, original: img.src };
 }

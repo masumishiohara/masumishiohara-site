@@ -1,32 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { pageDrafts, type SavedPhotoDraft } from "../drafts";
-import { matches, place, snapshot, type Snapshot } from "./snapshot";
+import { pageDrafts } from "../drafts";
+import { matches, place } from "./snapshot";
+import { inspect, pages, loadSource, type Data, type PageKey, type Review } from "./review";
+import ReviewSheet, { Details, type Change, type Session } from "./ReviewSheet";
 import styles from "./page.module.css";
 
-const pages = { home: "/", works: "/projects/botanical-portraits" };
 const devices = { pc: [1280, 900], phone: [390, 844] };
-type PageKey = keyof typeof pages;
-type Data = { source: Snapshot; drafts: SavedPhotoDraft[]; path: string };
-type Change = Awaited<ReturnType<typeof place>>;
-
-async function loadSource(page: PageKey, signal: AbortSignal, local: boolean) {
-  if (!local) {
-    try {
-      const result = await fetch("/ja/kanri-demo/visual/compare/published?page=" + page, { signal, cache: "no-store" });
-      if (result.ok) {
-        const { html, origin } = await result.json();
-        return snapshot(html, origin, true);
-      }
-    } catch {
-      if (signal.aborted) throw Error();
-    }
-  }
-  const result = await fetch(pages[page], { signal, cache: "no-store" });
-  if (!result.ok) throw Error();
-  return snapshot(await result.text(), location.origin, false);
-}
+const emptySession: Session = { signature: "", checks: {} };
 
 export default function Comparison() {
   const [page, setPage] = useState<PageKey>();
@@ -34,7 +16,8 @@ export default function Comparison() {
   const [refresh, setRefresh] = useState(0);
   const [local, setLocal] = useState(false);
   const [data, setData] = useState<Data>();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [session, setSession] = useState<Session>(emptySession);
   const [width, height] = phone ? devices.phone : devices.pc;
   useEffect(() => {
     setPage(new URLSearchParams(location.search).get("page") === "works" ? "works" : "home");
@@ -46,12 +29,16 @@ export default function Comparison() {
     const controller = new AbortController();
     const { signal } = controller;
     setData(undefined);
-    setError(false);
-    Promise.all([loadSource(page, signal, local), pageDrafts(pages[page])])
+    setError("");
+    setSession(emptySession);
+    Promise.all([
+      loadSource(page, signal, local).catch(() => { throw Error("公開元と試作版のページを取得できません。"); }),
+      pageDrafts(pages[page]).catch(() => { throw Error("ブラウザーの保存領域を読み取れません。"); }),
+    ])
       .then(([source, drafts]) => {
-        if (!signal.aborted) setData({ source, drafts, path: pages[page] });
+        if (!signal.aborted) setData({ source, drafts, path: pages[page], page });
       })
-      .catch(() => { if (!signal.aborted) setError(true); });
+      .catch(reason => { if (!signal.aborted) setError(reason.message); });
     return () => controller.abort();
   }, [page, refresh, local]);
 
@@ -76,16 +63,18 @@ export default function Comparison() {
           <button onClick={() => { setLocal(false); setRefresh(n => n + 1); }}>再読み込み</button>
         </div>
       </header>
-      {error ? <p role="alert">ページまたは下書きを読み込めませんでした。ブラウザーの保存設定をご確認ください。</p>
+      {error ? <p role="alert">検証失敗 ・ 本番確認未完了　{error}</p>
         : !data ? <p role="status">公開ページとこのブラウザーの下書きを確認しています…</p>
         : <Panels key={page + String(phone) + refresh} data={data} width={width} height={height}
-            onFailure={() => data.source.live ? setLocal(true) : setError(true)} />}
-      <p className={styles.note}>保存した下書きだけを表示します。この画面から公開・保存はできません。</p>
+            session={session} update={setSession}
+            onFailure={() => data.source.live ? setLocal(true) : setError("画像・スタイルの読み込みまたは照合に失敗しました。")} />}
+      <p className={styles.note}>保存した下書きだけを表示します。公開ページや下書きは変更されません。</p>
     </main>
   );
 }
 
-function Panels({ data, width, height, onFailure }: {
+function Panels({ data, width, height, onFailure, session, update }: {
+  session: Session; update: (session: Session) => void;
   data: Data; width: number; height: number; onFailure: () => void;
 }) {
   const { source, drafts, path } = data;
@@ -95,6 +84,8 @@ function Panels({ data, width, height, onFailure }: {
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [loaded, setLoaded] = useState(0);
+  const [review, setReview] = useState<Review>();
+  const [selectedId, setSelectedId] = useState("");
   const [changes, setChanges] = useState<Change[]>([]);
   const [length, setLength] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -118,6 +109,7 @@ function Panels({ data, width, height, onFailure }: {
   useEffect(() => {
     if (loaded !== 3) return;
     let active = true;
+    const controller = new AbortController();
     const urls: string[] = [];
     async function prepare() {
       const a = left.current!.contentDocument!;
@@ -143,25 +135,34 @@ function Panels({ data, width, height, onFailure }: {
         setInvalid(true);
         return;
       }
+      const report = await inspect(data, a, controller.signal);
+      if (!active) return;
       const results: Change[] = [];
       for (const { img, draft } of after) {
         if (!active) return;
+        const row = report.rows.find(row => row.draft === draft);
+        if (!row || row.error) continue;
         const url = URL.createObjectURL(draft.file);
         urls.push(url);
         try { results.push(await place(img, draft, url)); }
-        catch { /* 読み込めない写真は件数に含めず、未反映として案内する。 */ }
+        catch { row.error = "下書き写真をデコードできません。"; }
       }
       if (!active) return;
       if (positions(b) !== layout) {
         setInvalid(true);
         return;
       }
+      if (session.signature !== report.signature || results.length !== drafts.length) {
+        update({ signature: report.signature, checks: {}, stale: !!session.signature && session.signature !== report.signature });
+      }
+      setReview(report);
       setChanges(results);
       setLength(a.documentElement.scrollHeight);
     }
     prepare().catch(() => { if (active) failure.current(); });
     return () => {
       active = false;
+      controller.abort();
       urls.forEach(url => URL.revokeObjectURL(url));
     };
   }, [loaded, data, path, source, drafts]);
@@ -172,11 +173,19 @@ function Panels({ data, width, height, onFailure }: {
   const moveTo = (y: number) => {
     if (scroller.current) scroller.current.scrollTop = y * scale;
   };
+  const jump = (item: Change) => {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    setSelectedId(item.id);
+    moveTo(item.top - height / 2);
+    area.current?.querySelector("[data-board]")?.scrollIntoView({ block: "start" });
+  };
   const sync = () => {
     const el = scroller.current!;
     const fraction = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
     const y = Math.round(range * fraction);
     position.current = y;
+    const visible = changes.filter(item => item.top >= y && item.top <= y + height);
+    setSelectedId(previous => visible.some(item => item.id === previous) ? previous : visible[0]?.id || "");
     left.current?.contentWindow?.scrollTo(0, y);
     right.current?.contentWindow?.scrollTo(0, y);
     setProgress(Math.round(fraction * 100));
@@ -187,28 +196,34 @@ function Panels({ data, width, height, onFailure }: {
     const initial = changes.length ? changes[0].top - height / 2 : 0;
     scroller.current!.scrollTop = (position.current ?? initial) * scale;
   }, [ready, scale, changes, height]);
+  const current = changes.find(item => item.id === selectedId) || (position.current === undefined ? changes[0] : undefined);
+  const currentRow = review?.rows.find(row => row.target?.slotId === current?.id);
   return (
     <div ref={area}>
       {!source.live && <p role="alert" className={styles.warning}>
-        公開版を取得できなかったため、試作版を基準にしています。公開中の表示とは異なる場合があります。
+        <strong>本番確認未完了</strong>　公開ページまたは画像を取得できないため、試作版を代替表示しています。
+      </p>}
+      {session.stale && <p role="alert" className={styles.warning}>
+        公開元または下書きが変更されたか、再照合に失敗しました。以前の確認結果は無効です。再読み込みしてください。
       </p>}
       <div className={styles.tools}>
-        <span role="status">{invalid ? "左右の配置が一致しないため比較を停止しました。" :
-          !ready ? "画像と配置を照合中…" : drafts.length === 0 ? "このページの保存済み下書きはありません。" :
+        <span role="status">{invalid ? "検証失敗 ・ 左右の配置が一致しないため比較を停止しました。" :
+          !ready ? "画像と配置を照合中…" : drafts.length === 0 ? "検証未完了 ・ このページの保存済み下書きはありません。" :
           `下書き ${changes.length} / ${drafts.length} 件を反映`}</span>
+        {ready && <a className={styles.jump} href="#review">最終確認票を見る ↓</a>}
         <span className={styles.dimensions}>{width} × {height} px</span>
         <button disabled={!ready} onClick={() => moveTo(0)}>先頭</button>
         {changes.map((item, i) =>
-          <button key={item.id} title={item.id} onClick={() => moveTo(item.top - height / 2)}>
+          <button key={item.id} title={item.id} onClick={() => jump(item)}>
             変更 {i + 1} ・ {item.name}
           </button>
         )}
         <button disabled={!ready} onClick={() => moveTo(range)}>末尾</button>
       </div>
       {ready && drafts.length > changes.length && <p className={styles.warning} role="alert">
-        未反映の下書きがあります。管理室で編集箇所IDと元画像、写真ファイルを確認してください。
+        検証失敗 ・ 未反映の下書きがあります。最終確認票で理由を確認してください。
       </p>}
-      <div className={styles.board}>
+      <div className={styles.board} data-board>
         <div className={styles.labels}>
           <strong>{source.live ? "現在の公開ページ" : "試作版（変更前）"}</strong>
           <strong>{changes.length ? "下書き反映後" : "下書き未反映"}</strong>
@@ -237,6 +252,18 @@ function Panels({ data, width, height, onFailure }: {
           <span>{progress}%</span>
         </div>
       </div>
+      {current && currentRow && (
+        <div className={styles.current}>
+          <div className={styles.heading}>
+            <strong>表示中　{currentRow.target?.label}</strong>
+            <a className={styles.jump} href="#review">最終確認票を見る ↓</a>
+          </div>
+          <Details row={currentRow} change={current} />
+        </div>
+      )}
+      {ready && review && left.current?.contentDocument &&
+        <ReviewSheet data={data} review={review} changes={changes} phone={width === devices.phone[0]}
+          session={session} update={update} jump={jump} doc={left.current.contentDocument} activeId={current?.id || ""} />}
     </div>
   );
 }
