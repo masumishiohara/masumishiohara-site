@@ -119,13 +119,10 @@ def check_rehearsal(page, editor, text):
     session.detach()
 
 
-def run(browser):
-    context = browser.new_context(viewport={"width": 1400, "height": 960})
+def reviewed_fixture(context, capture=None):
     context.set_default_timeout(20000)
     # Simulate the unavailable public origin. Do not contact a live deployment.
     context.route("**/visual/compare/published?*", lambda route: route.fulfill(status=502))
-    requests = []
-    context.on("request", lambda request: requests.append(request))
     editor = context.new_page()
     editor.goto(URL)
     editor.locator("aside button[title]").first.wait_for()
@@ -160,6 +157,8 @@ def run(browser):
         check = sheet.get_by_role("checkbox", name=device + "表示で画像と周囲の配置を確認した")
         check.click()
         expect(check).to_be_checked()
+        if capture:
+            capture(page, device)
 
     with page.expect_download() as event:
         download.click()
@@ -181,13 +180,23 @@ def run(browser):
     assert adjustments["offsetX"] > 0 and adjustments["offsetY"] > 0
     assert change["checks"]["pc"] and change["checks"]["smartphone"]
 
+    return editor, page, text
+
+
+def run(browser):
+    context = browser.new_context(viewport={"width": 1400, "height": 960})
+    requests = []
+    context.on("request", lambda request: requests.append(request))
+    editor, page, text = reviewed_fixture(context)
+    sheet = page.locator("#review")
+    download = sheet.get_by_role("button", name="確認票をダウンロード")
     check_rehearsal(page, editor, text)
 
     # Serve repository HTML and images locally under a simulated public origin.
     origin = "https://www.masumishiohara.com"
     local = URL.split("/ja/")[0]
     html = re.sub(r' data-editor-[a-z]+="[^"]*"', '', context.request.get(local).text())
-    version = change["original"]["sha256"]
+    version = json.loads(text)["changes"][0]["original"]["sha256"]
 
     def published(route):
         if "original=" in route.request.url:
