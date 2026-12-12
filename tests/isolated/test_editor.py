@@ -22,19 +22,21 @@ from visual_review import URL, reviewed_fixture
 EDITOR = URL.split("/ja/")[0]
 
 
-def editor_server(paths, refs, keys, control, review, token):
+def editor_server(paths, refs, keys, control, review, token, *, factory=Vault, gate_type=EditorGate):
     # The private supervisor channel is never exposed via HTTP.
     def create(stack):
-        return Vault(stack, paths=paths, provider=WorkerKeys(keys), refs=refs, create=True)
+        return factory(stack, paths=paths, provider=WorkerKeys(keys), refs=refs, create=True)
 
     with isolated("isolated-test", vault_factory=create,
-                  gate_factory=lambda origin, v: EditorGate(origin, v, review)) as server:
+                  gate_factory=lambda origin, v: gate_type(origin, v, review)) as server:
         gate = server.gate
         vault = gate.vault
         control.send((gate.origin, gate.csrf, gate.invitation, summary(vault)))
         while True:
             command = control.recv()
-            if command == "expire":
+            if command == "confirm-test-owner":
+                gate.confirm_fixture()
+            elif command == "expire":
                 gate.session = (gate.session[0], gate.now())
             elif command == "read-only":
                 gate.roles.remove("edit")
@@ -101,6 +103,15 @@ def capture(page, device, output):
 
 
 class EditorFlow(ServerCase):
+    def capture_view(self, page, device, output):
+        capture(page, device, output)
+
+    def after_restore(self, page, output):
+        pass
+
+    def confirm_owner(self, body):
+        pass
+
     def post(self, path, body, code=200):
         status, result = self.auth.evaluate("""async ([path, body, csrf]) => {
           const r = await fetch(path, {method:'POST', credentials:'same-origin',
@@ -134,7 +145,7 @@ class EditorFlow(ServerCase):
         output = Path(tempfile.mkdtemp(prefix="visual-comparison-", dir="/tmp"))
         ui.route("**/*", lambda r: r.continue_() if r.request.url.startswith(EDITOR + "/")
                  and r.request.method == "GET" else r.abort())
-        editor, page, text = reviewed_fixture(ui, lambda page, device: capture(page, device, output))
+        editor, page, text = reviewed_fixture(ui, lambda page, device: self.capture_view(page, device, output))
         snapshot = page.locator("[data-board] iframe").first.get_attribute("srcdoc")
         review = Review.pin(EDITOR, snapshot, text)
         fixture = read_fixture(editor)
@@ -173,6 +184,7 @@ class EditorFlow(ServerCase):
         self.post("/finish", self.proof("login"))
         self.assertEqual(self.auth.evaluate("document.cookie"), "")
         self.assertFalse(ui.cookies(origin))
+        self.confirm_owner(body)
         self.assertEqual(self.command("read-only"), initial)
         self.post("/upload", {}, 403)
         self.assertEqual(self.command("editor"), initial)
@@ -218,6 +230,7 @@ class EditorFlow(ServerCase):
         self.crash(process)
         self.assert_restored(self.finish(self.start("recover")))
         self.denied()
+        self.after_restore(page, output)
         # The browser draft, including its saved timestamp, must still match the reviewed file.
         self.assertTrue(read_fixture(editor) == fixture)
         print("認証・暗号化保管・版切替・強制停止・元版復旧を確認", flush=True)

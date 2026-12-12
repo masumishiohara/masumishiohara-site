@@ -22,7 +22,7 @@ SOURCE = {"slotId": "home-hero", "seriesSlug": SERIES,
           "assetPath": f"/gallery/{SERIES}/001.jpg", "page": "/"}
 ORIGINAL = ROOT / "public" / SOURCE["assetPath"][1:]
 PIXELS = 24000000
-LIMIT = 6 * 1024 * 1024
+LIMIT = 10 * 1024 * 1024
 
 
 def require(condition):
@@ -147,9 +147,12 @@ class Vault:
     def close(self):
         self.db.close()
 
+    def encode_version(self, item):
+        return self.encrypt("primary", item, item["revision"])
+
     def insert(self, item):
         rev = item["revision"]
-        self.db.execute("INSERT INTO versions VALUES (?,?)", (rev, self.encrypt("primary", item, rev)))
+        self.db.execute("INSERT INTO versions VALUES (?,?)", (rev, self.encode_version(item)))
 
     def read(self, rev):
         blob, = self.db.execute("SELECT body FROM versions WHERE id=?", (rev,)).fetchone()
@@ -177,6 +180,7 @@ class Vault:
         rev = item["revision"]
         with self.db:
             self.claim(token, "upload", rev)
+            guard()
             self.insert(item)
             require(self.read(rev) == item and expected == self.head())
             guard()
@@ -245,7 +249,7 @@ class Vault:
             require(self.db.execute("""UPDATE head SET rev=?,epoch=epoch+1,pending=NULL,proof=?
                 WHERE rev=? AND epoch=? AND pending=?""", (old, proof, new, epoch + 1, token)).rowcount == 1)
             self.db.execute("""INSERT INTO versions VALUES (?,?)
-                ON CONFLICT(id) DO UPDATE SET body=excluded.body""", (old, self.encrypt("primary", before, old)))
+                ON CONFLICT(id) DO UPDATE SET body=excluded.body""", (old, self.encode_version(before)))
             require(self.read(old) == before)
             require(self.db.execute("UPDATE journal SET status='restored' WHERE token=? AND status='pending'",
                                     (token,)).rowcount == 1)
