@@ -1,1 +1,33 @@
 .app{min-height:100vh;background:#f3f1ed;color:#283027;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:15px;line-height:1.7}.app *{box-sizing:border-box}.app button,.app select{font:inherit}.app button{cursor:pointer}.app button:focus-visible,.app select:focus-visible,.app a:focus-visible{outline:3px solid #1c79ba;outline-offset:3px}.top{background:#fff;border-bottom:1px solid #dddcd6;padding:20px max(20px,calc((100vw - 1400px)/2));display:flex;align-items:center;gap:32px}.top h1{font-size:23px;margin:0}.top p{font-size:13px;color:#606d61;margin:4px 0 0}.back{color:#325743;text-decoration:none;white-space:nowrap;font-weight:700;font-size:13px}.back:hover{text-decoration:underline}.warning{max-width:1410px;margin:18px auto;padding:14px 18px;background:#fff4dc;border:1px solid #e8d4a3;color:#634c26;border-radius:12px}.controls{max-width:1410px;margin:15px auto;background:white;padding:18px 22px;border:1px solid #e1dfd8;border-radius:13px;display:flex;align-items:center;flex-wrap:wrap;gap:12px}.controls label{font-weight:700}.controls select{border:1px solid #b9c7b7;background:white;color:#25362a;border-radius:9px;padding:10px 12px;min-width:min(360px,100%);max-width:100%}.pager{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}.active,.inactive{padding:9px 13px;border:1px solid #d3d9d1;border-radius:8px;font-size:12px;background:#fff}.active{background:#335943;border-color:#335943;color:white}.content{max-width:1450px;display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:22px;margin:18px auto;padding:0 16px 45px;align-items:start}.viewer,.sidebar{background:#fff;border:1px solid #dddcd6;border-radius:15px;min-width:0;overflow:hidden}.viewer{padding:0 0 18px}.bar{padding:17px 20px;border-bottom:1px solid #e6e4dc;display:flex;align-items:center;justify-content:space-between;gap:14px}.bar strong,.bar span{display:block}.bar strong{font-size:17px}.bar span:not(.tag){font-size:12px;color:#7e847b}.tag{white-space:nowrap;border-radius:999px;background:#eff4eb;color:#39644a;padding:4px 10px;font-size:12px;font-weight:700}.instruction{font-size:14px;color:#385b42;margin:14px 20px;font-weight:700}.browserScroll{margin:0 18px;border:2px solid #8f9690;border-radius:10px;height:680px;max-height:68vh;min-height:420px;overflow:auto;background:#10100e;position:relative;scrollbar-color:#899e88 #e4e8e3}.scaledPage{position:relative;transform-origin:top left;min-width:0}.realPage{display:block;position:absolute;left:0;top:0;border:0;transform-origin:top left;background:#0a0a09;pointer-events:auto}.sidebar{padding:20px}.sidebar h2{font-size:20px;margin:0 0 8px;line-height:1.35}.muted{font-size:12px;color:#6c796c;margin:5px 0 17px}.selection{border:2px solid #e74535;background:#fff4f1;border-radius:11px;padding:15px;display:flex;flex-direction:column;gap:6px}.selection span{font-size:12px;color:#b82b20;font-weight:800}.selection strong{font-size:14px}.thumb{margin:13px 0;background:#111;display:grid;place-items:center;padding:12px;border-radius:10px;min-height:130px}.thumb img{max-width:100%;max-height:200px;object-fit:contain}.alt{font-size:12px;overflow-wrap:anywhere;color:#606960}.selectedNotice{font-size:13px;background:#fff5f2;border-radius:8px;padding:12px;border:1px solid #f2c5be}.confirm{margin:16px 0;background:#355f43;color:#fff;border:1px solid #355f43;border-radius:9px;padding:11px 15px;font-weight:700;width:100%}.final{padding:14px;background:#eef6ed;border-radius:11px;color:#2a593b;font-size:13px}.final p{margin:8px 0}.final button{border:1px solid #9db5a0;background:white;padding:6px 10px;border-radius:7px}.empty{padding:20px;background:#f5f7f3;border:1px dashed #b5c6b7;border-radius:11px;font-size:14px;line-height:2}.empty strong{display:block}.overview{margin-top:24px;border-top:1px solid #e5e9e3;padding-top:20px}.overview h3{font-size:14px;margin:0 0 12px}.pageMap{height:210px;width:100%;position:relative;background:#f7f7f3;border:1px solid #c9d2c8;border-radius:8px;overflow:hidden}.mapMark,.mapMarkSelected{position:absolute;left:35%;right:10%;height:5px;border:0;border-radius:3px;background:#799e86;min-width:60px;padding:0;z-index:2}.mapMarkSelected{background:#e93d30;height:8px;box-shadow:0 0 0 2px white}.mapMark:hover{background:#245f36;height:8px}.mapTop,.mapBottom{position:absolute;left:8px;font-size:10px;color:#778577}.mapTop{top:3px}.mapBottom{bottom:3px}.status{margin-top:16px;font-size:12px;background:#f5f5f1;border-radius:8px;padding:12px;color:#626d64}.footer{padding:10px 20px 45px;text-align:center;color:#777c73;font-size:12px}@media(max-width:960px){.content{grid-template-columns:1fr}.sidebar{order:0}.top{display:block;padding:20px}.top h1{margin-top:12px;font-size:20px}.controls{margin:15px}.browserScroll{height:580px}.pager{margin-left:0}}@media(max-width:600px){.content{padding:0 8px 30px}.warning{margin:14px 8px}.controls{padding:14px;margin:14px 8px}.controls select{width:100%;min-width:0}.viewer,.sidebar{border-radius:9px}.browserScroll{margin:0 8px;height:480px}.bar{padding:12px}.instruction{margin:12px;font-size:12px}.sidebar{padding:16px}}
+/* 調整欄をスクロールしても作品を見失わないようにする。 */
+:global(body):has(.app) { overflow: clip visible !important; }
+.viewer { position: sticky; top: 0; z-index: 3; }
+.scaledPage { overflow: clip; }
+.browserScroll { height: auto; min-height: 0; max-height: calc(100dvh - 154px); }
+.sidebar { overflow-wrap: anywhere; }
+.selection { font-size: 12px; padding: 12px; gap: 3px; }
+.source { margin: 12px 0; font-size: 13px; }
+.source summary { cursor: pointer; font-weight: bold; color: #315c40; }
+.final input { min-width: 0; }
+.final button { margin-block: 3px; }
+@media(max-width:960px) {
+  .viewer { padding: 6px 0; }
+  .bar { display: none; }
+  .instruction { margin: 4px 10px 8px; font-size: 12px; }
+  .browserScroll { max-height: 39dvh; }
+  .content { display: block; }
+  .sidebar { margin-top: 8px; padding: 12px; }
+}
+.app { overflow: visible; }
+.chooseFile {
+  position: relative;
+  display: block;
+  background: #315c40;
+  color: white;
+  text-align: center;
+  font-weight: bold;
+  border-radius: 7px;
+  padding: 10px;
+}
+.chooseFile:focus-within { outline: 3px solid #1c79ba; outline-offset: 2px; }
+.fileInput { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
