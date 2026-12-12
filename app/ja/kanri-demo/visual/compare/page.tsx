@@ -211,6 +211,7 @@ function Panels({ data, width, height, onFailure, session, update }: {
           !ready ? "画像と配置を照合中…" : drafts.length === 0 ? "検証未完了 ・ このページの保存済み下書きはありません。" :
           `下書き ${changes.length} / ${drafts.length} 件を反映`}</span>
         {ready && <a className={styles.jump} href="#review">最終確認票を見る ↓</a>}
+        {ready && <a className={styles.jump} href="#rehearsal">公開手順のリハーサル ↓</a>}
         <span className={styles.dimensions}>{width} × {height} px</span>
         <button disabled={!ready} onClick={() => moveTo(0)}>先頭</button>
         {changes.map((item, i) =>

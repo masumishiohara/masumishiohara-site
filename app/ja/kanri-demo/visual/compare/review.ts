@@ -28,7 +28,7 @@ export async function loadSource(page: PageKey, signal: AbortSignal, local: bool
   };
 }
 
-async function digest(bytes: ArrayBuffer) {
+export async function digest(bytes: ArrayBuffer) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
 }
@@ -113,7 +113,7 @@ export async function recheck(data: Data, review: Review, doc: Document, signal:
 }
 
 // 出力は許可したメタデータだけで組み立てる。下書きオブジェクトや表示用 URL をコピーしない。
-export function download(data: Data, review: Review, checks: Checks, verifiedAt: string) {
+export function makeReport(data: Data, review: Review, checks: Checks, verifiedAt: string) {
   const changes = review.rows.map(({ target, draft, original, candidateHash, error }) => {
     if (!target || !candidateHash || !original || error) throw Error();
     return {
@@ -140,6 +140,11 @@ export function download(data: Data, review: Review, checks: Checks, verifiedAt:
   };
   const json = JSON.stringify(report, null, 2);
   if (!changes.length || /blob:|data:/i.test(json)) throw Error();
+  return report;
+}
+
+export function download(data: Data, review: Review, checks: Checks, verifiedAt: string) {
+  const json = JSON.stringify(makeReport(data, review, checks, verifiedAt), null, 2);
   const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;

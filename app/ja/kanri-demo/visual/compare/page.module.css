@@ -67,3 +67,6 @@
   .photos { gap: 8px; }
   .photos img { height: 132px; }
 }
+.entry input[type=file] { width: 100%; height: auto; margin: 8px 0; font: inherit; }
+.entry > p { margin: 8px 0; }
+.entry input::file-selector-button { background: #244c3b; color: white; border: 0; padding: 10px 14px; border-radius: 7px; cursor: pointer; }

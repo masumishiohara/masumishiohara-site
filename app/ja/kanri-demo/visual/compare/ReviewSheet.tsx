@@ -1,3 +1,4 @@
+import Rehearsal from "./Rehearsal";
 import { useEffect, useRef, useState } from "react";
 import { download, recheck, type Checks, type Data, type Review, type Row } from "./review";
 import type { place } from "./snapshot";
@@ -90,7 +91,7 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
     const refresh = () => {
       if (document.visibilityState === "visible" && Object.values(latestChecks.current).some(Boolean)) void latest.current();
     };
-    if (location.hash === "#review") document.getElementById("review")?.scrollIntoView();
+    if (["#review", "#rehearsal"].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     refresh();
     window.addEventListener("focus", refresh);
     const timer = window.setInterval(refresh, 60000);
@@ -103,6 +104,7 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
   }, [review]);
 
   return (
+    <>
     <section id="review" className={styles.sheet} aria-label="公開前の最終確認票">
       <div className={styles.heading}>
         <h2>公開前の最終確認票</h2>
@@ -149,5 +151,8 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
         );
       })}
     </section>
+    <Rehearsal data={data} review={review} doc={doc} enabled={valid && !stale && !busy}
+      invalidate={() => update({ signature: review.signature, checks: {}, stale: "最終照合に失敗しました。" })} />
+    </>
   );
 }

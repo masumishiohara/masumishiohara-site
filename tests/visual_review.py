@@ -36,6 +36,89 @@ FIXTURE = """async mode => {
 }"""
 
 
+def check_rehearsal(page, editor, text):
+    panel = page.locator("#rehearsal")
+    uploader = panel.get_by_label("確認票のJSON")
+    register = panel.get_by_text("試作用の認証情報を登録", exact=True)
+    start = panel.get_by_text("認証して復元テストを開始", exact=True)
+    status = panel.get_by_role("status")
+    session = page.context.new_cdp_session(page)
+    session.send("WebAuthn.enable")
+    auth = session.send("WebAuthn.addVirtualAuthenticator", {"options": {
+        "protocol": "ctap2", "transport": "internal", "hasUserVerification": True,
+        "isUserVerified": True, "hasResidentKey": True,
+    }})
+
+    def upload(content):
+        uploader.set_input_files({"name": "review.json", "mimeType": "application/json",
+                                  "buffer": content.encode()})
+
+    upload(text.replace('"pc": true', '"pc": false'))
+    expect(status).to_contain_text("一致しません")
+    expect(register).to_be_disabled()
+    upload(text.replace("009.jpg", "008.jpg"))
+    expect(status).to_contain_text("一致しません")
+    expect(register).to_be_disabled()
+    upload(text)
+    register.click()
+    expect(start).to_be_enabled()
+    session.send("WebAuthn.setResponseOverrideBits", {**auth, "isBogusSignature": True})
+    start.click()
+    expect(status).to_contain_text("端末認証に失敗")
+    expect(panel.get_by_text("保管中の試験用コピー")).to_have_count(0)
+    session.send("WebAuthn.setResponseOverrideBits", {**auth, "isBogusSignature": False})
+    start.click()
+    expect(status).to_contain_text("試験成功", timeout=12000)
+    expect(start).to_be_disabled()
+
+    # Simulate an interruption just after switching the local copy.
+    edit = """async mode => {
+      const read = req => new Promise((ok, fail) => {
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => fail(req.error);
+      });
+      const db = await read(indexedDB.open('visual-rehearsal'));
+      const tx = db.transaction('local','readwrite');
+      const store = tx.objectStore('local');
+      const batch = await read(store.get('batch'));
+      const copy = batch.copies[0];
+      if (mode === 'swap') copy.current = copy.candidate;
+      if (mode === 'damage') copy.backup = copy.candidate;
+      if (mode !== 'check') store.put(batch,'batch');
+      await new Promise((ok, fail) => { tx.oncomplete = ok; tx.onabort = fail; });
+      db.close();
+      const bytes = await crypto.subtle.digest('SHA-256', await copy.current.arrayBuffer());
+      return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2,'0')).join('');
+    }"""
+    original = sha256((GALLERY / "001.jpg").read_bytes()).hexdigest()
+    assert page.evaluate(edit, "check") == original
+    assert page.evaluate(edit, "swap") == sha256(PHOTO.read_bytes()).hexdigest()
+    page.reload()
+    restore = panel.get_by_text("試験用コピーを復元", exact=True)
+    restore.click()
+    expect(status).to_contain_text("元画像との一致")
+    assert page.evaluate(edit, "check") == original
+    page.evaluate(edit, "damage")
+    restore.click()
+    expect(status).to_contain_text("バックアップが一致しない")
+    page.once("dialog", lambda dialog: dialog.accept())
+    panel.get_by_text("試験用コピーを削除", exact=True).click()
+    expect(status).to_contain_text("削除しました")
+    page.reload()
+    expect(panel.get_by_text("保管中の試験用コピー")).to_have_count(0)
+    expect(page.locator("#review article")).to_contain_text(PHOTO.name)
+    # A different tab edits the draft after JSON validation.
+    upload(text)
+    expect(start).to_be_enabled()
+    editor.evaluate(FIXTURE, "changed")
+    start.click()
+    expect(status).to_contain_text("最終照合に失敗")
+    expect(start).to_be_disabled()
+    assert page.evaluate(edit, "check") == original
+    editor.evaluate(FIXTURE, "original")
+    session.detach()
+
+
 def run(browser):
     context = browser.new_context(viewport={"width": 1400, "height": 960})
     context.set_default_timeout(20000)
@@ -97,6 +180,8 @@ def run(browser):
     assert adjustments["fitPercent"] == 200 and adjustments["paddingColor"] == "#123456"
     assert adjustments["offsetX"] > 0 and adjustments["offsetY"] > 0
     assert change["checks"]["pc"] and change["checks"]["smartphone"]
+
+    check_rehearsal(page, editor, text)
 
     # Serve repository HTML and images locally under a simulated public origin.
     origin = "https://www.masumishiohara.com"
