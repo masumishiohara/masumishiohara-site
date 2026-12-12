@@ -10,6 +10,8 @@ type PhotoPreviewRecord = {
   url: string;
   overlay: HTMLDivElement;
   fittedBox: HTMLDivElement;
+  applyPosition: (size: number) => void;
+  centerPosition: () => void;
   dispose: () => void;
 };
 const PAGES: Page[] = [
@@ -70,6 +72,7 @@ export default function VisualSelectorPage() {
       old.fittedBox.style.width = `${fitPercent}%`;
       old.fittedBox.style.height = `${fitPercent}%`;
       old.overlay.style.backgroundColor = paddingColor;
+      old.applyPosition(fitPercent);
     }
   }, [fitPercent, paddingColor]);
 
@@ -218,7 +221,10 @@ export default function VisualSelectorPage() {
       position: "fixed",
       zIndex: "99999",
       boxSizing: "border-box",
-      overflow: "visible",
+      overflow: "hidden",
+      cursor: "grab",
+      touchAction: "none",
+      userSelect: "none",
       backgroundColor: paddingColor,
       outline: "5px solid #ec3f2e",
       outlineOffset: "0px",
@@ -233,7 +239,7 @@ export default function VisualSelectorPage() {
       width: "100%",
       height: "100%",
       boxSizing: "border-box",
-      border: "1px dashed rgba(255,255,255,.65)",
+      border: "none",
     });
     const photo = doc.createElement("img");
     photo.src = url;
@@ -265,8 +271,8 @@ export default function VisualSelectorPage() {
     handle.tabIndex = 0;
     Object.assign(handle.style, {
       position: "absolute",
-      right: "-13px",
-      bottom: "-13px",
+      right: "6px",
+      bottom: "6px",
       width: "30px",
       height: "30px",
       display: "grid",
@@ -283,10 +289,40 @@ export default function VisualSelectorPage() {
       userSelect: "none",
       boxShadow: "0 2px 7px #0007",
     });
-    fittedBox.appendChild(handle);
     overlay.appendChild(fittedBox);
+    // サイズ調整ハンドルは固定枠に置き、写真を移動しても見失わないようにする。
+    overlay.appendChild(handle);
     doc.body.appendChild(overlay);
 
+    // 表示される写真そのものの大きさから、余白の中だけで動かせる範囲を計算する。
+    // 枠・アスペクト比は変えず、写真の端が切れない範囲へ移動量を制限する。
+    let offsetX = 0;
+    let offsetY = 0;
+    let currentPercent = 100;
+    const applyPosition = (size: number) => {
+      currentPercent = Math.max(25, Math.min(100, size));
+      const rect = overlay.getBoundingClientRect();
+      if (photo.naturalWidth > 0 && photo.naturalHeight > 0 && rect.width > 0 && rect.height > 0) {
+        const boxWidth = rect.width * currentPercent / 100;
+        const boxHeight = rect.height * currentPercent / 100;
+        const imageScale = Math.min(boxWidth / photo.naturalWidth, boxHeight / photo.naturalHeight);
+        const shownWidth = photo.naturalWidth * imageScale;
+        const shownHeight = photo.naturalHeight * imageScale;
+        const maxX = Math.max(0, (rect.width - shownWidth) / 2);
+        const maxY = Math.max(0, (rect.height - shownHeight) / 2);
+        offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
+        offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+      } else {
+        offsetX = 0;
+        offsetY = 0;
+      }
+      fittedBox.style.transform = `translate(-50%, -50%) translate(${offsetX}px, ${offsetY}px)`;
+    };
+    const centerPosition = () => {
+      offsetX = 0;
+      offsetY = 0;
+      applyPosition(currentPercent);
+    };
     const fitToOriginalPosition = () => {
       if (!node.isConnected) return;
       const rect = node.getBoundingClientRect();
@@ -294,7 +330,9 @@ export default function VisualSelectorPage() {
       overlay.style.top = `${rect.top}px`;
       overlay.style.width = `${rect.width}px`;
       overlay.style.height = `${rect.height}px`;
+      applyPosition(currentPercent);
     };
+    photo.addEventListener("load", fitToOriginalPosition);
     fitToOriginalPosition();
     const observer = new ResizeObserver(fitToOriginalPosition);
     observer.observe(node);
@@ -321,6 +359,7 @@ export default function VisualSelectorPage() {
       fittedBox.style.width = `${next}%`;
       fittedBox.style.height = `${next}%`;
       handle.setAttribute("aria-valuenow", String(next));
+      applyPosition(next);
       setFitPercent(next);
     };
     const onPointerMove = (pointer: PointerEvent) => {
@@ -339,6 +378,39 @@ export default function VisualSelectorPage() {
       const direction = keyboard.key === "ArrowRight" || keyboard.key === "ArrowUp" ? 1 : -1;
       updatePercent(Number(handle.getAttribute("aria-valuenow") || "100") + direction * 5);
     };
+    // 写真の上でドラッグすると中央位置を調整。最大移動量は余白に連動する。
+    let movingImage = false;
+    let dragX = 0;
+    let dragY = 0;
+    let originalX = 0;
+    let originalY = 0;
+    const onMoveStart = (pointer: PointerEvent) => {
+      if (pointer.button !== 0 || pointer.target === handle || handle.contains(pointer.target as Node)) return;
+      pointer.preventDefault();
+      pointer.stopPropagation();
+      movingImage = true;
+      dragX = pointer.clientX;
+      dragY = pointer.clientY;
+      originalX = offsetX;
+      originalY = offsetY;
+      overlay.style.cursor = "grabbing";
+      overlay.setPointerCapture(pointer.pointerId);
+    };
+    const onMoveDrag = (pointer: PointerEvent) => {
+      if (!movingImage) return;
+      pointer.preventDefault();
+      offsetX = originalX + pointer.clientX - dragX;
+      offsetY = originalY + pointer.clientY - dragY;
+      applyPosition(currentPercent);
+    };
+    const onMoveFinish = () => {
+      movingImage = false;
+      overlay.style.cursor = "grab";
+    };
+    overlay.addEventListener("pointerdown", onMoveStart);
+    overlay.addEventListener("pointermove", onMoveDrag);
+    overlay.addEventListener("pointerup", onMoveFinish);
+    overlay.addEventListener("pointercancel", onMoveFinish);
     handle.addEventListener("pointerdown", onPointerDown);
     handle.addEventListener("pointermove", onPointerMove);
     handle.addEventListener("pointerup", onPointerUp);
@@ -346,9 +418,14 @@ export default function VisualSelectorPage() {
     handle.addEventListener("keydown", onHandleKeyDown);
 
     previewRef.current = {
-      image: node, url, overlay, fittedBox,
+      image: node, url, overlay, fittedBox, applyPosition, centerPosition,
       dispose: () => {
         observer.disconnect();
+        photo.removeEventListener("load", fitToOriginalPosition);
+        overlay.removeEventListener("pointerdown", onMoveStart);
+        overlay.removeEventListener("pointermove", onMoveDrag);
+        overlay.removeEventListener("pointerup", onMoveFinish);
+        overlay.removeEventListener("pointercancel", onMoveFinish);
         doc.removeEventListener("scroll", fitToOriginalPosition, true);
         view.removeEventListener("resize", fitToOriginalPosition);
         handle.removeEventListener("pointerdown", onPointerDown);
@@ -360,7 +437,7 @@ export default function VisualSelectorPage() {
     };
     setFitPercent(100);
     setPreviewName(file.name);
-    setStatus("仮表示中。右下の白いハンドルをドラッグして大きさを調整できます。保存・公開はしていません。");
+    setStatus("仮表示中。写真をドラッグして位置調整、右下の白いハンドルでサイズ調整ができます。保存・公開はしていません。");
     node.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -445,7 +522,9 @@ export default function VisualSelectorPage() {
                   {previewError && <p role="alert" style={{ color: "#b42318" }}>{previewError}</p>}
                   {previewName && <>
                     <p><strong>仮表示中：</strong>{previewName}</p>
-                    <p>左側の写真の右下にある白い「↘」をドラッグすると、縦横比を保ったまま大きさが変わります。作品は切り抜きません。</p>
+                    <p><strong>写真そのものをドラッグすると、固定枠の中で上下左右に位置を調整できます。</strong> 右下の白い「↘」では大きさを変更できます。作品は切り抜きません。</p>
+                    <button type="button" onClick={() => previewRef.current?.centerPosition()}>写真を中央に戻す</button>
+                    <p>写真が枠いっぱいの方向には動かせません。少し縮小すると、周囲の余白の範囲で自由に移動できます。</p>
                     <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
                       <label htmlFor="artwork-fit-size"><strong>写真の大きさ：{fitPercent}%</strong></label>
                       <input
