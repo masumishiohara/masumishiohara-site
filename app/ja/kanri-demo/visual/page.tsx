@@ -266,7 +266,7 @@ export default function VisualSelectorPage() {
     handle.setAttribute("role", "slider");
     handle.setAttribute("aria-label", "写真の大きさをドラッグで調整");
     handle.setAttribute("aria-valuemin", "25");
-    handle.setAttribute("aria-valuemax", "100");
+    handle.setAttribute("aria-valuemax", "200");
     handle.setAttribute("aria-valuenow", "100");
     handle.tabIndex = 0;
     Object.assign(handle.style, {
@@ -300,7 +300,7 @@ export default function VisualSelectorPage() {
     let offsetY = 0;
     let currentPercent = 100;
     const applyPosition = (size: number) => {
-      currentPercent = Math.max(25, Math.min(100, size));
+      currentPercent = Math.max(25, Math.min(200, size));
       const rect = overlay.getBoundingClientRect();
       if (photo.naturalWidth > 0 && photo.naturalHeight > 0 && rect.width > 0 && rect.height > 0) {
         const boxWidth = rect.width * currentPercent / 100;
@@ -308,8 +308,10 @@ export default function VisualSelectorPage() {
         const imageScale = Math.min(boxWidth / photo.naturalWidth, boxHeight / photo.naturalHeight);
         const shownWidth = photo.naturalWidth * imageScale;
         const shownHeight = photo.naturalHeight * imageScale;
-        const maxX = Math.max(0, (rect.width - shownWidth) / 2);
-        const maxY = Math.max(0, (rect.height - shownHeight) / 2);
+        // 100％を超えた場合は、はみ出した写真を枠内でパンできるようにする。
+        // 枠より小さい場合は、余白の中だけで写真を移動できる。
+        const maxX = Math.abs(rect.width - shownWidth) / 2;
+        const maxY = Math.abs(rect.height - shownHeight) / 2;
         offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
         offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
       } else {
@@ -339,7 +341,7 @@ export default function VisualSelectorPage() {
     doc.addEventListener("scroll", fitToOriginalPosition, true);
     view.addEventListener("resize", fitToOriginalPosition);
 
-    // 枠の右下を内側へ引くと縮小、外側へ引くと拡大（最大100％で切り抜きなし）。
+    // 固定枠の右下ハンドルで25％～200％に変更。拡大時は枠外の部分だけ非表示。
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -355,7 +357,7 @@ export default function VisualSelectorPage() {
       handle.setPointerCapture(pointer.pointerId);
     };
     const updatePercent = (value: number) => {
-      const next = Math.max(25, Math.min(100, Math.round(value)));
+      const next = Math.max(25, Math.min(200, Math.round(value)));
       fittedBox.style.width = `${next}%`;
       fittedBox.style.height = `${next}%`;
       handle.setAttribute("aria-valuenow", String(next));
@@ -378,7 +380,7 @@ export default function VisualSelectorPage() {
       const direction = keyboard.key === "ArrowRight" || keyboard.key === "ArrowUp" ? 1 : -1;
       updatePercent(Number(handle.getAttribute("aria-valuenow") || "100") + direction * 5);
     };
-    // 写真の上でドラッグすると中央位置を調整。最大移動量は余白に連動する。
+    // 写真の上でドラッグすると位置を調整。100％超では見切れる部分をパンできる。
     let movingImage = false;
     let dragX = 0;
     let dragY = 0;
@@ -437,7 +439,7 @@ export default function VisualSelectorPage() {
     };
     setFitPercent(100);
     setPreviewName(file.name);
-    setStatus("仮表示中。写真をドラッグして位置調整、右下の白いハンドルでサイズ調整ができます。保存・公開はしていません。");
+    setStatus("仮表示中。固定枠の中で写真をドラッグして移動、右下の白いハンドルで25～200％に調整できます。保存・公開はしていません。");
     node.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -522,17 +524,17 @@ export default function VisualSelectorPage() {
                   {previewError && <p role="alert" style={{ color: "#b42318" }}>{previewError}</p>}
                   {previewName && <>
                     <p><strong>仮表示中：</strong>{previewName}</p>
-                    <p><strong>写真そのものをドラッグすると、固定枠の中で上下左右に位置を調整できます。</strong> 右下の白い「↘」では大きさを変更できます。作品は切り抜きません。</p>
+                    <p><strong>写真をドラッグすると、固定枠の中で上下左右に移動できます。</strong> 右下の白い「↘」で25～200％に大きさを変更できます。100％を超えると枠からはみ出した部分は見えなくなりますが、元ファイルは切り抜きません。</p>
                     <button type="button" onClick={() => previewRef.current?.centerPosition()}>写真を中央に戻す</button>
-                    <p>写真が枠いっぱいの方向には動かせません。少し縮小すると、周囲の余白の範囲で自由に移動できます。</p>
+                    <p>写真は初期状態で中央です。縮小したときは余白の範囲、拡大したときは枠から見切れる範囲で位置を動かせます。</p>
                     <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
                       <label htmlFor="artwork-fit-size"><strong>写真の大きさ：{fitPercent}%</strong></label>
                       <input
-                        id="artwork-fit-size" type="range" min={25} max={100} step={1}
+                        id="artwork-fit-size" type="range" min={25} max={200} step={1}
                         value={fitPercent} onChange={(e) => setFitPercent(Number(e.target.value))}
                         style={{ width: "100%", accentColor: "#355e42" }}
                       />
-                      <button type="button" onClick={() => setFitPercent(100)}>画像全体を枠内に最大表示</button>
+                      <button type="button" onClick={() => { setFitPercent(100); previewRef.current?.centerPosition(); }}>写真を100％・中央に戻す</button>
                       <label htmlFor="artwork-padding-color"><strong>上下・左右の余白の色</strong></label>
                       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         <input id="artwork-padding-color" type="color" value={paddingColor}
@@ -542,7 +544,7 @@ export default function VisualSelectorPage() {
                         <span>{paddingColor.toUpperCase()}</span>
                         <button type="button" onClick={() => setPaddingColor("#000000")}>黒に戻す</button>
                       </div>
-                      <p>写真の縦横比を維持し、空いた部分だけに選択した色を表示します。</p>
+                      <p>写真の縦横比と外側の枠を維持します。100％以下でできる余白には選択した色を表示し、100％超では枠外にはみ出す部分を隠します。</p>
                     </div>
                     <button type="button" onClick={restorePreview}>元の作品写真に戻す</button>
                   </>}
