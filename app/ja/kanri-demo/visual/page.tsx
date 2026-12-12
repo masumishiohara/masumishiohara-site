@@ -178,7 +178,9 @@ export default function VisualSelectorPage() {
   const [previewError, setPreviewError] = useState("");
   const [fitPercent, setFitPercent] = useState(100);
   const [paddingColor, setPaddingColor] = useState("#000000");
-  const [savedDraftInfo, setSavedDraftInfo] = useState<{ name: string; savedAt: string } | null>(null);
+  const [savedDraftInfo, setSavedDraftInfo] = useState<{
+    name: string; savedAt: string; sourceTarget?: EditTarget;
+  } | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
   const [draftBusy, setDraftBusy] = useState(false);
   // 保存前は緑、保存後は青。「保存後に編集した」状態も明確に区別する。
@@ -205,7 +207,9 @@ export default function VisualSelectorPage() {
     if (!key) return;
     readDraft(key)
       .then((draft) => {
-        if (active && draft) setSavedDraftInfo({ name: draft.name, savedAt: draft.savedAt });
+        if (active && draft) setSavedDraftInfo({
+          name: draft.name, savedAt: draft.savedAt, sourceTarget: draft.sourceTarget,
+        });
       })
       .catch((error) => {
         if (active) setDraftMessage("このブラウザーの下書き保存を確認できません：" + String(error));
@@ -661,7 +665,9 @@ export default function VisualSelectorPage() {
     try {
       await writeDraft(item);
       if (selectedKeyRef.current === key) {
-        setSavedDraftInfo({ name: item.name, savedAt: item.savedAt });
+        setSavedDraftInfo({
+          name: item.name, savedAt: item.savedAt, sourceTarget: item.sourceTarget,
+        });
         if (editRevisionRef.current === revisionAtSave && previewRef.current === current) {
           setDraftSaved(true);
           setDraftMessage("保存しました。このブラウザーで同じ画像を選ぶと復元できます。");
@@ -702,6 +708,54 @@ export default function VisualSelectorPage() {
     } catch (error) {
       setDraftMessage("下書きを復元できませんでした：" + String(error));
     } finally { setDraftBusy(false); }
+  };
+
+  // 旧形式の下書きに、確認済みの編集箇所だけを後から記録する。
+  // 写真データ・拡大率・余白色・位置・保存日時は一切書き換えない。
+  const bindSavedDraftToSource = async () => {
+    if (!selected?.target?.verified || draftBusy) return;
+    const target = selected.target;
+    const key = draftKey(path, selected);
+    setDraftBusy(true);
+    setDraftMessage("下書きの編集箇所を照合しています…");
+    try {
+      const existing = await readDraft(key);
+      if (!existing) {
+        if (selectedKeyRef.current === key) setDraftMessage("下書きが見つかりません。");
+        return;
+      }
+      if (existing.sourceTarget) {
+        const old = existing.sourceTarget;
+        if (old.slotId !== target.slotId || old.seriesSlug !== target.seriesSlug ||
+            old.assetPath !== target.assetPath || old.sourcePage !== target.sourcePage) {
+          if (selectedKeyRef.current === key) {
+            setDraftMessage("保存済みの編集箇所が現在の画像と一致しません。安全のため変更しませんでした。");
+          }
+          return;
+        }
+      }
+      const revised: SavedPhotoDraft = { ...existing, sourceTarget: target };
+      await writeDraft(revised);
+      const confirmed = await readDraft(key);
+      if (!confirmed?.sourceTarget ||
+          confirmed.sourceTarget.slotId !== target.slotId ||
+          confirmed.sourceTarget.assetPath !== target.assetPath) {
+        throw new Error("編集箇所IDの保存結果を確認できません。");
+      }
+      if (selectedKeyRef.current === key) {
+        setSavedDraftInfo({
+          name: confirmed.name,
+          savedAt: confirmed.savedAt,
+          sourceTarget: confirmed.sourceTarget,
+        });
+        setDraftMessage("✓ 下書きと編集箇所 " + target.slotId +
+          " を紐付けて保存しました。写真と調整値は変更していません。");
+      }
+    } catch (error) {
+      if (selectedKeyRef.current === key) setDraftMessage("編集箇所IDを保存できませんでした：" + String(error));
+    } finally {
+      setDraftBusy(false);
+    }
   };
 
   const deleteLocalDraft = async () => {
@@ -887,7 +941,34 @@ export default function VisualSelectorPage() {
                   {savedDraftInfo && <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 14, paddingTop: 12 }}>
                     <strong>保存済み下書きがあります</strong>
                     <p>{savedDraftInfo.name}</p>
-                    {selected.target?.verified && <p>対応する編集箇所：{selected.target.slotId}</p>}
+                    {selected.target?.verified && <p>現在選択している編集箇所：{selected.target.slotId}</p>}
+                    {savedDraftInfo.sourceTarget ? (
+                      <p style={{
+                        fontWeight: 700,
+                        color: savedDraftInfo.sourceTarget.slotId === selected.target?.slotId &&
+                          savedDraftInfo.sourceTarget.assetPath === selected.target?.assetPath
+                          ? "#205493" : "#a32b25"
+                      }}>
+                        {savedDraftInfo.sourceTarget.slotId === selected.target?.slotId &&
+                          savedDraftInfo.sourceTarget.assetPath === selected.target?.assetPath
+                          ? "✓ 下書きに編集箇所IDを保存済み：" + savedDraftInfo.sourceTarget.slotId
+                          : "注意：下書きの編集箇所IDと現在の場所が一致しません"}
+                      </p>
+                    ) : (
+                      <>
+                        <p style={{ color: "#8b5520", fontWeight: 700 }}>
+                          この下書きは旧形式で、編集箇所IDが未登録です。
+                        </p>
+                        {selected.target?.verified && <button
+                          type="button" disabled={draftBusy} onClick={bindSavedDraftToSource}
+                          style={{ background: "#28553c", color: "#fff", fontWeight: 700,
+                            border: "1px solid #28553c", borderRadius: 7, padding: "9px 12px",
+                            marginBottom: 10 }}>
+                          編集箇所IDを下書きに記録
+                        </button>}
+                        <p>写真・拡大率・位置・余白色は変えず、確認済みの掲載場所だけを保存します。</p>
+                      </>
+                    )}
                     <p>保存日時：{new Date(savedDraftInfo.savedAt).toLocaleString("ja-JP")}</p>
                     <button type="button" disabled={draftBusy} onClick={loadLocalDraft}>保存した下書きを復元</button>
                     <button type="button" disabled={draftBusy} onClick={deleteLocalDraft}
