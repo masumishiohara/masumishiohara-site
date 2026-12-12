@@ -1,0 +1,38 @@
+test_configuration (test_blob.Storage.test_configuration) ... ok
+test_large_jpeg (test_blob.Storage.test_large_jpeg) ... ok
+test_outage_and_corruption (test_blob.Storage.test_outage_and_corruption) ... ok
+test_permissions (test_blob.Storage.test_permissions) ... ok
+test_restore_missing_original (test_blob.Storage.test_restore_missing_original) ... ok
+test_backup_failure_timeout_and_role_loss (test_lab.Lab.test_backup_failure_timeout_and_role_loss) ... ok
+test_bogus_proofs_and_revocation (test_lab.Lab.test_bogus_proofs_and_revocation) ... ok
+test_concurrent_upload_and_compare_and_swap (test_lab.Lab.test_concurrent_upload_and_compare_and_swap) ... ok
+test_corrupt_backup_and_conflicting_restore (test_lab.Lab.test_corrupt_backup_and_conflicting_restore) ... ok
+test_expired_and_wrong_origin (test_lab.Lab.test_expired_and_wrong_origin) ... ok
+test_rate_limit (test_lab.Lab.test_rate_limit) ... ok
+test_recovery_after_disconnect_and_database_reopen (test_lab.Lab.test_recovery_after_disconnect_and_database_reopen) ... ok
+test_registration_and_session (test_lab.Lab.test_registration_and_session) ... ok
+test_reject_bad_image_and_metadata (test_lab.Lab.test_reject_bad_image_and_metadata) ... ok
+test_timeout_during_backup (test_lab.Lab.test_timeout_during_backup) ... ok
+test_loopback_and_cleanup (test_lab.Safety.test_loopback_and_cleanup) ... ok
+test_off_by_default (test_lab.Safety.test_off_by_default) ... ok
+test_changed_epoch (test_restart.Restart.test_changed_epoch) ... test JPEG bytes 8744463
+ok
+test_corruption_and_wrong_operation (test_restart.Restart.test_corruption_and_wrong_operation) ... ok
+test_failed_readback (test_restart.Restart.test_failed_readback) ... ok
+test_forbidden_key_permissions (test_restart.Restart.test_forbidden_key_permissions) ... ok
+test_lost_wrapping_key (test_restart.Restart.test_lost_wrapping_key) ... ok
+test_missing_database_never_initializes (test_restart.Restart.test_missing_database_never_initializes) ... ok
+test_partial_backup (test_restart.Restart.test_partial_backup) ... ok
+test_provider_unavailable_and_missing_keys (test_restart.Restart.test_provider_unavailable_and_missing_keys) ... ok
+test_restart_and_rotation (test_restart.Restart.test_restart_and_rotation) ... ok
+test_substituted_wrapped_key (test_restart.Restart.test_substituted_wrapped_key) ... ok
+test_two_workers_and_replay (test_restart.Restart.test_two_workers_and_replay) ... ok
+test_uncommitted_recovery (test_restart.Restart.test_uncommitted_recovery) ... ok
+test_uncommitted_switch (test_restart.Restart.test_uncommitted_switch) ... ok
+test_wrong_id_and_generation (test_restart.Restart.test_wrong_id_and_generation) ... ok
+test_wrong_key_material (test_restart.Restart.test_wrong_key_material) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 25.406s
+
+OK

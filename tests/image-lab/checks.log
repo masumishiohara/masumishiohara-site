@@ -1,0 +1,8 @@
+test_build_boundary (__main__.Checks.test_build_boundary) ... ok
+test_packaging (__main__.Checks.test_packaging) ... ok
+test_screens (__main__.Checks.test_screens) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.408s
+
+OK

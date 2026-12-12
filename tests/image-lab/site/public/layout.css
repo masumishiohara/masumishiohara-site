@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f2;color:#182721;font:15px/1.7 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:32px 4vw}
+header,.mast,footer{display:flex;justify-content:space-between;align-items:center}
+header,small{font:600 12px/1.5 system-ui;letter-spacing:.09em}
+b{color:#196052;padding:4px 10px;background:#d9ebe4}
+h1{margin:24px 0 0;font-size:28px}
+p{margin:6px 0 18px;color:#42514d}
+fieldset{padding:0;border:0;margin:0 0 20px}
+legend{font-size:13px;padding:0 0 6px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{display:inline-block;padding:9px 16px;background:white;border:1px solid #b2bcb9;border-radius:5px;cursor:pointer}
+input:checked+label{background:#194c44;color:white}
+input:focus-visible+label{outline:3px solid #1970bd;outline-offset:2px}
+article{background:white;padding:4%;font-family:Georgia,serif;border:1px solid #dae0de;margin-bottom:14px}
+.mast{border-bottom:1px solid #ddd;padding-bottom:14px;letter-spacing:.13em}
+section{display:grid;grid-template-columns:40% 60%;align-items:center;margin:4% 0}
+h2{font-size:clamp(32px,5.7vw,64px);line-height:1;margin:18px 0;font-weight:400}
+figure{margin:0;aspect-ratio:1.42;position:relative;outline:3px solid #216bca;background:#f5eee4;display:grid;place-items:center}
+.fruit{width:43%;aspect-ratio:1;border-radius:47% 53% 55% 45%;background:radial-gradient(circle at 32% 25%,#f8c28d,#c44227 52%,#68172b);box-shadow:10px 13px 18px #23150c28}
+figcaption{position:absolute;top:0;left:0;color:white;background:#17559e;padding:3px 10px;font:13px/1.5 system-ui}
+figcaption span+span,main:has(#new:checked) figcaption span:first-child{display:none}
+main:has(#new:checked) figcaption span+span{display:inline}
+main:has(#new:checked) figure{background:#192c2a}
+main:has(#new:checked) .fruit{background:radial-gradient(circle at 35% 25%,#fff1ae,#e7b543 51%,#9a5c18);border-radius:50% 50% 45% 45% / 66% 66% 34% 34%;width:36%;aspect-ratio:.76}
+footer{font-size:22px;margin:20px 0 12px}
+.strip{display:flex;gap:2%}
+.strip div{width:32%;aspect-ratio:1.65;background:radial-gradient(circle,#6f3554,#37263c 29%,#e5ded5 30%)}
+.strip div+div{filter:hue-rotate(90deg)}
+.strip div:last-child{filter:hue-rotate(180deg)}
+@media(max-width:650px){main{padding:16px 4vw}section{display:block}figure{margin:18px 0}h2{margin:8px 0}small{font-size:10px}label{padding:9px 12px}p{font-size:13px}}

@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "image-lab-offline-01": false
+    }
+  }
+}
