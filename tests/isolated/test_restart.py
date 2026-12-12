@@ -13,7 +13,7 @@ from unittest.mock import patch
 from cryptography.exceptions import InvalidTag
 
 from key_provider import TestKeyStore, WorkerKeys, serve_keys
-from server import isolated
+from server import Gate, isolated
 from vault import ORIGINAL, SOURCE, Vault, ident, locations, pack, sha
 
 CTX = multiprocessing.get_context("spawn")
@@ -28,14 +28,14 @@ def summary(vault):
                     "sourceTarget", "fitPercent", "offsetX", "offsetY", "paddingColor")})
 
 
-def worker(paths, refs, keys, control, action, token):
+def worker(paths, refs, keys, control, action, token, *, factory=Vault):
     """All hooks and direct vault access are confined to the test process."""
     def checkpoint(stage, **data):
         control.send(dict(stage=stage, pid=os.getpid(), **data))
         control.recv()  # Parent kills the process at this precise boundary.
 
     def open_vault(stack):
-        vault = Vault(stack, paths=paths, provider=WorkerKeys(keys), refs=refs,
+        vault = factory(stack, paths=paths, provider=WorkerKeys(keys), refs=refs,
                       create=action == "create")
         if action in ("recover", "half-restore"):
             if action == "half-restore":
@@ -48,7 +48,12 @@ def worker(paths, refs, keys, control, action, token):
         return vault
 
     try:
-        with isolated("isolated-test", vault_factory=open_vault) as server:
+        def closed_gate(origin, vault):
+            gate = Gate(origin, vault)
+            gate.revoke()  # Recovery has no interactive users.
+            return gate
+
+        with isolated("isolated-test", vault_factory=open_vault, gate_factory=closed_gate) as server:
             v = server.gate.vault
             if action == "create":
                 data = ORIGINAL.with_name("009.jpg").read_bytes()

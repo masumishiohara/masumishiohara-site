@@ -14,7 +14,7 @@ from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor, UserVerificationRequirement,
 )
 
-from vault import Vault, ident, pack, require, sha
+from vault import LIMIT, Vault, ident, pack, require, sha
 
 OWNER = "isolated-owner"
 UV = UserVerificationRequirement.REQUIRED
@@ -117,7 +117,7 @@ class Gate:
         if path == "/upload":
             self.guard(cookie, "edit")
         length = int(headers["Content-Length"])
-        require(0 < length <= (8500000 if path == "/upload" else 32000))
+        require(0 < length <= (4 * ((LIMIT + 2) // 3) + 32000 if path == "/upload" else 32000))
         raw = reader.read(length)
         require(len(raw) == length)
         body = json.loads(raw)
