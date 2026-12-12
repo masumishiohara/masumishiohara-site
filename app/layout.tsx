@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import GlobalHeader from "./GlobalHeader";
+import SiteAnalytics from "./SiteAnalytics";
 export const metadata: Metadata = {
   title: "Masumi Shiohara | Cultivated Fruit Works",
   description:
@@ -47,6 +48,7 @@ export default function RootLayout({
        <GlobalHeader />
 
         {children}
+        <SiteAnalytics />
       </body>
     </html>
   );
