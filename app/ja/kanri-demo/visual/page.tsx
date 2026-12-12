@@ -5,15 +5,91 @@ import styles from "./page.module.css";
 
 type Page = { path: string; label: string; note: string };
 type ImageItem = { index: number; alt: string; src: string; top: number; position: string };
+type SavedPhotoDraft = {
+  key: string;
+  file: Blob;
+  name: string;
+  fitPercent: number;
+  paddingColor: string;
+  offsetX: number;
+  offsetY: number;
+  savedAt: string;
+};
 type PhotoPreviewRecord = {
   image: HTMLImageElement;
   url: string;
+  file: Blob;
+  name: string;
   overlay: HTMLDivElement;
   fittedBox: HTMLDivElement;
   applyPosition: (size: number) => void;
   centerPosition: () => void;
+  getOffsets: () => { offsetX: number; offsetY: number };
   dispose: () => void;
 };
+
+// ブラウザーのIndexedDBだけに保存する。Sanityや外部サーバーには通信しない。
+const DRAFT_DATABASE = "masumi-shiohara-local-image-drafts";
+const DRAFT_STORE = "visual-drafts";
+const draftKey = (page: string, image: ImageItem) => page + "::" + image.index + "::" + image.src;
+
+function openDraftDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("このブラウザーはローカル下書き保存に対応していません。"));
+      return;
+    }
+    const request = indexedDB.open(DRAFT_DATABASE, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DRAFT_STORE)) {
+        request.result.createObjectStore(DRAFT_STORE, { keyPath: "key" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("ブラウザーの保存領域を開けません。"));
+    request.onblocked = () => reject(new Error("保存領域が使用中です。別タブを閉じてください。"));
+  });
+}
+
+async function draftRequest<T>(
+  mode: IDBTransactionMode,
+  perform: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+  const db = await openDraftDatabase();
+  return new Promise<T>((resolve, reject) => {
+    let result: T;
+    let finished = false;
+    const fail = (reason: unknown) => {
+      if (finished) return;
+      finished = true;
+      db.close();
+      reject(reason || new Error("ローカル下書きの処理に失敗しました。"));
+    };
+    try {
+      const tx = db.transaction(DRAFT_STORE, mode);
+      const request = perform(tx.objectStore(DRAFT_STORE));
+      request.onsuccess = () => { result = request.result; };
+      tx.oncomplete = () => {
+        if (finished) return;
+        finished = true;
+        db.close();
+        resolve(result);
+      };
+      tx.onerror = () => fail(tx.error);
+      tx.onabort = () => fail(tx.error);
+      request.onerror = () => fail(request.error);
+    } catch (error) {
+      fail(error);
+    }
+  });
+}
+
+const readDraft = (key: string) =>
+  draftRequest<SavedPhotoDraft | undefined>("readonly", (store) => store.get(key));
+const writeDraft = (draft: SavedPhotoDraft) =>
+  draftRequest<IDBValidKey>("readwrite", (store) => store.put(draft));
+const removeDraft = (key: string) =>
+  draftRequest<undefined>("readwrite", (store) => store.delete(key));
 const PAGES: Page[] = [
   { path: "/", label: "トップページ（英語）", note: "実際のトップページ全体を表示" },
   { path: "/ja", label: "日本語トップページ", note: "画像がない場合も、そのまま表示" },
@@ -37,10 +113,33 @@ export default function VisualSelectorPage() {
   const [previewError, setPreviewError] = useState("");
   const [fitPercent, setFitPercent] = useState(100);
   const [paddingColor, setPaddingColor] = useState("#000000");
+  const [savedDraftInfo, setSavedDraftInfo] = useState<{ name: string; savedAt: string } | null>(null);
+  const [draftMessage, setDraftMessage] = useState("");
+  const [draftBusy, setDraftBusy] = useState(false);
+  const selectedKeyRef = useRef("");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const highlightedRef = useRef<HTMLImageElement | null>(null);
   const previewRef = useRef<PhotoPreviewRecord | null>(null);
+  selectedKeyRef.current = selected ? draftKey(path, selected) : "";
+
+  // 画像を選んだら、その場所に保存済みの下書きがあるかだけを調べる。
+  // 保存写真は明示的に「下書きを復元する」を押すまで表示しない。
+  useEffect(() => {
+    let active = true;
+    const key = selected ? draftKey(path, selected) : "";
+    setSavedDraftInfo(null);
+    setDraftMessage("");
+    if (!key) return;
+    readDraft(key)
+      .then((draft) => {
+        if (active && draft) setSavedDraftInfo({ name: draft.name, savedAt: draft.savedAt });
+      })
+      .catch((error) => {
+        if (active) setDraftMessage("このブラウザーの下書き保存を確認できません：" + String(error));
+      });
+    return () => { active = false; };
+  }, [path, selected?.index, selected?.src]);
 
   // 画面上に重ねた一時レイヤーだけを撤去。元の作品画像・サイトCSSには触れない。
   const restorePreview = useCallback(() => {
@@ -184,20 +283,9 @@ export default function VisualSelectorPage() {
     setShowFinal(false);
   };
 
-  // 利用者が選んだ作品ファイルを、クリックした画像の位置へ一時表示する。
-  const previewFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file || !selected) return;
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
-      setPreviewError("JPEG・PNG・WebP・AVIF形式の画像を選択してください。");
-      return;
-    }
-    if (file.size > 100 * 1024 * 1024) {
-      setPreviewError("100MB以下の画像を選択してください。");
-      return;
-    }
-
+  // 利用者が選んだ写真、またはローカル保存済みの写真を同じ位置に仮表示する。
+  const showLocalPreview = (file: Blob, name: string, saved?: SavedPhotoDraft) => {
+    if (!selected) return;
     const node = iframeRef.current?.contentDocument?.querySelectorAll<HTMLImageElement>(
       "main img, header img, footer img"
     )[selected.index - 1];
@@ -207,6 +295,9 @@ export default function VisualSelectorPage() {
     }
 
     restorePreview();
+    const initialSize = Math.max(25, Math.min(200, saved?.fitPercent ?? 100));
+    const initialColor = saved?.paddingColor && /^#[0-9a-fA-F]{6}$/.test(saved.paddingColor)
+      ? saved.paddingColor : paddingColor;
     const doc = node.ownerDocument;
     const view = doc.defaultView;
     if (!view) {
@@ -225,7 +316,7 @@ export default function VisualSelectorPage() {
       cursor: "grab",
       touchAction: "none",
       userSelect: "none",
-      backgroundColor: paddingColor,
+      backgroundColor: initialColor,
       outline: "5px solid #ec3f2e",
       outlineOffset: "0px",
     });
@@ -298,7 +389,8 @@ export default function VisualSelectorPage() {
     // 枠・アスペクト比は変えず、写真の端が切れない範囲へ移動量を制限する。
     let offsetX = 0;
     let offsetY = 0;
-    let currentPercent = 100;
+    let currentPercent = initialSize;
+    let savedPositionPending = Boolean(saved);
     const applyPosition = (size: number) => {
       currentPercent = Math.max(25, Math.min(200, size));
       const rect = overlay.getBoundingClientRect();
@@ -332,6 +424,11 @@ export default function VisualSelectorPage() {
       overlay.style.top = `${rect.top}px`;
       overlay.style.width = `${rect.width}px`;
       overlay.style.height = `${rect.height}px`;
+      if (savedPositionPending && photo.naturalWidth > 0 && photo.naturalHeight > 0) {
+        offsetX = (saved?.offsetX ?? 0) * rect.width;
+        offsetY = (saved?.offsetY ?? 0) * rect.height;
+        savedPositionPending = false;
+      }
       applyPosition(currentPercent);
     };
     photo.addEventListener("load", fitToOriginalPosition);
@@ -420,7 +517,14 @@ export default function VisualSelectorPage() {
     handle.addEventListener("keydown", onHandleKeyDown);
 
     previewRef.current = {
-      image: node, url, overlay, fittedBox, applyPosition, centerPosition,
+      image: node, url, file, name, overlay, fittedBox, applyPosition, centerPosition,
+      getOffsets: () => {
+        const rect = overlay.getBoundingClientRect();
+        return {
+          offsetX: offsetX / Math.max(1, rect.width),
+          offsetY: offsetY / Math.max(1, rect.height),
+        };
+      },
       dispose: () => {
         observer.disconnect();
         photo.removeEventListener("load", fitToOriginalPosition);
@@ -437,10 +541,88 @@ export default function VisualSelectorPage() {
         handle.removeEventListener("keydown", onHandleKeyDown);
       },
     };
-    setFitPercent(100);
-    setPreviewName(file.name);
+    fittedBox.style.width = `${initialSize}%`;
+    fittedBox.style.height = `${initialSize}%`;
+    handle.setAttribute("aria-valuenow", String(initialSize));
+    applyPosition(initialSize);
+    setFitPercent(initialSize);
+    setPaddingColor(initialColor);
+    setPreviewName(name);
+    setDraftMessage(saved ? "保存済みの下書きを復元しました。まだ公開されていません。" : "");
     setStatus("仮表示中。固定枠の中で写真をドラッグして移動、右下の白いハンドルで25～200％に調整できます。保存・公開はしていません。");
     node.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const previewFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || !selected) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+      setPreviewError("JPEG・PNG・WebP・AVIF形式の画像を選択してください。");
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setPreviewError("100MB以下の画像を選択してください。");
+      return;
+    }
+    showLocalPreview(file, file.name);
+  };
+
+  const saveLocalDraft = async () => {
+    const current = previewRef.current;
+    if (!selected || !current || draftBusy) return;
+    const key = draftKey(path, selected);
+    const offsets = current.getOffsets();
+    const item: SavedPhotoDraft = {
+      key, file: current.file, name: current.name, fitPercent, paddingColor,
+      ...offsets, savedAt: new Date().toISOString(),
+    };
+    setDraftBusy(true);
+    setDraftMessage("このブラウザーに下書きを保存しています…");
+    try {
+      await writeDraft(item);
+      if (selectedKeyRef.current === key) {
+        setSavedDraftInfo({ name: item.name, savedAt: item.savedAt });
+        setDraftMessage("保存しました。このブラウザーで同じ画像を選ぶと復元できます。");
+      }
+    } catch (error) {
+      setDraftMessage("下書きを保存できませんでした。空き容量・プライベートモードをご確認ください：" + String(error));
+    } finally { setDraftBusy(false); }
+  };
+
+  const loadLocalDraft = async () => {
+    if (!selected || draftBusy) return;
+    const key = draftKey(path, selected);
+    setDraftBusy(true);
+    setDraftMessage("保存した作品を読み込んでいます…");
+    try {
+      const saved = await readDraft(key);
+      if (!saved) {
+        setSavedDraftInfo(null);
+        setDraftMessage("この位置に保存された下書きが見つかりません。");
+        return;
+      }
+      if (selectedKeyRef.current !== key) return;
+      showLocalPreview(saved.file, saved.name, saved);
+    } catch (error) {
+      setDraftMessage("下書きを復元できませんでした：" + String(error));
+    } finally { setDraftBusy(false); }
+  };
+
+  const deleteLocalDraft = async () => {
+    if (!selected || draftBusy) return;
+    if (!window.confirm("この画像のブラウザー保存済み下書きを削除しますか？本番サイトは変更されません。")) return;
+    const key = draftKey(path, selected);
+    setDraftBusy(true);
+    try {
+      await removeDraft(key);
+      if (selectedKeyRef.current === key) {
+        setSavedDraftInfo(null);
+        setDraftMessage("保存済み下書きを削除しました。画面で仮表示中の写真はそのままです。");
+      }
+    } catch (error) {
+      setDraftMessage("下書きを削除できませんでした：" + String(error));
+    } finally { setDraftBusy(false); }
   };
 
   const jumpTo = (item: ImageItem) => {
@@ -546,8 +728,25 @@ export default function VisualSelectorPage() {
                       </div>
                       <p>写真の縦横比と外側の枠を維持します。100％以下でできる余白には選択した色を表示し、100％超では枠外にはみ出す部分を隠します。</p>
                     </div>
-                    <button type="button" onClick={restorePreview}>元の作品写真に戻す</button>
+                    <button type="button" onClick={restorePreview}>元の作品写真に戻す（保存済み下書きは残る）</button>
+                    <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 12, paddingTop: 12 }}>
+                      <strong>この画像の下書きを保存</strong>
+                      <p>写真・大きさ・位置・余白の色を、このパソコンのブラウザーに保存します。</p>
+                      <button type="button" onClick={saveLocalDraft} disabled={draftBusy}
+                        style={{ background: "#28553c", color: "white", padding: "10px 12px", borderRadius: 7 }}>
+                        {draftBusy ? "処理中…" : "現在の調整を下書き保存"}
+                      </button>
+                    </div>
                   </>}
+                  {savedDraftInfo && <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 14, paddingTop: 12 }}>
+                    <strong>保存済み下書きがあります</strong>
+                    <p>{savedDraftInfo.name}</p>
+                    <p>保存日時：{new Date(savedDraftInfo.savedAt).toLocaleString("ja-JP")}</p>
+                    <button type="button" disabled={draftBusy} onClick={loadLocalDraft}>保存した下書きを復元</button>
+                    <button type="button" disabled={draftBusy} onClick={deleteLocalDraft}
+                      style={{ marginLeft: 6 }}>保存済み下書きを削除</button>
+                  </div>}
+                  {draftMessage && <p role="status" style={{ marginTop: 10, overflowWrap: "anywhere" }}>{draftMessage}</p>}
                 </div>
               </div>}
             </>
@@ -571,7 +770,7 @@ export default function VisualSelectorPage() {
           <div className={styles.status}>{status}</div>
         </aside>
       </div>
-      <footer className={styles.footer}>この画面は試作品です。差し替え候補はブラウザー内だけで仮表示され、再読み込みで消えます。本番データは変更されません。</footer>
+      <footer className={styles.footer}>この画面は試作品です。調整中の内容は再読み込みで消えますが、「下書き保存」した作品写真・位置・大きさ・余白色はこのブラウザー内に残ります。ブラウザーの保存データを消去すると下書きも消えます。本番データは変更されません。</footer>
     </main>
   );
 }
