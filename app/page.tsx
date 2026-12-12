@@ -102,6 +102,9 @@ export default function Home() {
               src={primarySeries.heroImage}
               alt={`${primarySeries.title} by Masumi Shiohara`}
               className={styles.heroImage}
+              data-editor-slot="home-hero"
+              data-editor-series={primarySeries.slug}
+              data-editor-asset={primarySeries.heroImage}
             />
             <span className={styles.heroImageCaption}>
               Featured series / {primarySeries.title}
@@ -168,6 +171,9 @@ export default function Home() {
                 src={series.heroImage}
                 alt={`${series.title} series thumbnail`}
                 className={styles.seriesImage}
+                data-editor-slot={`home-series-${series.slug}`}
+                data-editor-series={series.slug}
+                data-editor-asset={series.heroImage}
               />
               <div className={styles.seriesText}>
                 <span>{series.code}</span>
@@ -209,7 +215,13 @@ export default function Home() {
       <section className={styles.dualFeature} aria-labelledby="material-title">
         {canvasSeries ? (
           <a className={styles.dualImage} href={`/works/${canvasSeries.slug}`}>
-            <img src={canvasSeries.heroImage} alt={`${canvasSeries.title} feature`} />
+            <img
+              src={canvasSeries.heroImage}
+              alt={`${canvasSeries.title} feature`}
+              data-editor-slot="home-material-canvas"
+              data-editor-series={canvasSeries.slug}
+              data-editor-asset={canvasSeries.heroImage}
+            />
           </a>
         ) : null}
         <div>
@@ -230,7 +242,13 @@ export default function Home() {
       <section className={styles.signatureFeature} aria-labelledby="signature-title">
         {vellumSeries ? (
           <a href={`/works/${vellumSeries.slug}`}>
-            <img src={vellumSeries.heroImage} alt={`${vellumSeries.title} detail`} />
+            <img
+              src={vellumSeries.heroImage}
+              alt={`${vellumSeries.title} detail`}
+              data-editor-slot="home-signature-vellum"
+              data-editor-series={vellumSeries.slug}
+              data-editor-asset={vellumSeries.heroImage}
+            />
           </a>
         ) : null}
         <div>
