@@ -227,7 +227,8 @@ class Lab(unittest.TestCase):
         args = dict(token=ident(), expected=self.initial, **dict(results)[200])
         proof = self.sign("switch", args=args)
         with self.v.db:
-            self.v.db.execute("UPDATE head SET epoch=epoch+1")
+            self.v.db.execute("UPDATE head SET epoch=epoch+1,proof=?",
+                              (self.v.head_proof(self.old["revision"], 1, None),))
         self.post("finish", proof, 403)
         self.assertEqual(self.v.head()["revision"], self.old["revision"])
 
@@ -273,7 +274,9 @@ class Lab(unittest.TestCase):
             self.v.db.execute("UPDATE head SET epoch=epoch+1")
         with self.assertRaises(ValueError):
             self.v.recover()
-        self.assertEqual(self.v.head()["revision"], args["revision"])
+        with self.assertRaises(ValueError):
+            self.v.head()
+        self.assertEqual(self.v.db.execute("SELECT rev FROM head").fetchone(), (args["revision"],))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,8 @@ from time import time_ns
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image
 
+from key_provider import KeyRef, PURPOSES, TestKeyStore
+
 ROOT = Path(__file__).resolve().parents[2]
 SERIES = "black-ground-botanical-works"
 SOURCE = {"slotId": "home-hero", "seriesSlug": SERIES,
@@ -42,11 +44,11 @@ def sha(data):
 
 def seal(key, value, label):
     nonce = os.urandom(12)
-    return nonce + key.encrypt(nonce, pack(value), label.encode())
+    return nonce + key.encrypt(nonce, pack(value), label)
 
 
 def unseal(key, blob, label):
-    return json.loads(key.decrypt(blob[:12], blob[12:], label.encode()))
+    return json.loads(key.decrypt(blob[:12], blob[12:], label))
 
 
 def validate(data, meta):
@@ -74,17 +76,53 @@ def verify(item, revision):
     return item
 
 
+def locations(stack):
+    return tuple(Path(stack.enter_context(tempfile.TemporaryDirectory(
+        prefix="visual-test-", dir="/tmp"))) for _ in range(2))
+
+
 class Vault:
-    def __init__(self, stack):
-        self.folder, self.backups = [
-            Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="visual-test-", dir="/tmp")))
-            for _ in range(2)]
-        self.primary, self.secondary = [AESGCM(os.urandom(32)) for _ in range(2)]
+    def __init__(self, stack, *, paths=None, provider=None, refs=None, create=False):
+        # The original loopback harness always starts from fresh temporary directories.
+        if paths is None:
+            paths = locations(stack)
+            provider = TestKeyStore(stack)
+            refs = provider.refs
+            create = True
+        self.folder, self.backups = paths
+        require(self.folder != self.backups)
+        for path in paths:
+            require(path.is_dir() and not path.is_symlink() and not path.stat().st_mode & 0o077)
+        self.provider = provider
+        self.path = self.folder / "test.sqlite"
+        if create:
+            require(not any(self.folder.iterdir()) and not any(self.backups.iterdir()))
+            self.path.touch(mode=0o600, exist_ok=False)
         self.connect()
         stack.callback(self.close)
+        if create:
+            self.refs = dict(refs)
+            self.initialize()
+        else:
+            self.refs = {row[0]: KeyRef(*row) for row in self.db.execute(
+                "SELECT purpose,key_id,generation FROM key_refs")}
+            require(self.refs == refs and set(self.refs) == set(PURPOSES))
+            require(self.db.execute("PRAGMA quick_check").fetchall() == [("ok",)])
+            self.read(self.head()["revision"])
+
+    def encrypt(self, purpose, value, label):
+        ref = self.refs[purpose]
+        return seal(AESGCM(self.provider.fetch(ref)), value, ref.aad(label))
+
+    def decrypt(self, purpose, blob, label):
+        ref = self.refs[purpose]
+        return unseal(AESGCM(self.provider.fetch(ref)), blob, ref.aad(label))
+
+    def initialize(self):
         self.db.executescript("""
+            CREATE TABLE key_refs(purpose TEXT PRIMARY KEY, key_id TEXT, generation INTEGER);
             CREATE TABLE versions(id TEXT PRIMARY KEY, body BLOB NOT NULL);
-            CREATE TABLE head(slot TEXT PRIMARY KEY, rev TEXT, epoch INTEGER, pending TEXT);
+            CREATE TABLE head(slot TEXT PRIMARY KEY, rev TEXT, epoch INTEGER, pending TEXT, proof BLOB NOT NULL);
             CREATE TABLE requests(token TEXT PRIMARY KEY, action TEXT, result TEXT);
             CREATE TABLE journal(token TEXT PRIMARY KEY, previous TEXT, candidate TEXT,
                                  epoch INTEGER, digest TEXT, status TEXT);
@@ -93,11 +131,17 @@ class Vault:
         item = record(data, dict(mime="image/jpeg", sourceTarget=SOURCE, sha256=sha(data),
                                  fitPercent=100, offsetX=0, offsetY=0, paddingColor="#000000"), None)
         with self.db:
+            for purpose in PURPOSES:
+                ref = self.refs[purpose]
+                require(ref.purpose == purpose)
+                self.db.execute("INSERT INTO key_refs VALUES (?,?,?)", (purpose, ref.key_id, ref.generation))
             self.insert(item)
-            self.db.execute("INSERT INTO head VALUES ('home-hero',?,0,NULL)", (item["revision"],))
+            proof = self.head_proof(item["revision"], 0, None)
+            self.db.execute("INSERT INTO head VALUES ('home-hero',?,0,NULL,?)", (item["revision"], proof))
 
     def connect(self):
-        self.db = sqlite3.connect(self.folder / "test.sqlite", check_same_thread=False)
+        require(self.path.is_file() and not self.path.is_symlink())
+        self.db = sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True, check_same_thread=False)
         self.db.execute("PRAGMA synchronous=FULL")
 
     def close(self):
@@ -105,14 +149,19 @@ class Vault:
 
     def insert(self, item):
         rev = item["revision"]
-        self.db.execute("INSERT INTO versions VALUES (?,?)", (rev, seal(self.primary, item, rev)))
+        self.db.execute("INSERT INTO versions VALUES (?,?)", (rev, self.encrypt("primary", item, rev)))
 
     def read(self, rev):
         blob, = self.db.execute("SELECT body FROM versions WHERE id=?", (rev,)).fetchone()
-        return verify(unseal(self.primary, blob, rev), rev)
+        return verify(self.decrypt("primary", blob, rev), rev)
+
+    def head_proof(self, rev, epoch, token):
+        return self.encrypt("primary", [rev, epoch, token], "head:home-hero")
 
     def head(self):
-        rev, epoch, pending = self.db.execute("SELECT rev,epoch,pending FROM head").fetchone()
+        (slot, rev, epoch, pending, proof), = self.db.execute("SELECT * FROM head")
+        require(slot == SOURCE["slotId"])
+        require(self.decrypt("primary", proof, "head:home-hero") == [rev, epoch, pending])
         return dict(revision=rev, epoch=epoch, pending=pending)
 
     def claim(self, token, action, result):
@@ -134,7 +183,7 @@ class Vault:
     def backup(self, token, bundle):
         path = self.backups / token
         with path.open("xb") as stream:
-            stream.write(seal(self.secondary, bundle, token))
+            stream.write(self.encrypt("backup", bundle, token))
             stream.flush()
             os.fsync(stream.fileno())
         directory = os.open(self.backups, os.O_DIRECTORY)
@@ -144,7 +193,9 @@ class Vault:
             os.close(directory)
 
     def load_backup(self, token, digest):
-        bundle = unseal(self.secondary, (self.backups / token).read_bytes(), token)
+        path = self.backups / token
+        require(path.is_file() and not path.is_symlink())
+        bundle = self.decrypt("backup", path.read_bytes(), token)
         require(sha(pack(bundle)) == digest)
         return bundle
 
@@ -153,7 +204,7 @@ class Vault:
         old, epoch = expected["revision"], expected["epoch"]
         candidate = self.read(rev)
         require(candidate["parent"] == expected)
-        bundle = dict(before=self.read(old), after=candidate, head=expected)
+        bundle = dict(before=self.read(old), after=candidate, head=expected, operation=token)
         digest = sha(pack(bundle))
         with self.db:
             self.claim(token, "switch", rev)
@@ -161,29 +212,39 @@ class Vault:
             require(self.load_backup(token, digest) == bundle)
             self.db.execute("INSERT INTO journal VALUES (?,?,?,?,?,'pending')",
                             (token, old, rev, epoch, digest))
+            proof = self.head_proof(rev, epoch + 1, token)
             guard()
-            require(self.db.execute("""UPDATE head SET rev=?,epoch=epoch+1,pending=?
-                WHERE rev=? AND epoch=? AND pending IS NULL""", (rev, token, old, epoch)).rowcount == 1)
+            require(self.db.execute("""UPDATE head SET rev=?,epoch=epoch+1,pending=?,proof=?
+                WHERE rev=? AND epoch=? AND pending IS NULL""", (rev, token, proof, old, epoch)).rowcount == 1)
 
     def recover(self):
         """Trusted recovery worker. Only an unfinished test switch may be reverted."""
-        token = self.head()["pending"]
-        if token is None:
-            return False
-        require(re.fullmatch("[0-9a-f]{48}", token))
-        old, new, epoch, digest = self.db.execute(
-            "SELECT previous,candidate,epoch,digest FROM journal WHERE token=? AND status='pending'",
-            (token,)).fetchone()
-        bundle = self.load_backup(token, digest)
-        require(bundle["head"] == dict(revision=old, epoch=epoch, pending=None))
-        before = verify(bundle["before"], old)
-        verify(bundle["after"], new)
         with self.db:
-            require(self.db.execute("""UPDATE head SET rev=?,epoch=epoch+1,pending=NULL
-                WHERE rev=? AND epoch=? AND pending=?""", (old, new, epoch + 1, token)).rowcount == 1)
-            # Recover even if the primary copy was lost. Never change repository assets.
+            self.db.execute("BEGIN IMMEDIATE")
+            current = self.head()
+            token = current["pending"]
+            rows = self.db.execute("""SELECT token,previous,candidate,epoch,digest FROM journal
+                WHERE status='pending'""").fetchall()
+            if token is None:
+                require(not rows)
+                return False
+            require(re.fullmatch("[0-9a-f]{48}", token))
+            (operation, old, new, epoch, digest), = rows
+            require(operation == token and current == dict(revision=new, epoch=epoch + 1, pending=token))
+            require(self.db.execute("SELECT action,result FROM requests WHERE token=?", (token,)).fetchone()
+                    == ("switch", new))
+            bundle = self.load_backup(token, digest)
+            require(bundle["operation"] == token)
+            require(bundle["head"] == dict(revision=old, epoch=epoch, pending=None))
+            before = verify(bundle["before"], old)
+            require(verify(bundle["after"], new) == self.read(new))
+            require(bundle["after"]["parent"] == bundle["head"])
+            proof = self.head_proof(old, epoch + 2, None)
+            require(self.db.execute("""UPDATE head SET rev=?,epoch=epoch+1,pending=NULL,proof=?
+                WHERE rev=? AND epoch=? AND pending=?""", (old, proof, new, epoch + 1, token)).rowcount == 1)
             self.db.execute("""INSERT INTO versions VALUES (?,?)
-                ON CONFLICT(id) DO UPDATE SET body=excluded.body""", (old, seal(self.primary, before, old)))
+                ON CONFLICT(id) DO UPDATE SET body=excluded.body""", (old, self.encrypt("primary", before, old)))
             require(self.read(old) == before)
-            self.db.execute("UPDATE journal SET status='restored' WHERE token=?", (token,))
+            require(self.db.execute("UPDATE journal SET status='restored' WHERE token=? AND status='pending'",
+                                    (token,)).rowcount == 1)
         return True

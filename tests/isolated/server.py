@@ -169,11 +169,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def isolated(mode=None):
+def isolated(mode=None, *, vault_factory=Vault):
     require(mode == "isolated-test" and not os.getenv("VERCEL") and os.getenv("NODE_ENV") != "production")
     with ExitStack() as stack:
+        vault = vault_factory(stack)
         server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Handler))
-        server.gate = Gate(f"http://localhost:{server.server_port}", Vault(stack))
+        server.gate = Gate(f"http://localhost:{server.server_port}", vault)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
