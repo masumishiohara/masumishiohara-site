@@ -7,10 +7,10 @@ type Page = { path: string; label: string; note: string };
 type ImageItem = { index: number; alt: string; src: string; top: number; position: string };
 type PhotoPreviewRecord = {
   image: HTMLImageElement;
-  src: string | null;
-  srcset: string | null;
-  sizes: string | null;
   url: string;
+  overlay: HTMLDivElement;
+  fittedBox: HTMLDivElement;
+  dispose: () => void;
 };
 const PAGES: Page[] = [
   { path: "/", label: "トップページ（英語）", note: "実際のトップページ全体を表示" },
@@ -33,32 +33,45 @@ export default function VisualSelectorPage() {
   const [showFinal, setShowFinal] = useState(false);
   const [previewName, setPreviewName] = useState("");
   const [previewError, setPreviewError] = useState("");
+  const [fitPercent, setFitPercent] = useState(100);
+  const [paddingColor, setPaddingColor] = useState("#000000");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const highlightedRef = useRef<HTMLImageElement | null>(null);
   const previewRef = useRef<PhotoPreviewRecord | null>(null);
 
-  // ブラウザ内の一時プレビューだけを復元する。ファイルは送信・保存しない。
+  // 画面上に重ねた一時レイヤーだけを撤去。元の作品画像・サイトCSSには触れない。
   const restorePreview = useCallback(() => {
-    const previous = previewRef.current;
-    if (previous) {
-      const restoreAttribute = (key: "src" | "srcset" | "sizes", value: string | null) => {
-        if (value === null) previous.image.removeAttribute(key);
-        else previous.image.setAttribute(key, value);
-      };
-      restoreAttribute("src", previous.src);
-      restoreAttribute("srcset", previous.srcset);
-      restoreAttribute("sizes", previous.sizes);
-      URL.revokeObjectURL(previous.url);
+    const old = previewRef.current;
+    if (old) {
+      old.dispose();
+      old.overlay.remove();
+      URL.revokeObjectURL(old.url);
       previewRef.current = null;
     }
     setPreviewName("");
     setPreviewError("");
   }, []);
 
+  // ページを移動した場合もローカル画像とイベントを解放する。
   useEffect(() => () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current.url);
+    const old = previewRef.current;
+    if (old) {
+      old.dispose();
+      old.overlay.remove();
+      URL.revokeObjectURL(old.url);
+      previewRef.current = null;
+    }
   }, []);
+
+  useEffect(() => {
+    const old = previewRef.current;
+    if (old) {
+      old.fittedBox.style.width = `${fitPercent}%`;
+      old.fittedBox.style.height = `${fitPercent}%`;
+      old.overlay.style.backgroundColor = paddingColor;
+    }
+  }, [fitPercent, paddingColor]);
 
   useEffect(() => {
     const element = wrapperRef.current;
@@ -132,6 +145,8 @@ export default function VisualSelectorPage() {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
+      // 仮表示のドラッグハンドルは通常の画像選択として扱わない。
+      if ((target as Element).closest("[data-local-fit-preview]")) return;
       const image = (target as Element).closest("img");
       if (image && image.tagName.toLowerCase() === "img") {
         markImage(image as HTMLImageElement, initial);
@@ -189,20 +204,163 @@ export default function VisualSelectorPage() {
     }
 
     restorePreview();
+    const doc = node.ownerDocument;
+    const view = doc.defaultView;
+    if (!view) {
+      setPreviewError("ページ表示を確認できません。再読み込みしてお試しください。");
+      return;
+    }
     const url = URL.createObjectURL(file);
-    previewRef.current = {
-      image: node,
-      src: node.getAttribute("src"),
-      srcset: node.getAttribute("srcset"),
-      sizes: node.getAttribute("sizes"),
-      url,
+    const overlay = doc.createElement("div");
+    overlay.setAttribute("data-local-fit-preview", "true");
+    overlay.setAttribute("aria-label", "写真を縦横比を保って仮表示する領域");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      zIndex: "99999",
+      boxSizing: "border-box",
+      overflow: "visible",
+      backgroundColor: paddingColor,
+      outline: "5px solid #ec3f2e",
+      outlineOffset: "0px",
+    });
+
+    const fittedBox = doc.createElement("div");
+    Object.assign(fittedBox.style, {
+      position: "absolute",
+      top: "50%",
+      left: "50%",
+      transform: "translate(-50%, -50%)",
+      width: "100%",
+      height: "100%",
+      boxSizing: "border-box",
+      border: "1px dashed rgba(255,255,255,.65)",
+    });
+    const photo = doc.createElement("img");
+    photo.src = url;
+    photo.alt = "仮差し替えする作品写真";
+    photo.draggable = false;
+    Object.assign(photo.style, {
+      width: "100%",
+      height: "100%",
+      display: "block",
+      objectFit: "contain",
+      objectPosition: "center center",
+      maxWidth: "none",
+      maxHeight: "none",
+      pointerEvents: "none",
+      filter: "none",
+      transform: "none",
+      border: "none",
+      boxShadow: "none",
+    });
+    fittedBox.appendChild(photo);
+
+    const handle = doc.createElement("div");
+    handle.textContent = "↘";
+    handle.setAttribute("role", "slider");
+    handle.setAttribute("aria-label", "写真の大きさをドラッグで調整");
+    handle.setAttribute("aria-valuemin", "25");
+    handle.setAttribute("aria-valuemax", "100");
+    handle.setAttribute("aria-valuenow", "100");
+    handle.tabIndex = 0;
+    Object.assign(handle.style, {
+      position: "absolute",
+      right: "-13px",
+      bottom: "-13px",
+      width: "30px",
+      height: "30px",
+      display: "grid",
+      placeItems: "center",
+      border: "2px solid #333",
+      borderRadius: "6px",
+      background: "#fff",
+      color: "#111",
+      fontSize: "22px",
+      fontWeight: "bold",
+      lineHeight: "1",
+      cursor: "nwse-resize",
+      touchAction: "none",
+      userSelect: "none",
+      boxShadow: "0 2px 7px #0007",
+    });
+    fittedBox.appendChild(handle);
+    overlay.appendChild(fittedBox);
+    doc.body.appendChild(overlay);
+
+    const fitToOriginalPosition = () => {
+      if (!node.isConnected) return;
+      const rect = node.getBoundingClientRect();
+      overlay.style.left = `${rect.left}px`;
+      overlay.style.top = `${rect.top}px`;
+      overlay.style.width = `${rect.width}px`;
+      overlay.style.height = `${rect.height}px`;
     };
-    // 元画像のsrcsetを一時解除し、候補写真の表示を優先する。
-    node.removeAttribute("srcset");
-    node.removeAttribute("sizes");
-    node.setAttribute("src", url);
+    fitToOriginalPosition();
+    const observer = new ResizeObserver(fitToOriginalPosition);
+    observer.observe(node);
+    doc.addEventListener("scroll", fitToOriginalPosition, true);
+    view.addEventListener("resize", fitToOriginalPosition);
+
+    // 枠の右下を内側へ引くと縮小、外側へ引くと拡大（最大100％で切り抜きなし）。
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let startPercent = 100;
+    const onPointerDown = (pointer: PointerEvent) => {
+      if (pointer.button !== 0) return;
+      pointer.preventDefault();
+      pointer.stopPropagation();
+      dragging = true;
+      startX = pointer.clientX;
+      startY = pointer.clientY;
+      startPercent = Number(handle.getAttribute("aria-valuenow") || "100");
+      handle.setPointerCapture(pointer.pointerId);
+    };
+    const updatePercent = (value: number) => {
+      const next = Math.max(25, Math.min(100, Math.round(value)));
+      fittedBox.style.width = `${next}%`;
+      fittedBox.style.height = `${next}%`;
+      handle.setAttribute("aria-valuenow", String(next));
+      setFitPercent(next);
+    };
+    const onPointerMove = (pointer: PointerEvent) => {
+      if (!dragging) return;
+      pointer.preventDefault();
+      const rect = overlay.getBoundingClientRect();
+      const delta = ((pointer.clientX - startX) / Math.max(1, rect.width) +
+                     (pointer.clientY - startY) / Math.max(1, rect.height)) / 2;
+      updatePercent(startPercent + delta * 200);
+    };
+    const onPointerUp = () => { dragging = false; };
+    const onHandleKeyDown = (keyboard: KeyboardEvent) => {
+      if (keyboard.key !== "ArrowLeft" && keyboard.key !== "ArrowDown" &&
+          keyboard.key !== "ArrowRight" && keyboard.key !== "ArrowUp") return;
+      keyboard.preventDefault();
+      const direction = keyboard.key === "ArrowRight" || keyboard.key === "ArrowUp" ? 1 : -1;
+      updatePercent(Number(handle.getAttribute("aria-valuenow") || "100") + direction * 5);
+    };
+    handle.addEventListener("pointerdown", onPointerDown);
+    handle.addEventListener("pointermove", onPointerMove);
+    handle.addEventListener("pointerup", onPointerUp);
+    handle.addEventListener("pointercancel", onPointerUp);
+    handle.addEventListener("keydown", onHandleKeyDown);
+
+    previewRef.current = {
+      image: node, url, overlay, fittedBox,
+      dispose: () => {
+        observer.disconnect();
+        doc.removeEventListener("scroll", fitToOriginalPosition, true);
+        view.removeEventListener("resize", fitToOriginalPosition);
+        handle.removeEventListener("pointerdown", onPointerDown);
+        handle.removeEventListener("pointermove", onPointerMove);
+        handle.removeEventListener("pointerup", onPointerUp);
+        handle.removeEventListener("pointercancel", onPointerUp);
+        handle.removeEventListener("keydown", onHandleKeyDown);
+      },
+    };
+    setFitPercent(100);
     setPreviewName(file.name);
-    setStatus("作品写真を仮表示しました。サイトへの保存・公開は行っていません。");
+    setStatus("仮表示中。右下の白いハンドルをドラッグして大きさを調整できます。保存・公開はしていません。");
     node.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -287,7 +445,26 @@ export default function VisualSelectorPage() {
                   {previewError && <p role="alert" style={{ color: "#b42318" }}>{previewError}</p>}
                   {previewName && <>
                     <p><strong>仮表示中：</strong>{previewName}</p>
-                    <p>左側のページ全体で見え方を確認してください。必要なら別の画像も選べます。</p>
+                    <p>左側の写真の右下にある白い「↘」をドラッグすると、縦横比を保ったまま大きさが変わります。作品は切り抜きません。</p>
+                    <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                      <label htmlFor="artwork-fit-size"><strong>写真の大きさ：{fitPercent}%</strong></label>
+                      <input
+                        id="artwork-fit-size" type="range" min={25} max={100} step={1}
+                        value={fitPercent} onChange={(e) => setFitPercent(Number(e.target.value))}
+                        style={{ width: "100%", accentColor: "#355e42" }}
+                      />
+                      <button type="button" onClick={() => setFitPercent(100)}>画像全体を枠内に最大表示</button>
+                      <label htmlFor="artwork-padding-color"><strong>上下・左右の余白の色</strong></label>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <input id="artwork-padding-color" type="color" value={paddingColor}
+                          onChange={(e) => setPaddingColor(e.target.value)}
+                          style={{ width: 58, height: 38, cursor: "pointer" }}
+                        />
+                        <span>{paddingColor.toUpperCase()}</span>
+                        <button type="button" onClick={() => setPaddingColor("#000000")}>黒に戻す</button>
+                      </div>
+                      <p>写真の縦横比を維持し、空いた部分だけに選択した色を表示します。</p>
+                    </div>
                     <button type="button" onClick={restorePreview}>元の作品写真に戻す</button>
                   </>}
                 </div>
