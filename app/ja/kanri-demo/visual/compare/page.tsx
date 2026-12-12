@@ -153,7 +153,7 @@ function Panels({ data, width, height, onFailure, session, update }: {
         return;
       }
       if (session.signature !== report.signature || results.length !== drafts.length) {
-        update({ signature: report.signature, checks: {}, stale: !!session.signature && session.signature !== report.signature });
+        update({ signature: report.signature, checks: {}, stale: session.stale || (session.signature && session.signature !== report.signature ? "比較元または下書きが変更されました。" : undefined) });
       }
       setReview(report);
       setChanges(results);
@@ -201,10 +201,10 @@ function Panels({ data, width, height, onFailure, session, update }: {
   return (
     <div ref={area}>
       {!source.live && <p role="alert" className={styles.warning}>
-        <strong>本番確認未完了</strong>　公開ページまたは画像を取得できないため、試作版を代替表示しています。
+        <strong>本番確認未完了</strong>　{source.fallbackReason}試作版を代替表示しています。
       </p>}
       {session.stale && <p role="alert" className={styles.warning}>
-        公開元または下書きが変更されたか、再照合に失敗しました。以前の確認結果は無効です。再読み込みしてください。
+        {session.stale}以前の確認結果は無効です。再読み込みしてください。
       </p>}
       <div className={styles.tools}>
         <span role="status">{invalid ? "検証失敗 ・ 左右の配置が一致しないため比較を停止しました。" :

@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 from shutil import which
 
@@ -47,9 +48,24 @@ def run(browser):
     editor.locator("aside button[title]").first.wait_for()
     editor.frame_locator("iframe").locator('[data-editor-slot="home-hero"]').click()
     editor.locator('input[type=file]').set_input_files(PHOTO)
-    editor.locator("#artwork-fit-size").fill("190")
+    size = editor.locator("#artwork-fit-size")
+    color = editor.locator("#artwork-padding-color")
+    size.fill("25")
     editor.get_by_role("button", name="現在の調整を下書き保存").click()
     editor.get_by_role("button", name="下書き保存済み").wait_for()
+    size.fill("200")
+    color.fill("#123456")
+    overlay = editor.frame_locator("iframe").locator("[data-local-fit-preview]")
+    overlay.drag_to(overlay, source_position={"x": 45, "y": 45}, target_position={"x": 65, "y": 60})
+    editor.get_by_role("button", name="現在の調整を下書き保存").click()
+    editor.get_by_role("button", name="下書き保存済み").wait_for()
+    editor.reload()
+    editor.locator("aside button[title]").first.wait_for()
+    editor.frame_locator("iframe").locator('[data-editor-slot="home-hero"]').click()
+    editor.get_by_role("button", name="保存した下書きを復元").click()
+    expect(size).to_have_value("200")
+    expect(color).to_have_value("#123456")
+    expect(overlay.locator("img")).to_be_visible()
     with editor.expect_popup() as opened:
         editor.locator("aside a[href*='compare']").click()
     page = opened.value
@@ -76,9 +92,43 @@ def run(browser):
         "sha256": sha256(PHOTO.read_bytes()).hexdigest(),
     }
     assert change["original"]["sha256"] == sha256((GALLERY / "001.jpg").read_bytes()).hexdigest()
-    assert change["adjustments"]["fitPercent"] == 190
+    assert "HTML" in report["source"]["fallbackReason"]
+    adjustments = change["adjustments"]
+    assert adjustments["fitPercent"] == 200 and adjustments["paddingColor"] == "#123456"
+    assert adjustments["offsetX"] > 0 and adjustments["offsetY"] > 0
     assert change["checks"]["pc"] and change["checks"]["smartphone"]
 
+    # Serve repository HTML and images locally under a simulated public origin.
+    origin = "https://www.masumishiohara.com"
+    local = URL.split("/ja/")[0]
+    html = re.sub(r' data-editor-[a-z]+="[^"]*"', '', context.request.get(local).text())
+    version = change["original"]["sha256"]
+
+    def published(route):
+        if "original=" in route.request.url:
+            route.fulfill(json={"sha256": version})
+        else:
+            route.fulfill(json={"origin": origin, "html": html})
+
+    page.route(origin + "/**", lambda route: route.fulfill(
+        response=context.request.get(route.request.url.replace(origin, local))))
+    page.route("**/visual/compare/published?*", published)
+    page.reload()
+    expect(sheet).to_contain_text("比較元　公開ページ")
+    sheet.get_by_role("checkbox").click()
+    expect(sheet.get_by_role("checkbox")).to_be_checked()
+    html += "<!-- changed -->"
+    download.click()
+    expect(sheet).to_contain_text("比較元が変更")
+    expect(download).to_be_disabled()
+    expect(sheet.get_by_role("checkbox")).not_to_be_checked()
+    version = "0" * 64
+    page.reload()
+    expect(sheet).to_contain_text("元画像と異なります")
+    expect(download).to_be_disabled()
+    page.unroute("**/visual/compare/published?*")
+    page.reload()
+    expect(download).to_be_enabled()
     editor.evaluate(FIXTURE, "changed")
     download.click()
     expect(page.get_by_text("以前の確認結果は無効", exact=False)).to_be_visible()

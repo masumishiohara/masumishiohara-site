@@ -7,7 +7,7 @@ export type Data = { source: Snapshot; drafts: SavedPhotoDraft[]; path: string; 
 export type Checks = Record<string, boolean>;
 const endpoint = "/ja/kanri-demo/visual/compare/published";
 
-export async function loadSource(page: PageKey, signal: AbortSignal, local: boolean) {
+export async function loadSource(page: PageKey, signal: AbortSignal, local: boolean): Promise<Snapshot> {
   if (!local) {
     try {
       const result = await fetch(endpoint + "?page=" + page, { signal, cache: "no-store" });
@@ -21,7 +21,11 @@ export async function loadSource(page: PageKey, signal: AbortSignal, local: bool
   }
   const result = await fetch(pages[page], { signal, cache: "no-store" });
   if (!result.ok) throw Error();
-  return snapshot(await result.text(), location.origin, false);
+  return {
+    ...snapshot(await result.text(), location.origin, false),
+    fallbackReason: local ? "公開ページの画像・スタイルまたは配置の検証に失敗しました。" :
+      "公開ページのHTMLを取得または検証できませんでした。",
+  };
 }
 
 async function digest(bytes: ArrayBuffer) {
@@ -100,10 +104,11 @@ export async function recheck(data: Data, review: Review, doc: Document, signal:
     loadSource(data.page, signal, !data.source.live),
     pageDrafts(data.path),
   ]);
-  if (source.live !== data.source.live || source.origin !== data.source.origin || source.html !== data.source.html)
-    throw Error("source");
+  if (source.live !== data.source.live || source.origin !== data.source.origin || source.html !== data.source.html ||
+      source.pageHash !== data.source.pageHash)
+    throw Error("比較元が変更されたか、公開ページを再取得できません。");
   const current = await inspect({ ...data, source, drafts }, doc, signal);
-  if (current.signature !== review.signature) throw Error("draft");
+  if (current.signature !== review.signature) throw Error("元画像または下書きの再照合に失敗しました。");
   return current.verifiedAt;
 }
 
@@ -127,7 +132,7 @@ export function download(data: Data, review: Review, checks: Checks, verifiedAt:
   const report = {
     schemaVersion: 1, dryRun: true, publicationApproved: false,
     source: { type: data.source.live ? "published" : "preview", origin: data.source.origin,
-      path: data.path, pageSha256: review.pageHash, verifiedAt },
+      fallbackReason: data.source.fallbackReason, path: data.path, pageSha256: review.pageHash, verifiedAt },
     status: !data.source.live ? "本番確認未完了" :
       changes.every(c => c.checks.pc && c.checks.smartphone) ? "端末内の目視確認済み" : "目視確認未完了",
     checks: { publishedSource: data.source.live, sourceUnchanged: true, draftsUnchanged: true },

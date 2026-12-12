@@ -1,6 +1,6 @@
 import { clampPosition, draftKey, imageSelector, sameTarget, verifyTarget, type SavedPhotoDraft } from "../drafts";
 
-export type Snapshot = { html: string; origin: string; live: boolean; pageHash?: string };
+export type Snapshot = { html: string; origin: string; live: boolean; pageHash?: string; fallbackReason?: string };
 const allowed = new Set("header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style".split(" "));
 
 // 公開ページの静的な本文・スタイルだけを複製する。取得した HTML をそのまま実行しない。

@@ -4,7 +4,7 @@ import type { place } from "./snapshot";
 import styles from "./page.module.css";
 
 export type Change = Awaited<ReturnType<typeof place>>;
-export type Session = { signature: string; checks: Checks; stale?: boolean };
+export type Session = { signature: string; checks: Checks; stale?: string };
 type Props = {
   data: Data; review: Review; changes: Change[]; phone: boolean;
   session: Session; update: (state: Session) => void;
@@ -69,8 +69,11 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
         download(data, review, checks, time);
         setMessage("画像を含まない確認票のダウンロードを開始しました。");
       }
-    } catch {
-      if (!controller.signal.aborted) update({ signature: review.signature, checks: {}, stale: true });
+    } catch (reason) {
+      if (!controller.signal.aborted) update({
+        signature: review.signature, checks: {},
+        stale: reason instanceof Error && reason.message.endsWith("。") ? reason.message : "再照合に失敗しました。",
+      });
     } finally {
       if (!controller.signal.aborted) {
         pending.current = undefined;
@@ -103,7 +106,7 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
     <section id="review" className={styles.sheet} aria-label="公開前の最終確認票">
       <div className={styles.heading}>
         <h2>公開前の最終確認票</h2>
-        <button disabled={!valid || stale || busy} onClick={() => verify("download")}>
+        <button disabled={!valid || !!stale || busy} onClick={() => verify("download")}>
           {busy ? "再照合中…" : "確認票をダウンロード（JSON）"}
         </button>
       </div>
@@ -112,9 +115,9 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
       <p className={styles.note}>確認済みの印はこの画面だけに残ります。公開の承認や実行にはなりません。確認票に画像は含まれません。</p>
       <p aria-live="polite" className={styles.result}>
         {!data.source.live && "本番確認未完了 ・ "}
-        {stale ? "確認結果は無効です。再読み込みしてください。" :
+        {stale ? stale + "確認結果は無効です。再読み込みしてください。" :
           !valid ? "検証未完了 ・ 確認票は作成できません。" :
-          allChecked ? "PC・スマートフォンで目視確認済み" : "目視確認未完了 ・ 表示中の端末で作品を確認してください。"}
+          allChecked ? (data.source.live ? "PC・スマートフォンで目視確認済み" : "試作版のみ両表示を目視確認済み") : "目視確認未完了 ・ 表示中の端末で作品を確認してください。"}
         {message}
       </p>
       {review.rows.map((row) => {
@@ -132,7 +135,7 @@ export default function ReviewSheet({ data, review, changes, phone, session, upd
             <Details row={row} change={item} />
             <div className={styles.heading}>
               <label>
-                <input type="checkbox" disabled={!valid || stale || busy || activeId !== item.id}
+                <input type="checkbox" disabled={!valid || !!stale || busy || activeId !== item.id}
                   checked={!!checks[key(item.id)]}
                   onChange={event => {
                     if (event.target.checked) void verify("check", item.id);
