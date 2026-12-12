@@ -39,7 +39,13 @@ export default function WorksPage() {
           <article className="seriesCard" key={series.slug}>
             <a href={`/works/${series.slug}`}>
               <div className="seriesImage">
-                <img src={series.heroImage} alt={series.title} />
+                <img
+                  src={series.heroImage}
+                  alt={series.title}
+                  data-editor-slot={`works-index-series-${series.slug}`}
+                  data-editor-series={series.slug}
+                  data-editor-asset={series.heroImage}
+                />
               </div>
               <div className="seriesMeta">
                 <span>{series.code}</span>

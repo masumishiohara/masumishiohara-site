@@ -2,9 +2,72 @@
 
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
+import { workSeries } from "../../../work-series-data";
 
 type Page = { path: string; label: string; note: string };
-type ImageItem = { index: number; alt: string; src: string; top: number; position: string };
+type EditTarget = {
+  slotId: string;
+  seriesSlug: string;
+  sourcePage: string;
+  sourceExpression: string;
+  assetPath: string;
+  label: string;
+  verified: boolean;
+};
+type ImageItem = {
+  index: number; alt: string; src: string; top: number; position: string;
+  target?: EditTarget;
+};
+
+// この管理画面がソースの参照先まで照合できる、明示的な編集スロットだけを扱う。
+// DOM上の画像番号だけでは照合済みとは判定しない。
+function resolveEditTarget(pagePath: string, img: HTMLImageElement): EditTarget | undefined {
+  const slotId = img.getAttribute("data-editor-slot") || "";
+  const seriesSlug = img.getAttribute("data-editor-series") || "";
+  const declaredAsset = img.getAttribute("data-editor-asset") || "";
+  if (!slotId || !seriesSlug || !declaredAsset) return undefined;
+
+  const series = workSeries.find((entry) => entry.slug === seriesSlug);
+  if (!series) return undefined;
+
+  let sourcePage = "";
+  let sourceExpression = "";
+  let label = "";
+
+  if (pagePath === "/") {
+    sourcePage = "app/page.tsx";
+    if (slotId === "home-hero") {
+      sourceExpression = "primarySeries.heroImage";
+      label = "英語トップページ・右側メイン作品";
+    } else if (slotId === `home-series-${seriesSlug}`) {
+      sourceExpression = "featuredSeries.map(series => series.heroImage)";
+      label = "英語トップページ・作品シリーズ一覧";
+    } else if (slotId === "home-material-canvas") {
+      sourceExpression = "canvasSeries.heroImage";
+      label = "英語トップページ・素材紹介";
+    } else if (slotId === "home-signature-vellum") {
+      sourceExpression = "vellumSeries.heroImage";
+      label = "英語トップページ・羊皮紙作品";
+    }
+  } else if (pagePath === "/projects/botanical-portraits" &&
+             slotId === `works-index-series-${seriesSlug}`) {
+    sourcePage = "app/projects/botanical-portraits/page.tsx";
+    sourceExpression = "workSeries.map(series => series.heroImage)";
+    label = "作品シリーズ一覧・該当カード";
+  }
+
+  if (!sourceExpression) return undefined;
+  let actualAsset = "";
+  try {
+    actualAsset = new URL(img.currentSrc || img.src, img.ownerDocument.baseURI).pathname;
+  } catch { /* 未解決の画像は照合不一致にする */ }
+
+  return {
+    slotId, seriesSlug, sourcePage, sourceExpression,
+    assetPath: series.heroImage, label,
+    verified: declaredAsset === series.heroImage && actualAsset === series.heroImage,
+  };
+}
 type SavedPhotoDraft = {
   key: string;
   file: Blob;
@@ -14,6 +77,8 @@ type SavedPhotoDraft = {
   offsetX: number;
   offsetY: number;
   savedAt: string;
+  // 新しい下書きではソース上の位置も記録。旧下書きには存在しなくても復元可能。
+  sourceTarget?: EditTarget;
 };
 type PhotoPreviewRecord = {
   image: HTMLImageElement;
@@ -241,6 +306,7 @@ export default function VisualSelectorPage() {
           src: img.currentSrc || img.src,
           top: percentage,
           position: percentage < 34 ? "ページ上部" : percentage < 68 ? "ページ中央付近" : "ページ下部",
+          target: resolveEditTarget(path, img),
         };
       });
       setImages(data);
@@ -588,6 +654,7 @@ export default function VisualSelectorPage() {
     const item: SavedPhotoDraft = {
       key, file: current.file, name: current.name, fitPercent, paddingColor,
       ...offsets, savedAt: new Date().toISOString(),
+      sourceTarget: selected.target?.verified ? selected.target : undefined,
     };
     setDraftBusy(true);
     setDraftMessage("このブラウザーに下書きを保存しています…");
@@ -621,6 +688,16 @@ export default function VisualSelectorPage() {
         return;
       }
       if (selectedKeyRef.current !== key) return;
+      if (saved.sourceTarget) {
+        const current = selected.target;
+        if (!current?.verified ||
+            current.slotId !== saved.sourceTarget.slotId ||
+            current.seriesSlug !== saved.sourceTarget.seriesSlug ||
+            current.assetPath !== saved.sourceTarget.assetPath) {
+          setDraftMessage("サイト側の画像の参照先が保存時と異なります。誤った場所への復元を防ぐため停止しました。");
+          return;
+        }
+      }
       showLocalPreview(saved.file, saved.name, saved);
     } catch (error) {
       setDraftMessage("下書きを復元できませんでした：" + String(error));
@@ -706,6 +783,31 @@ export default function VisualSelectorPage() {
           {selected ? (
             <>
               <div className={styles.selection}><span>選択中</span><strong>{PAGES.find(page => page.path === path)?.label}</strong><strong>画像 {selected.index} / {images.length} 枚中</strong><strong>{selected.position}（上から約 {selected.top}%）</strong></div>
+              <div style={{
+                border: "1px solid #c2cfc3", borderRadius: 10,
+                background: "#f6f8f5", padding: 14, marginTop: 12,
+                fontSize: 13, overflowWrap: "anywhere"
+              }}>
+                {selected.target?.verified ? (
+                  <>
+                    <strong style={{ color: "#20583c", display: "block" }}>
+                      ✓ 編集箇所と元画像の参照が一致
+                    </strong>
+                    <p><strong>場所：</strong>{selected.target.label}</p>
+                    <p><strong>編集箇所ID：</strong>{selected.target.slotId}</p>
+                    <p><strong>ページのコード：</strong><code>{selected.target.sourcePage}</code></p>
+                    <p><strong>画像の指定：</strong><code>{selected.target.sourceExpression}</code></p>
+                    <p><strong>元画像の登録情報：</strong><code>app/work-series-data.ts</code></p>
+                    <p><strong>元画像ファイル：</strong><code>{`public${selected.target.assetPath}`}</code></p>
+                    <p style={{ color: "#526557" }}>画像の順番だけでなく、編集箇所IDと実際の画像ファイルを照合しています。公開操作はまだありません。</p>
+                  </>
+                ) : (
+                  <>
+                    <strong style={{ color: "#8b5520", display: "block" }}>掲載元の照合は未完了</strong>
+                    <p>このページの画像は選択・仮表示できますが、編集箇所と元画像の対応はまだ確認できません。順番だけで公開対象を決めることはしません。</p>
+                  </>
+                )}
+              </div>
               <div className={styles.thumb}><img src={selected.src} alt={selected.alt}/></div>
               <p className={styles.alt}>画像の説明：{selected.alt}</p>
               <div className={styles.selectedNotice}>ページ全体の中で、<strong>赤枠が付いている画像</strong>を選んでいます。</div>
@@ -785,6 +887,7 @@ export default function VisualSelectorPage() {
                   {savedDraftInfo && <div style={{ borderTop: "1px solid #b5c9b8", marginTop: 14, paddingTop: 12 }}>
                     <strong>保存済み下書きがあります</strong>
                     <p>{savedDraftInfo.name}</p>
+                    {selected.target?.verified && <p>対応する編集箇所：{selected.target.slotId}</p>}
                     <p>保存日時：{new Date(savedDraftInfo.savedAt).toLocaleString("ja-JP")}</p>
                     <button type="button" disabled={draftBusy} onClick={loadLocalDraft}>保存した下書きを復元</button>
                     <button type="button" disabled={draftBusy} onClick={deleteLocalDraft}
