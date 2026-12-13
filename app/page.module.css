@@ -173,8 +173,8 @@
 .heroImage {
   display: block;
   width: 100%;
-  aspect-ratio: 1.22 / 1;
-  object-fit: cover;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
   border: 1px solid rgba(246, 239, 226, 0.12);
   filter: brightness(0.84) contrast(1.05) saturate(0.84);
 }
