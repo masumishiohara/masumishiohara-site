@@ -218,3 +218,46 @@ export function applyCaptionTsv(state: EditorState, input: string) {
   }
   return { state: { ...state, series }, changed, errors };
 }
+
+/**
+ * Cross-series replacement is matched ONLY by the unique workId, not a generic
+ * filename like 001.jpg (which occurs in many series). This lets owners select
+ * 100+ photographs spanning different series without risking mismatches.
+ */
+export function stageFilesAcrossSeries(state: EditorState, files: File[]): UploadResult {
+  const series = state.series.map((group) => ({ ...group, works: [...group.works] }));
+  const locations = new Map<string, Array<{ seriesIndex: number; workIndex: number }>>();
+  series.forEach((group, seriesIndex) => group.works.forEach((work, workIndex) => {
+    const key = work.id.toLowerCase();
+    locations.set(key, [...(locations.get(key) || []), { seriesIndex, workIndex }]);
+  }));
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  let replaced = 0;
+  for (const file of files) {
+    const name = file.name.toLowerCase();
+    const id = name.replace(/\.[^.]+$/, "");
+    if (seen.has(id)) {
+      errors.push(file.name + ": 同じ作品IDを持つファイルが複数あります。");
+      continue;
+    }
+    seen.add(id);
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) ||
+        !file.size || file.size > 32 * 1024 * 1024) {
+      errors.push(file.name + ": 32MB以内のJPEG・PNG・WebPを指定してください。");
+      continue;
+    }
+    const matches = locations.get(id) || [];
+    if (matches.length !== 1) {
+      errors.push(file.name + (matches.length === 0
+        ? ": 全シリーズに対応する作品IDがありません。"
+        : ": 作品IDが重複しています。安全のため差し替えません。"));
+      continue;
+    }
+    const { seriesIndex, workIndex } = matches[0];
+    const work = series[seriesIndex].works[workIndex];
+    series[seriesIndex].works[workIndex] = { ...work, file, fileName: file.name };
+    replaced++;
+  }
+  return { state: { ...state, series }, added: 0, replaced, errors };
+}
