@@ -12,6 +12,7 @@ type Props = {
   imageUrls: Record<string, string>;
   compare: boolean;
   device: "desktop" | "phone";
+  locale: "ja" | "en";
 };
 
 function imageFor(work: EditorWork, images: Record<string, string>) {
@@ -19,7 +20,7 @@ function imageFor(work: EditorWork, images: Record<string, string>) {
 }
 
 function prepareHTML(
-  baseHTML: string, series: EditorSeries | undefined, images: Record<string, string>,
+  baseHTML: string, series: EditorSeries | undefined, images: Record<string, string>, locale: "ja" | "en",
 ): string {
   if (!series || !baseHTML) return "";
   const doc = new DOMParser().parseFromString(baseHTML, "text/html");
@@ -36,14 +37,18 @@ function prepareHTML(
     .seriesNav { display:none !important; }
   `;
   doc.head.append(style);
-  doc.title = "下書きプレビュー | " + series.titleEn;
+  const seriesTitle = locale === "ja" ? (series.titleJa || series.titleEn) : series.titleEn;
+  const seriesStatement = locale === "ja" ? (series.statementJa || series.statementEn) : series.statementEn;
+  const workTitle = (work: EditorWork) => locale === "ja" ? (work.titleJa || work.titleEn) : work.titleEn;
+  const workCaption = (work: EditorWork) => locale === "ja" ? (work.captionJa || work.captionEn) : work.captionEn;
+  doc.title = "下書きプレビュー | " + seriesTitle;
   const visible = series.works.filter((work) => !work.hidden);
   const setText = (selector: string, value: string) => {
     const el = doc.querySelector(selector);
     if (el) el.textContent = value;
   };
-  setText(".portfolioHero h1", series.titleEn);
-  setText(".portfolioHero p:last-child", series.statementEn);
+  setText(".portfolioHero h1", seriesTitle);
+  setText(".portfolioHero p:last-child", seriesStatement);
   setText(".featuredText p", series.code);
   setText(".featuredText small", series.titleJa);
   setText(".overviewHead h2", `${visible.length} works in this series.`);
@@ -52,15 +57,15 @@ function prepareHTML(
   const hero = doc.querySelector(".featuredImage img") as HTMLImageElement | null;
   if (hero && main) {
     hero.src = imageFor(main, images);
-    hero.alt = main.titleEn;
+    hero.alt = workTitle(main);
     hero.setAttribute("data-bulk-id", main.id);
   }
   if (!main) {
     const featured = doc.querySelector(".featured");
     if (featured) featured.textContent = "作品はまだありません。";
   }
-  setText(".featuredText h2", main?.titleEn ?? "");
-  setText(".featuredText span", main?.captionEn ?? "");
+  setText(".featuredText h2", main ? workTitle(main) : "");
+  setText(".featuredText span", main ? workCaption(main) : "");
 
   const thumbs = doc.querySelector(".thumbGrid");
   if (thumbs) {
@@ -72,7 +77,7 @@ function prepareHTML(
       a.setAttribute("data-bulk-id", work.id);
       const img = doc.createElement("img");
       img.src = imageFor(work, images);
-      img.alt = work.titleEn;
+      img.alt = workTitle(work);
       img.loading = "lazy";
       const badge = doc.createElement("span");
       badge.textContent = work.id;
@@ -90,15 +95,15 @@ function prepareHTML(
       article.setAttribute("data-bulk-id", work.id);
       const img = doc.createElement("img");
       img.src = imageFor(work, images);
-      img.alt = work.titleEn;
+      img.alt = workTitle(work);
       img.loading = "lazy";
       const details = doc.createElement("div");
       const id = doc.createElement("p");
       id.textContent = work.id;
       const title = doc.createElement("h2");
-      title.textContent = work.titleEn;
+      title.textContent = workTitle(work);
       const caption = doc.createElement("span");
-      caption.textContent = work.captionEn;
+      caption.textContent = workCaption(work);
       details.append(id, title, caption);
       article.append(img, details);
       grid.append(article);
@@ -179,7 +184,7 @@ function SinglePage({
 }
 
 export default function FullPagePreview({
-  original, edited, selected, onPick, imageUrls, compare, device,
+  original, edited, selected, onPick, imageUrls, compare, device, locale,
 }: Props) {
   const [source, setSource] = useState("");
   const [error, setError] = useState("");
@@ -199,8 +204,8 @@ export default function FullPagePreview({
     return () => { active = false; };
   }, [templateSlug, retry]);
 
-  const before = useMemo(() => source ? prepareHTML(source, original, {}) : "", [source, original]);
-  const after = useMemo(() => source ? prepareHTML(source, edited, imageUrls) : "", [source, edited, imageUrls]);
+  const before = useMemo(() => source ? prepareHTML(source, original, {}, locale) : "", [source, original, locale]);
+  const after = useMemo(() => source ? prepareHTML(source, edited, imageUrls, locale) : "", [source, edited, imageUrls, locale]);
   const width = device === "desktop" ? 1280 : 390;
 
   if (error) return <div role="alert">{error} <button data-testid="retry-preview" onClick={() => setRetry((n) => n + 1)}>プレビューを再読み込み</button></div>;
