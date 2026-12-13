@@ -1,0 +1,302 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import {
+  draftRequest,
+  readDraft,
+  draftKey,
+  initial,
+  type SavedPhotoDraft,
+  type Settings,
+} from "./drafts";
+import { pack, unpack, validate } from "./package";
+import { snapshot } from "./compare/snapshot";
+import Board from "./Board";
+import styles from "./page.module.css";
+
+export default function Room({ commit }: { commit: string }) {
+  const compare = usePathname().endsWith("/compare");
+  const [phone, setPhone] = useState(false);
+  const [html, setHtml] = useState("");
+  const [draft, setDraft] = useState<SavedPhotoDraft>();
+  const [saved, setSaved] = useState(false);
+  const [selected, setSelected] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [message, tell] = useState("");
+  const select = useCallback(() => setSelected(true), []);
+  useEffect(() => {
+    let active = true;
+    setPhone(window.innerWidth < 700);
+    fetch("/", { cache: "no-store" })
+      .then((r) => r.text())
+      .then((text) => {
+        if (active) setHtml(snapshot(text));
+      })
+      .catch(() => {
+        if (active) tell("トップページを読み込めません。");
+      });
+    if (compare) restore();
+    return () => {
+      active = false;
+    };
+  }, [compare]);
+
+  async function run(task: () => Promise<void>) {
+    setBusy(true);
+    tell("");
+    try {
+      await task();
+    } catch (e) {
+      tell(e instanceof Error ? e.message : "処理できませんでした。");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function restore() {
+    run(async () => {
+      const value = await readDraft(draftKey);
+      if (!value) throw Error("このブラウザーに下書きがありません。");
+      await validate(value);
+      if (value.commit !== commit && compare)
+        throw Error(
+          "別の版の下書きです。画像管理室で復元し、再保存してください。",
+        );
+      setDraft(value);
+      select();
+      setSaved(value.commit === commit);
+      tell(
+        value.commit === commit
+          ? "保存済みの下書きです。"
+          : "別の版から復元しました。現在の配置を確認して保存してください。",
+      );
+    });
+  }
+  function load(file: File, portable: boolean) {
+    run(async () => {
+      const value = portable
+        ? await unpack(file)
+        : await validate({
+            ...initial,
+            file,
+            name: file.name,
+            key: draftKey,
+            commit,
+            savedAt: new Date().toISOString(),
+          });
+      setDraft(value);
+      select();
+      setSaved(false);
+      tell(
+        value.commit === commit
+          ? "一時表示中です。"
+          : "別の版のファイルです。現在の配置を確認して保存してください。",
+      );
+    });
+  }
+  function change(values: Partial<Settings>) {
+    if (draft) {
+      setDraft({ ...draft, ...values, savedAt: new Date().toISOString() });
+      setSaved(false);
+      tell("");
+    }
+  }
+  function save() {
+    run(async () => {
+      if (!draft) return;
+      const value = {
+        ...draft,
+        commit,
+        savedAt:
+          draft.commit === commit ? draft.savedAt : new Date().toISOString(),
+      };
+      await draftRequest("readwrite", (store) => store.put(value));
+      setDraft(value);
+      setSaved(true);
+      tell("このブラウザーに保存しました。");
+    });
+  }
+  function download() {
+    run(async () => {
+      if (!draft) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await pack(draft));
+      link.download = "home-hero-" + commit.slice(0, 7) + ".msphoto";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      tell("更新ファイルを書き出しました。公開はされません。");
+    });
+  }
+  const base = "/ja/kanri-demo/visual";
+  return (
+    <main className={styles.app} lang="ja">
+      <header className={styles.header}>
+        <div>
+          <h1>{compare ? "変更前後の比較" : "画像管理室"}</h1>
+          <p>プレビュー専用 ・ 写真はこの端末だけで扱います。</p>
+        </div>
+        <div className={styles.toggle}>
+          <button
+            aria-pressed={!phone}
+            onClick={() => {
+              setReady(false);
+              setPhone(false);
+            }}
+            disabled={!phone}
+          >
+            PC
+          </button>
+          <button
+            aria-pressed={phone}
+            onClick={() => {
+              setReady(false);
+              setPhone(true);
+            }}
+            disabled={phone}
+          >
+            スマートフォン
+          </button>
+        </div>
+        {compare && <a href={base}>画像管理室に戻る</a>}
+      </header>
+      <div className={compare ? undefined : styles.layout}>
+        {html && (!compare || draft) && (
+          <Board
+            key={String(phone)}
+            {...{ phone, compare, html, draft, selected, select }}
+            ready={setReady}
+          />
+        )}
+        <fieldset disabled={busy} className={styles.panel}>
+          {compare ? (
+            <>
+              {draft && (
+                <>
+                  <strong>home-hero ・ {draft.name}</strong>
+                  <button
+                    disabled={!ready}
+                    className={styles.primary}
+                    onClick={download}
+                  >
+                    更新ファイルを書き出す
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <h2>英語トップ ・ メイン作品</h2>
+              {!selected ? (
+                <>
+                  <p>ページの洋梨を選んでください。</p>
+                  <button disabled={!ready} onClick={select}>
+                    洋梨を選択
+                  </button>
+                </>
+              ) : (
+                <>
+                  <strong>選択中 ・ home-hero</strong>
+                  <label>
+                    写真を選ぶ（32 MBまで）
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) load(f, false);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </>
+              )}
+              {draft && (
+                <>
+                  <strong>
+                    {draft.name} ・ {saved ? "保存済み" : "未保存"}
+                  </strong>
+                  <label>
+                    表示枠の縦横比{" "}
+                    <select
+                      value={draft.ratio}
+                      onChange={(e) => change({ ratio: e.target.value })}
+                    >
+                      {["3 / 4", "1 / 1", "4 / 3", "2 / 3"].map((x) => (
+                        <option key={x} value={x}>
+                          {x.replace(" / ", ":")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    フィット{" "}
+                    <select
+                      value={draft.fit}
+                      onChange={(e) => change({ fit: e.target.value })}
+                    >
+                      <option value="contain">全体を収める</option>
+                      <option value="cover">枠を満たす</option>
+                    </select>
+                  </label>
+                  {(["fitPercent", "offsetX", "offsetY"] as const).map(
+                    (k, i) => (
+                      <label key={k}>
+                        {["倍率", "横位置", "縦位置"][i]}　{draft[k]}%
+                        <input
+                          type="range"
+                          min={i ? -50 : 25}
+                          max={i ? 50 : 200}
+                          value={draft[k]}
+                          onChange={(e) =>
+                            change({ [k]: Number(e.target.value) })
+                          }
+                        />
+                      </label>
+                    ),
+                  )}
+                  <label>
+                    余白色{" "}
+                    <input
+                      type="color"
+                      value={draft.paddingColor}
+                      onChange={(e) => change({ paddingColor: e.target.value })}
+                    />
+                  </label>
+                  <button onClick={() => change(initial)}>
+                    調整を初期値に戻す
+                  </button>
+                  <button
+                    disabled={!ready || saved}
+                    className={styles.primary}
+                    onClick={save}
+                  >
+                    下書きを保存する
+                  </button>
+                  {saved && (
+                    <a href={base + "/compare"}>保存した変更を比較する →</a>
+                  )}
+                </>
+              )}
+              <hr />
+              <button onClick={restore}>下書きを復元する</button>
+              <label>
+                更新ファイルを読み込む
+                <input
+                  type="file"
+                  accept=".msphoto"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) load(f, true);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </>
+          )}
+          <p role="status">{message}</p>
+          <small>基準コミット　{commit.slice(0, 10)}</small>
+        </fieldset>
+      </div>
+    </main>
+  );
+}
