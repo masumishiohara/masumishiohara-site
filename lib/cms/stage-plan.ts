@@ -31,6 +31,9 @@ export type CmsPlan = {
 
 export const CMS_PROJECT_ID = "2jvxj72p";
 export const CMS_STAGING_MANIFEST_ID = "drafts.cms.stage.manifest";
+export function isIsolatedDatasetName(name: string): boolean {
+  return /^cms-stage-[a-z0-9-]{3,48}$/.test(name) && name !== "production";
+}
 const MAX_WORKS = 2000;
 const SAFE_PATH = /^\/gallery\/[a-z0-9-]+\/\d{3,5}\.(jpe?g|png|webp)$/i;
 const LOCAL_KEY = /^local:[a-f0-9]{64}$/;
