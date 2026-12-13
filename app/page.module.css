@@ -519,6 +519,18 @@
   letter-spacing: 0.04em;
 }
 
+@media (min-width: 981px) {
+  .pathwayGrid a {
+    container-type: inline-size;
+  }
+
+  .pathwayGrid a h2 {
+    font-size: min(3.2vw, 64px);
+    font-size: min(4.8vw, 20cqw, 82px);
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (max-width: 980px) {
   .heroSection,
   .dualFeature,
@@ -542,7 +554,12 @@
 @media (max-width: 640px) {
   .heroSection {
     min-height: auto;
-    padding: 96px 18px 54px;
+    padding: 32px 18px 54px;
+    gap: 42px;
+  }
+
+  .heroImageWrap {
+    order: -1;
   }
 
   .heroImageWrap::before {
