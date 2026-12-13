@@ -113,15 +113,24 @@ function prepareHTML(
 }
 
 function SinglePage({
-  html, width, selected, onPick, editable, title,
+  html, width, selected, onPick, editable, title, scrollRatio, onScrollRatio,
 }: {
   html: string; width: number; selected: Set<string>;
   onPick: (id: string) => void; editable: boolean; title: string;
+  scrollRatio: number; onScrollRatio: (ratio: number) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(1700);
   const [zoom, setZoom] = useState(0.6);
   const wrapper = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const target = scrollRatio * Math.max(0, node.scrollHeight - node.clientHeight);
+    if (Math.abs(node.scrollTop - target) > 2) node.scrollTop = target;
+  }, [scrollRatio, zoom, height]);
 
   useEffect(() => {
     const node = wrapper.current;
@@ -163,7 +172,12 @@ function SinglePage({
   return (
     <section className={styles.previewPage} ref={wrapper} aria-label={title}>
       <header className={styles.previewLabel}>{title}</header>
-      <div className={styles.previewViewport}>
+      <div className={styles.previewViewport} ref={scroller}
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          const ratio = node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight);
+          if (Math.abs(ratio - scrollRatio) > 0.002) onScrollRatio(ratio);
+        }}>
         <div style={{ width: width * zoom, height: height * zoom, position: "relative", margin: "0 auto" }}>
           <iframe
             title={title}
@@ -189,6 +203,7 @@ export default function FullPagePreview({
   const [source, setSource] = useState("");
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [scrollRatio, setScrollRatio] = useState(0);
   const templateSlug = original?.slug ?? "canvas-botanical-studies";
   useEffect(() => {
     let active = true;
@@ -215,9 +230,11 @@ export default function FullPagePreview({
       style={{ gridTemplateColumns: compare ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)" }}>
       {compare && <SinglePage html={before || "<p>新規シリーズ（公開前）</p>"}
         width={width} title="変更前（公開ページのデータ）"
-        selected={new Set()} onPick={onPick} editable={false} />}
+        selected={new Set()} onPick={onPick} editable={false}
+        scrollRatio={scrollRatio} onScrollRatio={setScrollRatio} />}
       <SinglePage html={after} width={width} title={compare ? "変更後（下書き）" : "編集ページ全体"}
-        selected={selected} onPick={onPick} editable />
+        selected={selected} onPick={onPick} editable
+        scrollRatio={scrollRatio} onScrollRatio={setScrollRatio} />
     </div>
   );
 }
