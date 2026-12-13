@@ -34,6 +34,8 @@ export default function BatchManager() {
   const [savedAt, setSavedAt] = useState("");
   const [loaded, setLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const savedState = useRef<EditorState>(baseline);
+  const urlCache = useRef<Map<Blob, string>>(new Map());
   const latest = useRef(draft);
   latest.current = draft;
 
@@ -44,6 +46,7 @@ export default function BatchManager() {
         if (!active) return;
         if (snapshot) {
           setDraft(snapshot.state);
+          savedState.current = snapshot.state;
           setSavedAt(snapshot.savedAt);
           setMessage("保存済みの下書きを復元しました。公開サイトは変更していません。");
         }
@@ -53,14 +56,34 @@ export default function BatchManager() {
     return () => { active = false; };
   }, []);
 
+  // Reuse object URLs across caption edits: regenerating 100 image URLs for
+  // each keystroke makes the visual editor unnecessarily slow and flickery.
   useEffect(() => {
+    const needed = new Set<Blob>();
     const urls: Record<string, string> = {};
     for (const series of draft.series) for (const work of series.works) {
-      if (work.file) urls[work.id] = URL.createObjectURL(work.file);
+      if (!work.file) continue;
+      needed.add(work.file);
+      let url = urlCache.current.get(work.file);
+      if (!url) {
+        url = URL.createObjectURL(work.file);
+        urlCache.current.set(work.file, url);
+      }
+      urls[work.id] = url;
+    }
+    for (const [blob, url] of urlCache.current) {
+      if (!needed.has(blob)) {
+        URL.revokeObjectURL(url);
+        urlCache.current.delete(blob);
+      }
     }
     setImageUrls(urls);
-    return () => Object.values(urls).forEach((url) => URL.revokeObjectURL(url));
   }, [draft]);
+
+  useEffect(() => () => {
+    for (const url of urlCache.current.values()) URL.revokeObjectURL(url);
+    urlCache.current.clear();
+  }, []);
 
   function setEdited(next: EditorState) {
     setDraft(next);
@@ -147,10 +170,15 @@ export default function BatchManager() {
     if (!loaded || busy) return;
     setBusy(true);
     try {
-      const date = await saveSnapshot(draft);
+      const submitted = draft;
+      const date = await saveSnapshot(submitted);
+      savedState.current = submitted;
       setSavedAt(date);
-      setDirty(false);
-      setMessage("すべての下書きを保存しました。公開サイトへの反映は行っていません。");
+      const noNewEdits = latest.current === submitted;
+      if (noNewEdits) setDirty(false);
+      setMessage(noNewEdits
+        ? "すべての下書きを保存しました。公開サイトへの反映は行っていません。"
+        : "保存中に別の編集がありました。最新の変更をもう一度保存してください。");
     } catch (error) {
       setMessage("下書きを保存できません: " + statusMessage(error));
     } finally { setBusy(false); }
@@ -162,12 +190,21 @@ export default function BatchManager() {
     try {
       const snapshot = await restorePrevious();
       setDraft(snapshot.state);
+      savedState.current = snapshot.state;
       setSavedAt(snapshot.savedAt);
       setDirty(false);
       setSelected(new Set());
       setMessage("前回保存時の状態に復元しました。");
     } catch (error) { setMessage(statusMessage(error)); }
     finally { setBusy(false); }
+  }
+
+  function discardUnsaved() {
+    if (!dirty || busy) return;
+    setDraft(savedState.current);
+    setDirty(false);
+    setSelected(new Set());
+    setMessage("未保存の変更を取り消し、最後に保存した下書きへ戻しました。");
   }
 
   function selectedAction(action: "hide" | "show" | "duplicate" | "up" | "down" | "move") {
@@ -224,6 +261,9 @@ export default function BatchManager() {
           <span className={styles.draftBadge}>ローカル下書き · 本番未反映</span>
           <button data-testid="save-draft" onClick={save} disabled={!loaded || busy || !dirty}
             className={styles.primary}>{dirty ? "変更を一括保存" : "保存済み"}</button>
+          <button data-testid="discard-changes" onClick={discardUnsaved} disabled={!dirty || busy}>
+            未保存の変更を取り消す
+          </button>
           <button onClick={undo} disabled={busy || !loaded}>以前の保存へ戻す</button>
           <small>最終保存：{savedAt ? new Date(savedAt).toLocaleString("ja-JP") : "未保存"}</small>
         </div>
