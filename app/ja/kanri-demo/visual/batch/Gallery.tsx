@@ -231,32 +231,57 @@ export default function Gallery({ commit }: { commit: string }) {
   function pasteRows() {
     const entries = tableInput
       .replace(/\r/g, "")
-      .replace(/\n+$/, "")
       .split("\n")
+      .filter((line) => line.trim())
       .map((line) => line.split("\t"));
-    const ids = new Set<string>();
-    for (const [id, title, caption, ...extra] of entries) {
-      if (
-        !lookup.has(id) ||
-        ids.has(id) ||
-        !title?.trim() ||
-        caption === undefined ||
-        extra.length
-      ) {
-        tell("表の作品ID・重複・3列の形式を確認してください " + id);
+    if (!entries.length) return;
+    const data = entries[0][0].toLowerCase() === "workid"
+      ? entries.slice(1) : entries;
+    const formats = new Set(data.map((row) => row.length));
+    const valid = formats.size === 1 && (formats.has(3) || formats.has(5));
+    if (!valid || !data.length) {
+      tell("作品IDを含む3列または5列のタブ区切りデータを確認してください。");
+      return;
+    }
+    const columns = data[0].length;
+    const seen = new Set<string>();
+    for (const row of data) {
+      const id = row[0]?.trim();
+      if (!id || !lookup.has(id) || seen.has(id)) {
+        tell("作品IDが不明または重複しています。全件反映を中止: " + (id || "空欄"));
         return;
       }
-      ids.add(id);
+      const fields = row.slice(1);
+      if (columns === 3 && !fields[0]?.trim()) {
+        tell("3列形式では作品タイトルが必要です: " + id);
+        return;
+      }
+      if (columns === 5 && !fields.some((v) => v.trim())) {
+        tell("5列形式では更新する列を1つ以上入力してください: " + id);
+        return;
+      }
+      seen.add(id);
     }
-    update("表から一括編集 " + entries.length + "点", (c) => {
+    update("表から一括編集 " + data.length + "点", (c) => {
       const targets = byId(c);
-      for (const [id, title, caption] of entries)
-        Object.assign(
-          targets.get(id)!,
-          ja
-            ? { titleJa: title, commentJa: caption }
-            : { title, statement: caption },
-        );
+      for (const row of data) {
+        const target = targets.get(row[0])!;
+        if (columns === 3) {
+          Object.assign(target, ja
+            ? { titleJa: row[1], commentJa: row[2] }
+            : { title: row[1], statement: row[2] });
+        } else {
+          // workId, titleJa, titleEn, captionJa, captionEn.
+          // Blank cells retain existing values rather than erasing content.
+          const fields = [
+            ["titleJa", row[1]], ["title", row[2]],
+            ["commentJa", row[3]], ["statement", row[4]],
+          ] as const;
+          for (const [key, value] of fields) {
+            if (value.trim()) target[key] = value.trim();
+          }
+        }
+      }
     });
     paste("");
   }
@@ -797,7 +822,7 @@ export default function Gallery({ commit }: { commit: string }) {
           <details>
             <summary>表計算ソフトからまとめて貼り付け</summary>
             <label>
-              作品ID・タイトル・キャプションの3列（タブ区切り、見出しなし）
+              作品ID・タイトル・キャプションの3列、または workId / titleJa / titleEn / captionJa / captionEn の5列（タブ区切り）
               <textarea
                 aria-label="一括編集データ"
                 value={tableInput}
