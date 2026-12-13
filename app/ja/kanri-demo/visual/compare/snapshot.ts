@@ -11,13 +11,13 @@ import {
   type SavedPhotoDraft,
 } from "../drafts";
 const allowed = new Set(
-  "header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style".split(
+  "header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style small ul li".split(
     " ",
   ),
 );
 
 // 公開ページの静的な本文・スタイルだけを複製する。取得した HTML をそのまま実行しない。
-export function snapshot(html: string) {
+export function snapshot(html: string, portfolio = false) {
   const origin = location.origin;
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -27,7 +27,8 @@ export function snapshot(html: string) {
   const sheets = Array.from(
     root.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
   );
-  if (!main || !main.querySelector("img") || !sheets.length) throw Error();
+  if (!main || (!portfolio && !main.querySelector("img")) || !sheets.length)
+    throw Error();
   const asset = (path: string, prefix: string) => {
     const url = new URL(path, origin);
     if (url.origin !== origin || !url.pathname.startsWith(prefix))
@@ -78,7 +79,7 @@ export function snapshot(html: string) {
   const policy = `default-src 'none'; style-src 'unsafe-inline' ${origin}; img-src ${origin} blob:; font-src ${origin}; base-uri 'none'; form-action 'none'`;
   return `<!doctype html><html lang="en"><head>
     <meta http-equiv="Content-Security-Policy" content="${policy}">${css}
-    <style>html{overflow:hidden;scroll-behavior:auto!important;scrollbar-width:none}::-webkit-scrollbar{display:none}</style>
+    <style>html{overflow:${portfolio ? "auto" : "hidden"};scroll-behavior:auto!important;scrollbar-width:none}::-webkit-scrollbar{display:none}</style>
     </head><body>${body}</body></html>`;
 }
 
