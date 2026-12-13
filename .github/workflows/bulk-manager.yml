@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install test runner only (no repository lockfile change)
-        run: npm install --no-save --no-package-lock @playwright/test@1.56.1
+        run: npm install --no-save --no-package-lock @playwright/test@1.66.0
       - run: npx playwright install --with-deps chromium
       - name: Typecheck
         run: npx tsc --noEmit --incremental false
