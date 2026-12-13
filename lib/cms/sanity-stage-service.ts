@@ -117,3 +117,86 @@ function safeDoc(record: StageRecord) {
     publishedAt: record.publishedAt,
   };
 }
+
+export async function stageCatalog(
+  catalog: CmsCatalog, imageMap: CmsAssetMap = {}, expectedRev?: string | null,
+) {
+  const plan = prepareStage(catalog, imageMap);
+  if (!plan.ready) {
+    const errors = [...plan.issues, ...plan.missingAssets.map((key) => "画像未アップロード: " + key)];
+    throw Object.assign(new Error(errors.slice(0,5).join("; ")), { status: 422 });
+  }
+  const client = stagingClient();
+  const current = await client.getDocument<StageRecord>(CMS_STAGING_MANIFEST_ID);
+  if ((current?._rev ?? null) !== (expectedRev ?? null)) {
+    throw Object.assign(new Error("別タブで更新されています。下書きを再読込してください。"), { status: 409 });
+  }
+  const assetIds = Object.values(imageMap).map((a) => a.assetId);
+  if (assetIds.length) {
+    const found = await client.fetch<Array<{ _id: string }>>(
+      "*[_id in $ids]{_id}", { ids: [...new Set(assetIds)] },
+    );
+    const foundSet = new Set(found.map((x) => x._id));
+    if (assetIds.some((id) => !foundSet.has(id))) {
+      throw Object.assign(new Error("指定された画像アセットが隔離データセットに存在しません。"), { status: 422 });
+    }
+  }
+  const batchId = randomUUID();
+  const next: StageRecord = {
+    _id: CMS_STAGING_MANIFEST_ID, _type: "cmsStage", batchId,
+    createdAt: new Date().toISOString(),
+    catalogJson: JSON.stringify(catalog), imageMapJson: JSON.stringify(imageMap),
+    fingerprint: plan.fingerprint,
+    projectCount: plan.projectCount, workCount: plan.workCount,
+    previousBatchId: current?.batchId,
+  };
+  let tx = client.transaction();
+  if (current) {
+    tx = tx.create({ ...safeDoc(current), _id: HISTORY_PREFIX + current.batchId });
+  }
+  for (const document of plan.documents) tx = tx.createOrReplace(document);
+  if (current?._rev) {
+    const { _id, _type, ...fields } = safeDoc(next);
+    tx = tx.patch(CMS_STAGING_MANIFEST_ID, (patch) =>
+      patch.ifRevisionId(current._rev!).set(fields));
+  } else tx = tx.create(safeDoc(next));
+
+  const result = await tx.commit({ visibility: "sync" });
+  return {
+    dataset: getStageCapability().dataset,
+    batchId, fingerprint: plan.fingerprint, projectCount: plan.projectCount,
+    workCount: plan.workCount, revisionId: result.transactionId,
+    publishedToProduction: false,
+  };
+}
+
+export async function stagingStatus() {
+  const capability = getStageCapability();
+  if (!capability.configured) return { ...capability, current: null, history: [] };
+  const client = stagingClient();
+  const current = await client.getDocument<StageRecord>(CMS_STAGING_MANIFEST_ID);
+  const history = await client.fetch<Array<StageRecord>>(
+    "*[_type == \"cmsStage\" && _id in path(\"cms.stage.history.**\")]" +
+    " | order(createdAt desc)[0...8]{_id,batchId,createdAt,workCount,projectCount,fingerprint}",
+  );
+  return {
+    ...capability,
+    current: current ? {
+      batchId: current.batchId, workCount: current.workCount,
+      projectCount: current.projectCount, fingerprint: current.fingerprint,
+      revision: current._rev, createdAt: current.createdAt,
+      publishedAt: current.publishedAt,
+    } : null,
+    history,
+  };
+}
+export async function loadStagingCatalog() {
+  const client = stagingClient();
+  const current = await client.getDocument<StageRecord>(CMS_STAGING_MANIFEST_ID);
+  if (!current) throw Object.assign(new Error("保存された隔離テスト下書きがありません。"), { status: 404 });
+  return {
+    catalog: JSON.parse(current.catalogJson) as CmsCatalog,
+    imageMap: JSON.parse(current.imageMapJson) as CmsAssetMap,
+    revision: current._rev, batchId: current.batchId,
+  };
+}
