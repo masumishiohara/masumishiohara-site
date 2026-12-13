@@ -20,6 +20,7 @@
     "sanity": "^3.99.0",
     "styled-components": "^6.4.3",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "next-auth": "4.24.15"
   }
 }
