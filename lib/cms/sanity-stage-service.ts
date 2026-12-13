@@ -200,3 +200,81 @@ export async function loadStagingCatalog() {
     revision: current._rev, batchId: current.batchId,
   };
 }
+
+// Only a transaction within a non-production dataset. Content Releases are not
+// assumed because that is a paid Sanity feature. This does NOT change the live site.
+export async function publishStaging(batchId: string, confirmation: string) {
+  if (confirmation !== "PUBLISH_TO_ISOLATED_SANITY_DATASET")
+    throw Object.assign(new Error("テスト環境への公開確認が必要です。"), { status: 400 });
+  const client = stagingClient();
+  const current = await client.getDocument<StageRecord>(CMS_STAGING_MANIFEST_ID);
+  if (!current || current.batchId !== batchId) {
+    throw Object.assign(new Error("下書きが更新されています。再読込してください。"), { status: 409 });
+  }
+  const catalog = JSON.parse(current.catalogJson) as CmsCatalog;
+  const imageMap = JSON.parse(current.imageMapJson) as CmsAssetMap;
+  const plan = prepareStage(catalog, imageMap);
+  if (!plan.ready) throw Object.assign(new Error("公開前の検証に失敗しました。"), { status: 422 });
+  const previous = await client.getDocument<StageRecord>("cms.stage.published");
+  let tx = client.transaction();
+  if (previous) {
+    tx = tx.create({ ...safeDoc(previous), _id: HISTORY_PREFIX + "published-" + previous.batchId });
+  }
+  for (const doc of plan.documents) {
+    tx = tx.createOrReplace({ ...doc, _id: doc._id.replace(/^drafts\./, "") });
+  }
+  tx = tx.createOrReplace({
+    ...safeDoc(current), _id: "cms.stage.published",
+    publishedAt: new Date().toISOString(),
+  });
+  const result = await tx.commit({ visibility: "sync" });
+  return {
+    dataset: getStageCapability().dataset,
+    batchId, transactionId: result.transactionId,
+    publishedToIsolatedDataset: true, publishedToProduction: false,
+  };
+}
+
+export async function restoreStagingHistory(historyId: string, expectedRev?: string | null) {
+  if (!/^cms\.stage\.history\.[A-Za-z0-9-]{8,90}$/.test(historyId))
+    throw Object.assign(new Error("復元する履歴IDが不正です。"), { status: 400 });
+  const client = stagingClient();
+  const previous = await client.getDocument<StageRecord>(historyId);
+  const current = await client.getDocument<StageRecord>(CMS_STAGING_MANIFEST_ID);
+  if (!previous || !current)
+    throw Object.assign(new Error("選択された履歴が見つかりません。"), { status: 404 });
+  if ((current._rev ?? null) !== (expectedRev ?? null))
+    throw Object.assign(new Error("他の操作によって下書きが更新されています。"), { status: 409 });
+  const catalog = JSON.parse(previous.catalogJson) as CmsCatalog;
+  const imageMap = JSON.parse(previous.imageMapJson) as CmsAssetMap;
+  return stageCatalog(catalog, imageMap, current._rev);
+}
+
+export async function uploadStagingImage(file: File) {
+  const client = stagingClient();
+  const MAX_UPLOAD = 32 * 1024 * 1024;
+  if (!file || file.size <= 0 || file.size > MAX_UPLOAD ||
+    !["image/png", "image/jpeg", "image/webp"].includes(file.type))
+    throw Object.assign(new Error("32MB以内のJPEG・PNG・WebPを選択してください。"), { status: 415 });
+
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const jpg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = [137,80,78,71,13,10,26,10].every((n,i) => bytes[i] === n);
+  const webp = String.fromCharCode(...bytes.slice(0,4)) === "RIFF" &&
+    String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+  if (!((file.type === "image/jpeg" && jpg) ||
+    (file.type === "image/png" && png) ||
+    (file.type === "image/webp" && webp)))
+    throw Object.assign(new Error("拡張子と画像ファイルの内容が一致しません。"), { status: 415 });
+
+  const content = Buffer.from(await file.arrayBuffer());
+  const sha256 = createHash("sha256").update(content).digest("hex");
+  const filename = file.name.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 120) || "photo";
+  const asset = await client.assets.upload("image", content, {
+    filename, contentType: file.type,
+  });
+  return {
+    assetId: asset._id, sha256, filename, dataset: getStageCapability().dataset,
+    publishedToProduction: false,
+  };
+}
