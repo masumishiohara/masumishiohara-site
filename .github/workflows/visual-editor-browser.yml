@@ -1,0 +1,56 @@
+name: Visual editor browser debugging
+
+on:
+  push:
+    branches:
+      - chore/visual-editor-browser-debug-20261214
+  pull_request:
+    paths:
+      - "app/ja/kanri-demo/visual/**"
+      - "app/page.tsx"
+      - "app/work-series-data.ts"
+      - "scripts/test-editor-browser.cjs"
+      - ".github/workflows/visual-editor-browser.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-browser-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install project and browser test tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Start private local clone of the website
+        run: |
+          npm run dev > /tmp/editor-next.log 2>&1 &
+          echo $! > /tmp/editor-next.pid
+          for i in $(seq 1 100); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/editor-next.log
+          exit 1
+      - name: Autoplay PC and mobile UI checks
+        run: node scripts/test-editor-browser.cjs
+      - name: Save screenshots and debug information
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-editor-browser-debug
+          path: |
+            artifacts/browser-debug/
+            /tmp/editor-next.log
+          if-no-files-found: warn
