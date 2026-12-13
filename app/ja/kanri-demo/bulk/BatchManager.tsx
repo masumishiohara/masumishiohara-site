@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import FullPagePreview from "./FullPagePreview";
 import {
-  addSeries, countWorks, initialEditorState, moveSelected, nextWorkId,
+  addSeries, applyCaptionTsv, countWorks, initialEditorState, moveSelected, nextWorkId,
   shiftSelected, stageFiles, updateWork, type EditorState, type EditorWork, type UploadMode,
 } from "./model";
 import { loadSnapshot, restorePrevious, saveSnapshot, validateUpload } from "./storage";
@@ -19,6 +19,7 @@ export default function BatchManager() {
   const [slug, setSlug] = useState(baseline.series[0]?.slug ?? "");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState("");
+  const [captionTsv, setCaptionTsv] = useState("");
   const [compare, setCompare] = useState(false);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [mode, setMode] = useState<UploadMode>("add");
@@ -129,6 +130,17 @@ export default function BatchManager() {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
+  }
+
+  function pasteCaptions() {
+    const result = applyCaptionTsv(draft, captionTsv);
+    if (result.changed) setEdited(result.state);
+    if (!result.errors.length) setCaptionTsv("");
+    setMessage(
+      result.changed + "件の作品情報を下書きへ反映しました。" +
+      (result.errors.length ? " エラー: " + result.errors.slice(0, 10).join(" / ") : "") +
+      " 公開サイトは変更していません。",
+    );
   }
 
   async function save() {
@@ -306,6 +318,16 @@ export default function BatchManager() {
                 </button>
               </div>
             </div>
+            <details>
+              <summary>表計算ソフトから複数の作品情報を一括貼り付け（TSV）</summary>
+              <p>タブ区切り、列順：workId　titleJa　titleEn　captionJa　captionEn。空欄は変更しません。</p>
+              <textarea data-testid="caption-tsv" aria-label="作品情報を一括貼り付け"
+                rows={4} placeholder={"workId\\ttitleJa\\ttitleEn\\tcaptionJa\\tcaptionEn"}
+                value={captionTsv} onChange={(e) => setCaptionTsv(e.target.value)} />
+              <button data-testid="apply-tsv" disabled={!captionTsv.trim()} onClick={pasteCaptions}>
+                まとめて下書きへ反映
+              </button>
+            </details>
             <div className={styles.tableWrap}>
               <table>
                 <thead><tr><th>選択</th><th>写真</th><th>作品ID</th><th>タイトル / 日本語</th><th>Title / English</th><th>キャプション / 日本語</th><th>Caption / English</th></tr></thead>
