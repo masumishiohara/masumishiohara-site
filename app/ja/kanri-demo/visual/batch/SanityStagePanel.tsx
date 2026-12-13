@@ -134,6 +134,45 @@ export default function SanityStagePanel({
         : "移行前に確認が必要です。未転送の画像または入力エラーがあります。");
     });
   }
+  async function importExisting() {
+    await run(async () => {
+      if (!status?.configured) throw Error(
+        status?.writesDisabledReason || "隔離Sanityへの接続が必要です。");
+      const originals = [...new Set(catalog.projects.flatMap((p) =>
+        p.works.map((w) => w.image)))].filter((key) =>
+          key.startsWith("/gallery/") && !stageMapRef.current[key],
+        );
+      const failures: string[] = [];
+      for (let i = 0; i < originals.length; i++) {
+        const path = originals[i];
+        setProgress("元の写真を隔離Sanityへ転送しています: " +
+          (i + 1) + " / " + originals.length);
+        try {
+          const result = await postJSON<{
+            sourcePath: string; assetId: string;
+            dimensions?: { width?: number; height?: number } | null;
+          }>({ action: "importExistingAsset", sourcePath: path });
+          if (result.sourcePath !== path) throw Error("画像の照合が一致しません。");
+          const original = library[path];
+          if (original && result.dimensions &&
+            (result.dimensions.width !== original.width ||
+             result.dimensions.height !== original.height)) {
+            throw Error("元の画像のピクセル寸法が一致しません。");
+          }
+          keepMap({ ...stageMapRef.current, [path]: { assetId: result.assetId } });
+        } catch (error) {
+          failures.push(path + ": " + explain(error));
+        }
+      }
+      if (failures.length) throw Error(
+        failures.length + "点の取り込みに失敗しました。失敗分だけ再実行できます: " +
+        failures.slice(0, 4).join("; "),
+      );
+      setMessage("隔離Sanityへ既存画像 " + originals.length +
+        "点を取り込みました。元の公開画像と本番データは変更していません。");
+    });
+  }
+
   async function stage() {
     await run(async () => {
       if (!status?.configured) throw Error(
@@ -244,7 +283,7 @@ export default function SanityStagePanel({
     <section className={styles.library} data-testid="sanity-stage-panel" aria-label="Sanity安全接続">
       <h2>Sanityとの安全な接続（隔離テスト環境）</h2>
       <p>この機能は本番Sanityとは別のデータセットで、保存・復元・公開相当の操作を検証するためのものです。
-        **実サイトへの公開機能ではありません。**</p>
+        実サイトへの公開機能ではありません。</p>
       <div className={styles.toolbar}>
         <button onClick={inspectProduction} disabled={running} data-testid="audit-sanity">本番Sanityの読取り監査</button>
         <button onClick={dryRun} disabled={running} data-testid="cms-dry-run">作品の対応関係を検証</button>
@@ -275,9 +314,15 @@ export default function SanityStagePanel({
           {status.current.projectCount}系列・{status.current.workCount}点、
           保存日時 {new Date(status.current.createdAt).toLocaleString("ja-JP")}</p>
       )}
-      <p>画像アップロードは現在、1ファイル4MB以内の隔離テスト用です。
+      <p>既存ギャラリー画像は安全なURL照合によって隔離Sanityへ取り込めます。
+        新しく追加した画像のアップロードは現在、1ファイル4MB以内の隔離テスト用です。
         大きな元写真は未対応として処理を停止します。勝手な圧縮やトリミングはしません。</p>
       <div className={styles.toolbar}>
+        <button data-testid="import-existing-assets"
+          disabled={running || !status?.configured}
+          onClick={importExisting}>
+          既存画像を隔離Sanityへ一括移行（未登録分のみ）
+        </button>
         <button data-testid="stage-to-sanity" disabled={running || !status?.configured}
           onClick={stage}>画像を確認して隔離Sanityへ下書きを一括保存</button>
         <button data-testid="load-from-sanity" disabled={running || !status?.configured}
