@@ -1,3 +1,4 @@
+import { approvedHomeHero as approved, frameStyle, photoStyle } from "./home-hero";
 import type { Metadata } from "next";
 import { workSeries } from "./work-series-data";
 import { mailtoHref, siteConfig } from "./site-config";
@@ -97,12 +98,24 @@ export default function Home() {
         </div>
 
         {primarySeries ? (
-          <a className={styles.heroImageWrap} href={`/works/${primarySeries.slug}`}>
-            <img
-              src={primarySeries.heroImage}
-              alt={`${primarySeries.title} by Masumi Shiohara`}
-              className={styles.heroImage}
-            />
+          <a className={styles.heroImageWrap} href={`/works/${primarySeries.slug}`} draggable={false}>
+            {approved ? (
+              <span className={styles.heroImage} style={frameStyle(approved)}>
+                <img
+                  draggable={false}
+                  src={approved.src}
+                  alt={approved.alt}
+                  style={photoStyle(approved, approved.naturalWidth, approved.naturalHeight)}
+                />
+              </span>
+            ) : (
+              <img
+                draggable={false}
+                src={primarySeries.heroImage}
+                alt={`${primarySeries.title} by Masumi Shiohara`}
+                className={styles.heroImage}
+              />
+            )}
             <span className={styles.heroImageCaption}>
               Featured series / {primarySeries.title}
             </span>
