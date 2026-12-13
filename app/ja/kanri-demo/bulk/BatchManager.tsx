@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import FullPagePreview from "./FullPagePreview";
 import {
   addSeries, applyCaptionTsv, countWorks, initialEditorState, moveSelected, nextWorkId,
-  shiftSelected, stageFiles, updateWork, type EditorState, type EditorWork, type UploadMode,
+  shiftSelected, stageFiles, stageFilesAcrossSeries, updateWork, type EditorState, type EditorWork, type UploadMode,
 } from "./model";
 import { loadSnapshot, restorePrevious, saveSnapshot, validateUpload } from "./storage";
 import styles from "./bulk.module.css";
@@ -24,6 +24,7 @@ export default function BatchManager() {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [locale, setLocale] = useState<"ja" | "en">("en");
   const [mode, setMode] = useState<UploadMode>("add");
+  const [allSeriesMatch, setAllSeriesMatch] = useState(false);
   const [moveTo, setMoveTo] = useState("");
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [newJa, setNewJa] = useState("");
@@ -138,7 +139,9 @@ export default function BatchManager() {
         catch (error) { errors.push(statusMessage(error)); }
       }
       if (files.length) {
-        const result = stageFiles(latest.current, series.slug, files, mode);
+        const result = allSeriesMatch && mode === "match"
+          ? stageFilesAcrossSeries(latest.current, files)
+          : stageFiles(latest.current, series.slug, files, mode);
         errors.push(...result.errors);
         if (result.added || result.replaced) setEdited(result.state);
         setMessage(
@@ -313,6 +316,13 @@ export default function BatchManager() {
                 <option value="match">作品IDとファイル名を一致させて差し替え</option>
               </select>
             </label>
+            {mode === "match" && (
+              <label className={styles.checkboxLine}>
+                <input type="checkbox" data-testid="all-series-match" checked={allSeriesMatch}
+                  onChange={(event) => setAllSeriesMatch(event.target.checked)} />
+                全シリーズを対象に作品IDで照合（100点以上の一括差し替え）
+              </label>
+            )}
             <div data-testid="upload-zone" className={styles.drop}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); void upload(e.dataTransfer.files); }}>
