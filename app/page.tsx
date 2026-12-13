@@ -16,6 +16,7 @@ const canvasSeries =
 const vellumSeries =
   workSeries.find((series) => series.slug === "vellum-fruit-studies") ?? workSeries[2] ?? workSeries[0];
 
+const homeHeroPeach = "/home-hero/peach-9.jpg";
 const featuredSeries = workSeries.slice(0, 6);
 const quietSeries = workSeries.slice(6, 12);
 const heroImage = primarySeries?.heroImage ? `${siteUrl}${primarySeries.heroImage}` : undefined;
@@ -98,11 +99,16 @@ export default function Home() {
 
         {primarySeries ? (
           <a className={styles.heroImageWrap} href={`/works/${primarySeries.slug}`}>
-            <img
-              src={primarySeries.heroImage}
-              alt={`${primarySeries.title} by Masumi Shiohara`}
-              className={styles.heroImage}
-            />
+            <div className={styles.heroPeachFrame}>
+              <img
+                src={homeHeroPeach}
+                alt="Three vertically arranged peach compositions on a black ground, by Masumi Shiohara"
+                className={styles.heroPeachImage}
+                data-editor-slot="home-hero"
+                data-editor-series={primarySeries.slug}
+                data-editor-asset={homeHeroPeach}
+              />
+            </div>
             <span className={styles.heroImageCaption}>
               Featured series / {primarySeries.title}
             </span>
