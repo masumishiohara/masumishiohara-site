@@ -91,11 +91,12 @@ test("作品ID一致の安全な一括差し替えをページ全体で比較", 
 test("TSV一括キャプション変更と選択作品の並び替え", async ({ page }) => {
   await page.goto("/ja/kanri-demo/bulk");
   await page.getByText("表計算ソフトから複数の作品情報を一括貼り付け（TSV）").click();
-  const data = [
-    "workId\\ttitleJa\\ttitleEn\\tcaptionJa\\tcaptionEn",
-    "MS-CS-001\\t赤い果実\\tRed Fruit\\t日本語の解説\\tEnglish caption",
-    "MS-CS-002\\t黄色い果実\\tYellow Fruit\\t別の解説\\tAnother caption",
-  ].join("\\n").replaceAll("\\\\t", "\\t").replaceAll("\\\\n", "\\n");
+  const rows = [
+    ["workId", "titleJa", "titleEn", "captionJa", "captionEn"],
+    ["MS-CS-001", "赤い果実", "Red Fruit", "日本語の解説", "English caption"],
+    ["MS-CS-002", "黄色い果実", "Yellow Fruit", "別の解説", "Another caption"],
+  ];
+  const data = rows.map((row) => row.join(String.fromCharCode(9))).join(String.fromCharCode(10));
   await page.getByTestId("caption-tsv").fill(data);
   await page.getByTestId("apply-tsv").click();
   await expect(page.getByRole("status").first()).toContainText("2件の作品情報");
