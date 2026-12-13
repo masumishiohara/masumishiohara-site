@@ -43,7 +43,10 @@ export async function POST(req: Request) {
     verifyOrigin(req);
     const size = Number(req.headers.get("content-length") ?? 0);
     if (size > MAX_BODY) throw Object.assign(new Error("送信データが大きすぎます。"), { status: 413 });
-    const body = await req.json() as {
+    const raw = await req.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_BODY)
+      throw Object.assign(new Error("送信データが大きすぎます。"), { status: 413 });
+    const body = JSON.parse(raw) as {
       action: string;
       catalog?: CmsCatalog;
       imageMap?: CmsAssetMap;
