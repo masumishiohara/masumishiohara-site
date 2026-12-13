@@ -24,7 +24,10 @@ export async function validate(d: SavedPhotoDraft) {
     !["contain", "cover"].includes(d.fit) ||
     typeof d.paddingColor !== "string" ||
     !/^#[a-f0-9]{6}$/i.test(d.paddingColor) ||
-    ![d.fitPercent, d.offsetX, d.offsetY].every(Number.isInteger) ||
+    !Number.isInteger(d.fitPercent) ||
+    ![d.offsetX, d.offsetY].every(
+      (value) => typeof value === "number" && Number.isInteger(value * 10),
+    ) ||
     d.fitPercent < 25 ||
     d.fitPercent > 200 ||
     Math.abs(d.offsetX) > 50 ||

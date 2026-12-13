@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { verifyTarget, place } from "./compare/snapshot";
+import { verifyTarget, place, position, enablePan } from "./compare/snapshot";
 import type { SavedPhotoDraft } from "./drafts";
 import styles from "./page.module.css";
 
@@ -12,6 +12,8 @@ export default function Board({
   selected,
   select,
   ready,
+  change,
+  blocked,
 }: {
   html: string;
   phone: boolean;
@@ -19,6 +21,8 @@ export default function Board({
   draft?: SavedPhotoDraft;
   selected: boolean;
   select: () => void;
+  change: Parameters<typeof enablePan>[2];
+  blocked: boolean;
   ready: (value: boolean) => void;
 }) {
   const [width, height] = phone ? [390, 844] : [1280, 900];
@@ -27,6 +31,7 @@ export default function Board({
   const [scale, setScale] = useState(0);
   const [loaded, setLoaded] = useState(0);
   const [length, setLength] = useState(0);
+  const focusedFile = useRef<Blob>();
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const count = compare ? 2 : 1;
@@ -51,6 +56,12 @@ export default function Board({
 
   // 調整中はデコード済みの写真を再利用する。
   const file = draft?.file;
+  const latest = useRef(draft);
+  const redraw = useRef<() => void>();
+  useEffect(() => {
+    latest.current = draft;
+    redraw.current?.();
+  }, [draft]);
   const photoRef = useRef<HTMLImageElement>();
   useEffect(() => {
     if (!file) return;
@@ -80,16 +91,26 @@ export default function Board({
       const img = targets[count - 1];
 
       let box: HTMLElement = img;
-      if (draft) {
+      if (file) {
         const photo = photoRef.current!;
         if (!photo.naturalWidth) await photo.decode();
         if (!active) return;
-        box = place(img, photo, draft);
+        box = place(img, photo);
+        let pan = position(box, latest.current!);
+        if (!compare) enablePan(box, () => pan, change);
+        redraw.current = () => {
+          pan = position(box, latest.current!);
+          setLength(
+            Math.max(...docs.map((d) => d.documentElement.scrollHeight)),
+          );
+        };
       }
       if (!compare) {
         box.style.pointerEvents = "auto";
-        box.style.cursor = "pointer";
-        box.onclick = select;
+        if (!file) {
+          box.style.cursor = "pointer";
+          box.onclick = select;
+        }
         if (selected) box.style.outline = "4px solid #ff3030";
       }
       cleanup = () => {
@@ -111,9 +132,10 @@ export default function Board({
     });
     return () => {
       active = false;
+      redraw.current = undefined;
       cleanup();
     };
-  }, [loaded, html, draft, compare, selected, count, ready, select]);
+  }, [loaded, html, file, compare, selected, count, ready, select, change]);
 
   const viewport = height * scale;
   const range = Math.max(0, length - height);
@@ -153,8 +175,12 @@ export default function Board({
     setProgress(Math.round(fraction * 100));
   }
   useEffect(() => {
-    if (length) sync();
-  }, [length, scale, height]);
+    if (!length || !scale) return;
+    if (file && file !== focusedFile.current && redraw.current) {
+      focusedFile.current = file;
+      jump();
+    } else sync();
+  }, [length, scale, height, file]);
   return (
     <div ref={area}>
       {error && <p role="alert">{error}</p>}
@@ -213,7 +239,7 @@ export default function Board({
                         width,
                         height,
                         transform: `scale(${scale})`,
-                        pointerEvents: compare ? "none" : "auto",
+                        pointerEvents: compare || blocked ? "none" : "auto",
                       }}
                       onLoad={() => setLoaded((prev) => prev | (1 << i))}
                     />

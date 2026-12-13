@@ -94,13 +94,12 @@ export default function Room({ commit }: { commit: string }) {
       );
     });
   }
-  function change(values: Partial<Settings>) {
-    if (draft) {
-      setDraft({ ...draft, ...values, savedAt: new Date().toISOString() });
-      setSaved(false);
-      tell("");
-    }
-  }
+  const change = useCallback((values: Partial<Settings>) => {
+    const savedAt = new Date().toISOString();
+    setDraft((previous) => previous && { ...previous, ...values, savedAt });
+    setSaved(false);
+    tell("");
+  }, []);
   function save() {
     run(async () => {
       if (!draft) return;
@@ -165,6 +164,8 @@ export default function Room({ commit }: { commit: string }) {
             key={String(phone)}
             {...{ phone, compare, html, draft, selected, select }}
             ready={setReady}
+            change={change}
+            blocked={busy}
           />
         )}
         <fieldset disabled={busy} className={styles.panel}>
@@ -215,6 +216,12 @@ export default function Room({ commit }: { commit: string }) {
                   <strong>
                     {draft.name} ・ {saved ? "保存済み" : "未保存"}
                   </strong>
+                  <p>
+                    写真をドラッグして移動できます。写真を選んで矢印キーでも調整できます。
+                  </p>
+                  <button onClick={() => change({ offsetX: 0, offsetY: 0 })}>
+                    写真を中央に戻す
+                  </button>
                   <label>
                     表示枠の縦横比{" "}
                     <select
@@ -246,6 +253,7 @@ export default function Room({ commit }: { commit: string }) {
                           type="range"
                           min={i ? -50 : 25}
                           max={i ? 50 : 200}
+                          step={i ? 0.1 : 1}
                           value={draft[k]}
                           onChange={(e) =>
                             change({ [k]: Number(e.target.value) })
