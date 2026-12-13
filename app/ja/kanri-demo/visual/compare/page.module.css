@@ -1,0 +1,72 @@
+.app { min-height: 100vh; padding: 22px clamp(10px, 2.3vw, 44px); background: #f5f4f0; color: #20392f; font: 14px/1.55 "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
+.app h1 { font-size: 24px; font-weight: 650; }
+.app a { font-size: 13px; color: #486256; }
+.header,.controls,.tools,.toggle,.position { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.header { justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #d1d9d3; margin-bottom: 12px; }
+.app button,.app select { font: inherit; font-weight: 600; color: #254737; background: white; border: 1px solid #c2cec7; border-radius: 7px; padding: 9px 13px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+.app button:hover,.app a:hover { color: #101a15; background: #e7eee9; }
+.app button[aria-pressed=true] { background: #244c3b; color: white; }
+.toggle { gap: 0; }
+.toggle button:first-child { border-radius: 7px 0 0 7px; }
+.toggle button:last-child { border-radius: 0 7px 7px 0; }
+.tools { margin: 12px 0; font-size: 13px; }
+.tools button { padding: 6px 11px; }
+.tools span:first-child { font-weight: bold; }
+.dimensions { margin-right: auto; color: #51635a; }
+.warning { font-size: 13px; color: #724e19; background: #fff2d9; border-left: 3px solid #c38329; margin: 8px 0; padding: 7px 12px; }
+.board { border-radius: 12px; background: #e1e4df; overflow: hidden; }
+.pair,.labels { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.labels { text-align: center; font-size: 15px; color: #34463e; }
+.labels strong { padding: 10px 0; }
+.labels strong:last-child { color: #1c5a40; background: #d4e7db; }
+.scroll { overflow: hidden auto; position: relative; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.pair { position: sticky; top: 0; }
+.column { display: flex; justify-content: center; overflow: clip; }
+.column iframe { display: block; border: none; max-width: none; pointer-events: none; transform-origin: top left; }
+.position { padding: 10px 15px; font-size: 12px; color: #34463e; }
+.position input { flex: 1; min-width: 0; height: 24px; accent-color: #24513b; cursor: pointer; }
+.position span:last-child { width: 42px; text-align: right; }
+.note { font-size: 13px; color: #52645a; margin-top: 12px; }
+@media(max-width:700px) {
+  .app { padding-top: 12px; font-size: 13px; }
+  .app h1 { font-size: 20px; }
+  .controls { gap: 6px; }
+  .controls select { width: 100%; }
+  .labels { font-size: 13px; }
+  .tools { gap: 6px; }
+  .tools span:first-child { flex: 1 0 58%; }
+}
+/* 比較画面の外側だけナビゲーションを省き、左右のページ内には公開時のヘッダーを残す。 */
+:global(body):has(.app) > :global(.museuGlobalHeader) { display: none; }
+.app .jump { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.sheet,.current { margin-top: 16px; padding: clamp(12px, 2vw, 24px); border-radius: 12px; background: white; overflow-wrap: anywhere; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.heading h2 { font-size: 21px; }
+.heading h3 { font-size: 16px; }
+.sheet > .heading button { background: #244c3b; color: white; }
+.app button:disabled { cursor: not-allowed; opacity: .55; }
+.result { margin: 14px 0; font-weight: bold; }
+.entry { border: 1px solid #cbd6d0; border-radius: 10px; padding: 16px; margin-top: 12px; }
+.entry[data-active=true] { border-color: #477d60; background: #f4f8f5; }
+.entry label { cursor: pointer; font-weight: 600; }
+.entry input { vertical-align: middle; width: 20px; height: 20px; accent-color: #244c3b; margin-right: 8px; }
+.entry .heading:last-child { border-top: 1px solid #d0dbd3; padding-top: 12px; margin: 14px 0 0; }
+.details,.photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+.details { margin-top: 12px; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+.photos figure { margin: 0; }
+.photos img { width: 100%; height: 168px; object-fit: contain; background: #161613; border-radius: 5px; }
+.photos figcaption { font-size: 13px; margin-top: 5px; }
+.fields { font-size: 13px; line-height: 1.75; }
+.fields i { display: inline-block; width: 15px; height: 15px; vertical-align: middle; border: 1px solid #999; }
+.fields summary { cursor: pointer; text-decoration: underline; }
+.current .photos img { height: 116px; }
+@media(max-width:760px) {
+  .details { grid-template-columns: minmax(0,1fr); }
+  .entry { padding: 10px; }
+  .photos { gap: 8px; }
+  .photos img { height: 132px; }
+}
+.entry input[type=file] { width: 100%; height: auto; margin: 8px 0; font: inherit; }
+.entry > p { margin: 8px 0; }
+.entry input::file-selector-button { background: #244c3b; color: white; border: 0; padding: 10px 14px; border-radius: 7px; cursor: pointer; }
