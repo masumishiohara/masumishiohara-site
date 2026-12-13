@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "next-sanity";
 import { workSeries } from "../../app/work-series-data";
+import originalGalleryInventory from "../../app/ja/kanri-demo/visual/batch/inventory.json";
 import {
   CMS_PROJECT_ID, CMS_STAGING_MANIFEST_ID, projectSanityDrafts,
   type CmsCatalog, type CmsAssetMap,
@@ -316,13 +317,21 @@ export async function importExistingGalleryAsset(sourcePath: string) {
     },
   });
   const assetId = response.document?._id;
-  if (!assetId || !/^image-[A-Za-z0-9]+-\d+x\d+-(jpg|jpeg|png|webp)$/.test(assetId)) {
-    throw Object.assign(new Error("Sanityに画像が登録されたことを検証できません。"), { status: 502 });
+  const assetMatch = assetId?.match(/^image-[A-Za-z0-9]+-(\d+)x(\d+)-(jpg|jpeg|png|webp)$/);
+  if (!assetId || !assetMatch) {
+    throw Object.assign(new Error("Sanityへの画像登録を確認できません。"), { status: 502 });
   }
-  // Sanity's asset ID records pixel dimensions; keep original size.
+  const pixels = { width: Number(assetMatch[1]), height: Number(assetMatch[2]) };
+  const expected = originalGalleryInventory[sourcePath as keyof typeof originalGalleryInventory];
+  if (!expected || expected.width !== pixels.width || expected.height !== pixels.height) {
+    throw Object.assign(new Error("Sanityの画像寸法が元の作品と異なります。"), { status: 422 });
+  }
   const dimensions = response.document?.metadata?.dimensions;
+  if (dimensions && (dimensions.width !== pixels.width || dimensions.height !== pixels.height)) {
+    throw Object.assign(new Error("Sanity画像メタデータの寸法不一致を検出しました。"), { status: 422 });
+  }
   return {
-    sourcePath, assetId, dimensions: dimensions || null, dataset,
+    sourcePath, assetId, dimensions: pixels, dataset,
     publishedToProduction: false, source: input,
   };
 }
