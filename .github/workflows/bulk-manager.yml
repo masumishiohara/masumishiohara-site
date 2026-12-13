@@ -32,6 +32,8 @@ jobs:
       - run: npm ci
       - name: Install test runner only (no repository lockfile change)
         run: npm install --no-save --no-package-lock @playwright/test@1.66.0
+      - name: Japanese font support for readable screenshots
+        run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
       - run: npx playwright install --with-deps chromium
       - name: Audit existing original gallery images (read-only)
         run: node --experimental-strip-types scripts/cms-audit.mjs
