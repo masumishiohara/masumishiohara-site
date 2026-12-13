@@ -825,11 +825,12 @@ export default function Gallery({ commit }: { commit: string }) {
               作品ID・タイトル・キャプションの3列、または workId / titleJa / titleEn / captionJa / captionEn の5列（タブ区切り）
               <textarea
                 aria-label="一括編集データ"
+                data-testid="caption-batch-input"
                 value={tableInput}
                 onChange={(e) => paste(e.target.value)}
               />
             </label>
-            <button disabled={!tableInput} onClick={pasteRows}>
+            <button data-testid="caption-batch-apply" disabled={!tableInput} onClick={pasteRows}>
               {translateHeading}の表を反映
             </button>
           </details>
