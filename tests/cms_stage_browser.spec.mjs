@@ -37,10 +37,19 @@ test("既存178点を隔離下書きの候補として検証し本番へ書き�
   expect(response.status()).toBe(200);
   const body = await response.json();
   expect(body).toMatchObject({
-    ready: true, projectCount: 12, workCount: 178, documentCount: 190,
-    issues: [], missingAssets: [],
+    ready: false, projectCount: 12, workCount: 178, documentCount: 190,
+    issues: [],
   });
+  expect(body.missingAssets).toHaveLength(178);
   expect(body.capability.configured).toBe(false);
+  // A complete image mapping validates as a rehearsal plan without writing.
+  const images = workSeries.flatMap((series) => series.works.map((work) => work.image));
+  const imageMap = Object.fromEntries(images.map((path, i) =>
+    [path, { assetId: "image-x" + (i + 1) + "-3x4-jpg" }]));
+  const mappedResponse = await post(request, { action: "dryRun", catalog, imageMap });
+  const mapped = await mappedResponse.json();
+  expect(mapped.ready).toBe(true);
+  expect(mapped.missingAssets).toEqual([]);
 });
 
 test("隔離Sanityが未設定の場合、保存と公開が拒否される", async ({ request }) => {
@@ -48,8 +57,11 @@ test("隔離Sanityが未設定の場合、保存と公開が拒否される", as
   expect(status.status()).toBe(200);
   const summary = await status.json();
   expect(summary.configured).toBe(false);
+  const images = workSeries.flatMap((series) => series.works.map((work) => work.image));
+  const imageMap = Object.fromEntries(images.map((path, i) =>
+    [path, { assetId: "image-x" + (i + 1) + "-3x4-jpg" }]));
   const denied = await post(request, {
-    action: "stage", catalog, imageMap: {}, expectedRev: null,
+    action: "stage", catalog, imageMap, expectedRev: null,
   });
   expect(denied.status()).toBe(503);
   expect((await denied.json()).error).toContain("トークン");
@@ -101,4 +113,16 @@ test("既存管理画面で5列TSVの日本語・英語を一括更新できる"
   await page.getByRole("button", { name: "日本語", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("リンゴの肖像");
   await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue("日本語キャプション");
+});
+
+test("既存画像のURL取り込みはGitHubに登録された原画像パスだけを許可", async ({ request }) => {
+  const evil = await post(request, {
+    action: "importExistingAsset", sourcePath: "https://untrusted.example/secret.jpg",
+  });
+  expect(evil.status()).toBe(403);
+  const existing = await post(request, {
+    action: "importExistingAsset", sourcePath: "/gallery/canvas-botanical-studies/001.jpg",
+  });
+  // Valid path but deliberately missing test-dataset credentials: no upload.
+  expect(existing.status()).toBe(503);
 });
