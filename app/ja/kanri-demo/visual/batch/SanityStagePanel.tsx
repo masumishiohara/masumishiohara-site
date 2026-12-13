@@ -280,7 +280,7 @@ export default function SanityStagePanel({
   }
 
   return (
-    <section className={styles.library} data-testid="sanity-stage-panel" aria-label="Sanity安全接続">
+    <section id="sanity-stage-panel" className={styles.library} data-testid="sanity-stage-panel" aria-label="Sanity安全接続">
       <h2>Sanityとの安全な接続（隔離テスト環境）</h2>
       <p>この機能は本番Sanityとは別のデータセットで、保存・復元・公開相当の操作を検証するためのものです。
         実サイトへの公開機能ではありません。</p>
