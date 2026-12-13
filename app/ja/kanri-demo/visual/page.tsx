@@ -13,7 +13,7 @@ export default function Editor() {
   // Never allow an arbitrary vercel.app hostname or user-provided URL.
   if (process.env.VERCEL_ENV === "production") {
     const host = headers().get("host")?.toLowerCase();
-    if (host !== "masumishiohara-site-git-main-masumishioharas-projects.vercel.app")
+    if (!process.env.ADMIN_ALLOWED_HOST || host !== process.env.ADMIN_ALLOWED_HOST.toLowerCase())
       notFound();
   } else if (
     process.env.VERCEL_ENV !== "preview" &&
