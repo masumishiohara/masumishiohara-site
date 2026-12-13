@@ -154,8 +154,15 @@ export function stageFiles(
       errors.push(file.name + ": 32MB以内のJPEG・PNG・WebPを指定してください。");
       continue;
     }
+    if (mode === "add" && works.some((work) => work.fileName?.toLowerCase() === filename)) {
+      errors.push(file.name + ": すでにこのシリーズの下書きへ登録済みです。");
+      continue;
+    }
     const basename = file.name.replace(/\.[^.]+$/, "").toLowerCase();
-    const existing = mode === "match" ? works.findIndex((work) => work.id.toLowerCase() === basename) : -1;
+    const existing = mode === "match" ? works.findIndex((work) =>
+      work.id.toLowerCase() === basename ||
+      (work.image.split("/").at(-1) ?? "").toLowerCase() === filename,
+    ) : -1;
     if (mode === "match" && existing < 0) {
       errors.push(file.name + ": 対応する作品IDがありません。変更しませんでした。");
       continue;
@@ -175,4 +182,33 @@ export function stageFiles(
   }
   return { state: { ...state, series: state.series.map((item) =>
     item.slug === slug ? { ...item, works } : item) }, added, replaced, errors };
+}
+
+/**
+ * Spreadsheet paste: columns workId, titleJa, titleEn, captionJa, captionEn.
+ * Empty cells leave existing content unchanged, never clear published values.
+ */
+export function applyCaptionTsv(state: EditorState, input: string) {
+  const rows = input.replace(/\r/g, "").split("\n").filter((line) => line.trim());
+  const errors: string[] = [];
+  let changed = 0;
+  const seen = new Set<string>();
+  const series = state.series.map((item) => ({ ...item, works: item.works.map((work) => ({ ...work })) }));
+  for (const [i, row] of rows.entries()) {
+    const cols = row.split("\t");
+    const id = cols[0]?.trim() ?? "";
+    if (i === 0 && id.toLowerCase() === "workid") continue;
+    if (!id || cols.length > 5) { errors.push((i + 1) + "行: 作品IDか列数が不正です。"); continue; }
+    if (seen.has(id)) { errors.push((i + 1) + "行: 同じ作品IDが重複しています。"); continue; }
+    seen.add(id);
+    const matches = series.flatMap((item) => item.works.filter((work) => work.id === id));
+    if (matches.length !== 1) { errors.push((i + 1) + "行: 作品ID " + id + " を一意に特定できません。"); continue; }
+    const target = matches[0];
+    (["titleJa", "titleEn", "captionJa", "captionEn"] as const).forEach((field, col) => {
+      const value = cols[col + 1]?.trim();
+      if (value !== undefined && value !== "") target[field] = value;
+    });
+    changed++;
+  }
+  return { state: { ...state, series }, changed, errors };
 }
