@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Room from "./Room";
 
 export const metadata = { robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
 export default function Editor() {
   // The public custom domain must never serve the private editor.
