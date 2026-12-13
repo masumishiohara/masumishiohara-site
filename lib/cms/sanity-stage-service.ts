@@ -278,3 +278,46 @@ export async function uploadStagingImage(file: File) {
     publishedToProduction: false,
   };
 }
+
+
+/**
+ * Bring an existing published gallery image into the isolated dataset via
+ * Sanity's URL import endpoint. The caller can only name a path already in
+ * our committed static gallery; it cannot choose a remote host or URL.
+ * This avoids piping large original photographs through Vercel Functions.
+ * Requires an isolated dataset and explicitly authenticated owner action.
+ */
+export async function importExistingGalleryAsset(sourcePath: string) {
+  const allowed = new Set(workSeries.flatMap((series) =>
+    series.works.map((work) => work.image)));
+  if (!allowed.has(sourcePath) ||
+    !/^\/gallery\/[a-z0-9-]+\/\d{3,5}\.jpg$/.test(sourcePath)) {
+    throw Object.assign(new Error("既存作品一覧にない画像は取り込めません。"), { status: 403 });
+  }
+  const client = stagingClient();
+  const dataset = getStageCapability().dataset;
+  if (!dataset) throw Object.assign(new Error("テスト環境がありません。"), { status: 503 });
+  const input = "https://www.masumishiohara.com" + sourcePath;
+  const response = await client.request<{
+    document?: { _id?: string; metadata?: { dimensions?: { width?: number; height?: number } } };
+  }>({
+    method: "POST",
+    uri: "/assets/images/" + dataset + "/from-url",
+    body: {
+      url: input,
+      filename: sourcePath.split("/").at(-1),
+      sourceName: "Masumi Shiohara portfolio static gallery",
+      sourceId: sourcePath,
+    },
+  });
+  const assetId = response.document?._id;
+  if (!assetId || !/^image-[A-Za-z0-9]+-\d+x\d+-(jpg|jpeg|png|webp)$/.test(assetId)) {
+    throw Object.assign(new Error("Sanityに画像が登録されたことを検証できません。"), { status: 502 });
+  }
+  // Sanity's asset ID records pixel dimensions; keep original size.
+  const dimensions = response.document?.metadata?.dimensions;
+  return {
+    sourcePath, assetId, dimensions: dimensions || null, dataset,
+    publishedToProduction: false, source: input,
+  };
+}
