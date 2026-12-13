@@ -519,6 +519,7 @@ export default function Gallery({ commit }: { commit: string }) {
         <div>
           <a href="/ja/kanri-demo/visual">‹ 画像管理室</a>
           <h1>作品の一括管理</h1>
+          <a href="#sanity-stage-panel">Sanity安全接続・一括下書きへ ↓</a>
         </div>
         <div>
           <strong>
