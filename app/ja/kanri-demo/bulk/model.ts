@@ -104,7 +104,7 @@ export function moveSelected(state: EditorState, fromSlug: string, toSlug: strin
   const picked = origin.works.filter((work) => ids.has(work.id));
   const used = new Set(destination.works.map((work) => work.id));
   let next = Math.max(0, ...destination.works
-    .map((work) => Number(work.id.match(/-(\\d+)$/)?.[1] ?? 0))
+    .map((work) => Number(work.id.match(/-(\d+)$/)?.[1] ?? 0))
     .filter(Number.isFinite)) + 1;
   const incoming = picked.map((work) => {
     let id = work.id;
