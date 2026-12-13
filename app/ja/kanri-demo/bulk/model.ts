@@ -102,21 +102,23 @@ export function moveSelected(state: EditorState, fromSlug: string, toSlug: strin
   const destination = state.series.find((series) => series.slug === toSlug);
   if (!origin || !destination) throw Error("移動先のシリーズが見つかりません。");
   const picked = origin.works.filter((work) => ids.has(work.id));
-  const occupied = new Set(destination.works.map((work) => work.id));
-  let next = nextWorkId(destination);
+  const used = new Set(destination.works.map((work) => work.id));
+  let next = Math.max(0, ...destination.works
+    .map((work) => Number(work.id.match(/-(\\d+)$/)?.[1] ?? 0))
+    .filter(Number.isFinite)) + 1;
   const incoming = picked.map((work) => {
-    const duplicate = occupied.has(work.id);
-    const result = { ...work, id: duplicate ? next : work.id };
-    occupied.add(result.id);
-    if (duplicate) next = nextWorkId({ ...destination, works: [...destination.works, ...incomingSafe(occupied, next)] });
-    return result;
+    let id = work.id;
+    if (used.has(id)) {
+      do { id = `${destination.code}-${String(next++).padStart(3, "0")}`; }
+      while (used.has(id));
+    }
+    used.add(id);
+    return { ...work, id };
   });
-  // Generate any colliding IDs without ever overwriting the destination's works.
   return { ...state, series: state.series.map((series) =>
     series.slug === fromSlug ? { ...series, works: series.works.filter((work) => !ids.has(work.id)) } :
     series.slug === toSlug ? { ...series, works: [...series.works, ...incoming] } : series) };
 }
-function incomingSafe(_used: Set<string>, _next: string): EditorWork[] { return []; }
 
 export function shiftSelected(state: EditorState, slug: string, ids: Set<string>, step: -1 | 1): EditorState {
   return { ...state, series: state.series.map((series) => {
