@@ -1,0 +1,40 @@
+name: Temporary owner auth lock verification
+on:
+  push:
+    branches:
+      - security/owner-auth-nextauth-v4
+
+permissions:
+  contents: write
+
+concurrency:
+  group: owner-auth-lock-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-lock:
+    if: github.repository == 'masumishiohara/masumishiohara-site'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve new dependency without running install hooks
+        run: npm install --package-lock-only --lockfile-version=2 --ignore-scripts --no-audit --no-fund
+      - name: Check owner-only authorization policy
+        run: node --experimental-strip-types --test tests/owner_auth_guard.test.mjs
+      - name: Verify clean lockfile installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check application TypeScript
+        run: npx tsc --noEmit --incremental false
+      - name: Commit only the generated lockfile
+        run: |
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile unchanged"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Lock owner-only authentication dependencies'
+          git push origin HEAD:security/owner-auth-nextauth-v4
