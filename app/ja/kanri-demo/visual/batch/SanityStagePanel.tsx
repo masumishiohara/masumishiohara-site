@@ -285,10 +285,10 @@ export default function SanityStagePanel({
       <p>この機能は本番Sanityとは別のデータセットで、保存・復元・公開相当の操作を検証するためのものです。
         実サイトへの公開機能ではありません。</p>
       <div className={styles.toolbar}>
-        <button onClick={inspectProduction} disabled={running} data-testid="audit-sanity">本番Sanityの読取り監査</button>
-        <button onClick={dryRun} disabled={running} data-testid="cms-dry-run">作品の対応関係を検証</button>
+        <button onClick={inspectProduction} disabled={running || !wasLoaded} data-testid="audit-sanity">本番Sanityの読取り監査</button>
+        <button onClick={dryRun} disabled={running || !wasLoaded} data-testid="cms-dry-run">作品の対応関係を検証</button>
         <button onClick={() => void run(async () => { await refresh(); setMessage("状態を再取得しました。"); })}
-          disabled={running}>接続状態を更新</button>
+          disabled={running || !wasLoaded}>接続状態を更新</button>
       </div>
       {audit && <p role="status" data-testid="sanity-audit">
         {audit.available
