@@ -77,9 +77,14 @@ export function prepareStage(catalog: CmsCatalog, imageMap: CmsAssetMap = {}) {
   const plan = projectSanityDrafts(catalog, imageMap);
   plan.issues.push(...verifyOriginals(catalog));
   if (plan.documents.length > 2400) plan.issues.push("登録件数が上限を超えています。");
+  // Every work must have a real, dataset-local Sanity image before we stage
+  // or rehearse publishing. A sourcePath-only document is not publication ready.
+  const unmapped = [...new Set(catalog.projects.flatMap((series) =>
+    series.works.map((work) => work.image)))].filter((key) => !imageMap[key]);
+  const missingAssets = [...new Set([...plan.missingAssets, ...unmapped])];
   return {
-    ...plan, fingerprint: fingerprint(JSON.stringify(catalog)),
-    ready: plan.issues.length === 0 && plan.missingAssets.length === 0,
+    ...plan, missingAssets, fingerprint: fingerprint(JSON.stringify(catalog)),
+    ready: plan.issues.length === 0 && missingAssets.length === 0,
   };
 }
 export async function productionAudit() {
