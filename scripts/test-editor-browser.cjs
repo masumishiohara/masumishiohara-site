@@ -33,6 +33,8 @@ const log = (...args) => console.log("[editor-debug]", ...args);
     await page.screenshot({ path: folder + "/01-mobile-before.png", fullPage: true });
     log("Mobile preview and jump passed");
 
+    // On first visit no artwork is selected. Select the existing hero before upload.
+    await page.getByRole("button", { name: "洋梨を選択" }).click();
     await page.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]').setInputFiles(artwork);
     await page.getByRole("spinbutton", { name: "拡大率（%）" }).waitFor();
     await page.getByRole("spinbutton", { name: "拡大率（%）" }).fill("110");
