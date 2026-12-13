@@ -11,7 +11,10 @@ const MAX_PAYLOAD = 4 * 1024 * 1024;
 export async function POST(req: Request) {
   await requireEditor();
   try {
-    if (req.headers.get("origin") !== new URL(req.url).origin ||
+    const origin = req.headers.get("origin");
+    const expectedHost = req.headers.get("host");
+    if (!origin || !expectedHost || new URL(origin).host !== expectedHost ||
+      new URL(origin).protocol !== new URL(req.url).protocol ||
       req.headers.get("x-cms-action") !== "1") {
       return Response.json({ error: "管理画面から操作してください。" }, { status: 403, headers });
     }
