@@ -1,0 +1,62 @@
+name: CMS stage and visual editor safety
+on:
+  pull_request:
+    paths:
+      - "app/api/owner/cms/**"
+      - "app/ja/kanri-demo/visual/batch/**"
+      - "lib/cms/**"
+      - "sanity/schemas/**"
+      - "tests/cms_stage_plan.test.mjs"
+      - "tests/cms_stage_browser.spec.mjs"
+      - "playwright.cms.config.mjs"
+      - ".github/workflows/cms-unified-stage.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: cms-stage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_ENV: "development"
+      # Deliberately no Sanity write token. This CI must never write Production.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install repo dependencies
+        run: npm ci
+      - name: Install isolated browser test runner
+        run: npm install --no-save --no-package-lock @playwright/test@1.66.0
+      - name: Browser system dependencies and Japanese fonts
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+          npx playwright install --with-deps chromium
+      - name: Static type check
+        run: npx tsc --noEmit --incremental false
+      - name: Read-only gallery migration plan tests
+        run: node --experimental-strip-types --test tests/cms_stage_plan.test.mjs
+      - name: Existing GitHub owner authorization policy tests
+        run: node --experimental-strip-types --test tests/owner_auth_guard.test.mjs
+      - name: Chromium browser checks — no production write
+        run: npx playwright test -c playwright.cms.config.mjs --workers=1
+      - name: Keep screenshots and browser traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cms-stage-visual-evidence
+          path: |
+            cms-playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
