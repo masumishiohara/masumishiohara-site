@@ -1,3 +1,4 @@
+import type { Framing } from "../../../home-hero";
 import { workSeries } from "../../../work-series-data";
 
 export const slotId = "home-hero";
@@ -11,8 +12,8 @@ export const panLimit = 200;
 export const clampOffset = (n: number) =>
   Math.max(-panLimit, Math.min(panLimit, Math.round(n * 10) / 10));
 
-export const initial = {
-  positionVersion: 2 as const,
+export const initial: Framing = {
+  positionVersion: 2,
   fitPercent: 100,
   paddingColor: "#000000",
   offsetX: 0,

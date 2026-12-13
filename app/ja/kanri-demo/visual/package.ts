@@ -39,8 +39,8 @@ export async function validate(
     !["contain", "cover"].includes(d.fit) ||
     typeof d.paddingColor !== "string" ||
     !/^#[a-f0-9]{6}$/i.test(d.paddingColor) ||
-    !Number.isInteger(d.fitPercent) ||
-    ![d.offsetX, d.offsetY].every(
+    (legacy && !Number.isInteger(d.fitPercent)) ||
+    ![d.fitPercent, d.offsetX, d.offsetY].every(
       (value) => typeof value === "number" && Number.isInteger(value * 10),
     ) ||
     d.fitPercent < 25 ||

@@ -90,6 +90,7 @@ export default function Board({
       const targets = docs.map(verifyTarget);
       const img = targets[count - 1];
 
+      const originalStyle = img.style.cssText;
       let box: HTMLElement = img;
       if (file) {
         const photo = photoRef.current!;
@@ -116,7 +117,7 @@ export default function Board({
       cleanup = () => {
         box.onclick = null;
         if (box !== img) box.remove();
-        img.removeAttribute("style");
+        img.style.cssText = originalStyle;
       };
       setLength(Math.max(...docs.map((d) => d.documentElement.scrollHeight)));
       setError("");

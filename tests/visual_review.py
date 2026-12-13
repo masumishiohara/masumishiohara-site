@@ -6,6 +6,9 @@ from pathlib import Path
 from shutil import which
 
 from playwright.sync_api import expect, sync_playwright
+from fixed_hero import fixed_page, check_approved
+
+ZOOM = 163.7
 
 URL = f"http://localhost:{int(os.environ.get('PORT', '3000'))}/ja/kanri-demo/visual"
 GALLERY = Path(__file__).resolve().parents[1] / 'public/gallery/black-ground-botanical-works'
@@ -87,6 +90,9 @@ def drag(page, touch, keep=False, zoom=200, fit="cover", start=(0, 0)):
         return
     box.press("ArrowLeft")
     assert read_offsets(page)[0] == round(offsets[0]-1, 1)
+    box.press("Shift+ArrowRight")
+    box.press("Shift+ArrowUp")
+    assert read_offsets(page) == [round(offsets[0]-.9, 1), round(offsets[1]-.1, 1)]
     page.get_by_text("写真を中央に戻す").click()
     geometry(frame, zoom, fit, [0, 0])
 
@@ -162,9 +168,13 @@ def exercise(page, touch):
             page.mouse.move(x, y)
             page.mouse.down()
             page.mouse.move(x+direction*bounds["width"]*.6, y+direction*bounds["height"]*.6, steps=6)
-            page.mouse.up()
             assert read_offsets(page) == [direction*200]*2
             geometry(frame, 200, "cover", [direction*200]*2)
+            # Reversing inside the overshoot must immediately move the photo back.
+            page.mouse.move(x+direction*bounds["width"]*.55, y+direction*bounds["height"]*.55, steps=3)
+            page.mouse.up()
+            assert all(194 < direction*v < 196 for v in read_offsets(page))
+            geometry(frame, 200, "cover", read_offsets(page))
 
 
 def export(page):
@@ -191,7 +201,10 @@ def check_pair(page, width, originals, offsets, capture):
         assert left.evaluate(layout) == right.evaluate(layout)
     expect(right.locator(OVERLAY)).to_have_css("aspect-ratio", "3 / 4" if capture else "4 / 3")
     expect(right.locator(OVERLAY)).to_have_css("background-color", "rgb(0, 0, 0)" if capture else "rgb(17, 34, 51)")
-    geometry(right, 200, "cover", offsets)
+    fixed = geometry(right, ZOOM, "cover", offsets)
+    assert right.locator(OVERLAY).evaluate("el=>!el.onpointerdown && !el.onkeydown && !el.querySelector('img').draggable")
+    expect(page.locator("iframe").last).to_have_css("pointer-events","none")
+    assert geometry(right, ZOOM, "cover", offsets) == fixed
     page.get_by_text("末尾", exact=True).click()
     for frame in (left, right):
         frame.wait_for_function("scrollY+innerHeight>=document.documentElement.scrollHeight-2")
@@ -265,15 +278,17 @@ def run(browser, fixture):
     drag(editor, False, keep=True)
     expect(editor.get_by_text("未保存", exact=False)).to_be_visible()
     assert read_offsets(editor)[0] > 0
-    # Keep the last drag's vertical coordinate when saving a position beyond the old limits.
-    editor.get_by_label("横位置").fill("71.5")
+    # Keep the drag's vertical coordinate when setting a fractional zoom and X offset.
+    editor.get_by_label("拡大率").fill(str(ZOOM))
+    expect(editor.get_by_label("倍率")).to_have_value(str(ZOOM))
+    editor.get_by_label("横位置").fill("47.5")
     offsets = read_offsets(editor)
     editor.get_by_text("下書きを保存する").click()
     expect(editor.get_by_text("保存した変更を比較する", exact=False)).to_be_visible()
     editor.reload()
     editor.get_by_text("下書きを復元する").click()
     expect(editor.frame_locator('iframe').locator(OVERLAY)).to_have_count(1)
-    geometry(editor.frames[1], 200, "cover", offsets)
+    geometry(editor.frames[1], ZOOM, "cover", offsets)
     editor.get_by_text("保存した変更を比較する").click()
     expect(editor.locator("iframe")).to_have_count(2)
     check_pair(editor, 1280, originals, offsets, fixture == PHOTO)
@@ -286,7 +301,18 @@ def run(browser, fixture):
     assert info['positionVersion'] == info['version'] == 2
     assert info['slotId'] == 'home-hero' and len(info['commit']) == 40
     assert photo == fixture.read_bytes() and sha256(photo).hexdigest() == info['sha256']
-    assert [info[k] for k in ('fitPercent','offsetX','offsetY','fit','ratio','paddingColor')] == [200,*offsets,'cover',ratio,color]
+    assert [info[k] for k in ('fitPercent','offsetX','offsetY','fit','ratio','paddingColor')] == [ZOOM,*offsets,'cover',ratio,color]
+    editor.get_by_text("画像管理室に戻る").click()
+    expect(editor.frame_locator("iframe").locator(OVERLAY)).to_have_count(1)
+    geometry(editor.frames[1], ZOOM, "cover", offsets)
+    editor.get_by_label("倍率").fill("157.2")
+    expect(editor.get_by_label("拡大率")).to_have_value("157.2")
+    editor.get_by_text("下書きを復元する").click()
+    expect(editor.get_by_label("倍率")).to_have_value(str(ZOOM))
+    geometry(editor.frames[1], ZOOM, "cover", offsets)
+    if fixture == PHOTO:
+        fixed_page(editor, URL.split("/ja/")[0])
+        check_approved(browser, info, fixture)
     editor.close()
     other = browser.new_page(viewport={"width":390,"height":844})
     other.goto(URL)
@@ -300,11 +326,11 @@ def run(browser, fixture):
         body = json.dumps(metadata).encode() + b"\n" + photo
         return sha256(body).hexdigest().encode() + body
 
-    for change in ({"slotId": "other"}, {"positionVersion": 1}, {"offsetY": 200.1}):
+    for change in ({"slotId": "other"}, {"positionVersion": 1}, {"offsetY": 200.1}, {"fitPercent": 163.71}):
         upload(rebuild({**info, **change}))
         expect(other.get_by_role("status")).to_contain_text("破損")
     if fixture == PHOTO:
-        old = {**info, "version":1, "key":info["key"].split("::position-v2")[0],
+        old = {**info, "version":1, "fitPercent":200, "key":info["key"].split("::position-v2")[0],
                "ratio":"3 / 4", "offsetX":-37, "offsetY":-28}
         del old["positionVersion"]
         upload(rebuild(old))
@@ -313,11 +339,11 @@ def run(browser, fixture):
     upload(data)
     expect(other.get_by_label("横位置")).to_have_value(str(offsets[0]))
     expect(other.frame_locator('iframe').locator(OVERLAY)).to_have_count(1)
-    geometry(other.frames[1], 200, "cover", offsets)
+    geometry(other.frames[1], ZOOM, "cover", offsets)
     other.get_by_text("下書きを保存する").click()
     other.get_by_text("保存した変更を比較する").click()
     again = export(other)
-    geometry(other.frames[2], 200, "cover", offsets)
+    geometry(other.frames[2], ZOOM, "cover", offsets)
     _, restored = again[64:].split(b"\n", 1)
     assert restored == photo
     assert again == data
@@ -331,7 +357,7 @@ def run(browser, fixture):
           const d=await req(store.get(key));
           delete d.positionVersion;
           store.delete(key);
-          await req(store.put({...d,key:key.split("::position-v2")[0],ratio:"3 / 4",offsetX:-37,offsetY:-28}));
+          await req(store.put({...d,fitPercent:200,key:key.split("::position-v2")[0],ratio:"3 / 4",offsetX:-37,offsetY:-28}));
           db.close();
         }""", info["key"])
         other.get_by_text("下書きを復元する").click()

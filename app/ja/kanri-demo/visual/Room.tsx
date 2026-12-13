@@ -7,7 +7,6 @@ import {
   draftKey,
   legacyKey,
   panLimit,
-  clampOffset,
   initial,
   type SavedPhotoDraft,
   type Settings,
@@ -18,12 +17,16 @@ import Board from "./Board";
 import styles from "./page.module.css";
 
 // 負号だけを入力中の空値を、前の数値で上書きしない。
-function OffsetInput({
+function PrecisionInput({
   label,
+  min,
+  max,
   value,
   update,
 }: {
   label: string;
+  min: number;
+  max: number;
   value: number;
   update: (n: number) => void;
 }) {
@@ -32,8 +35,8 @@ function OffsetInput({
     <input
       type="number"
       aria-label={label}
-      min={-panLimit}
-      max={panLimit}
+      min={min}
+      max={max}
       step={0.1}
       value={editing ?? value}
       onBlur={() => setEditing(undefined)}
@@ -43,7 +46,8 @@ function OffsetInput({
       onChange={(e) => {
         const n = e.target.valueAsNumber;
         setEditing(e.target.value);
-        if (Number.isFinite(n)) update(clampOffset(n));
+        if (Number.isFinite(n))
+          update(Math.max(min, Math.min(max, Math.round(n * 10) / 10)));
       }}
     />
   );
@@ -71,7 +75,8 @@ export default function Room({ commit }: { commit: string }) {
       .catch(() => {
         if (active) tell("トップページを読み込めません。");
       });
-    if (compare) restore();
+    if (compare || new URLSearchParams(location.search).get("resume") === "1")
+      restore();
     return () => {
       active = false;
     };
@@ -206,7 +211,7 @@ export default function Room({ commit }: { commit: string }) {
             スマートフォン
           </button>
         </div>
-        {compare && <a href={base}>画像管理室に戻る</a>}
+        {compare && <a href={base + "?resume=1"}>画像管理室に戻る</a>}
       </header>
       <div className={compare ? undefined : styles.layout}>
         {html && (!compare || draft) && (
@@ -267,7 +272,7 @@ export default function Room({ commit }: { commit: string }) {
                     {draft.name} ・ {saved ? "保存済み" : "未保存"}
                   </strong>
                   <p>
-                    枠内の写真や余白をドラッグできます。矢印キーでも調整できます。右・下がプラスです。
+                    枠内の写真や余白をドラッグできます。右・下がプラスです。矢印キーで1%、Shift＋矢印キーで0.1%ずつ移動します。
                   </p>
                   <button onClick={() => change({ offsetX: 0, offsetY: 0 })}>
                     写真を中央に戻す
@@ -289,7 +294,11 @@ export default function Room({ commit }: { commit: string }) {
                     フィット{" "}
                     <select
                       value={draft.fit}
-                      onChange={(e) => change({ fit: e.target.value })}
+                      onChange={(e) =>
+                        change({
+                          fit: e.target.value === "cover" ? "cover" : "contain",
+                        })
+                      }
                     >
                       <option value="contain">全体を収める</option>
                       <option value="cover">枠を満たす</option>
@@ -304,22 +313,26 @@ export default function Room({ commit }: { commit: string }) {
                             type="range"
                             min={i ? -panLimit : 25}
                             max={i ? panLimit : 200}
-                            step={i ? 0.1 : 1}
+                            step={0.1}
                             value={draft[k]}
                             onChange={(e) =>
                               change({ [k]: Number(e.target.value) })
                             }
                           />
                         </label>
-                        {i > 0 && (
-                          <OffsetInput
-                            label={
-                              i === 1 ? "横の移動量（%）" : "縦の移動量（%）"
-                            }
-                            value={draft[k]}
-                            update={(n) => change({ [k]: n })}
-                          />
-                        )}
+                        <PrecisionInput
+                          label={
+                            [
+                              "拡大率（%）",
+                              "横の移動量（%）",
+                              "縦の移動量（%）",
+                            ][i]
+                          }
+                          min={i ? -panLimit : 25}
+                          max={i ? panLimit : 200}
+                          value={draft[k]}
+                          update={(n) => change({ [k]: n })}
+                        />
                       </div>
                     ),
                   )}

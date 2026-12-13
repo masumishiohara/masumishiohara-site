@@ -1,4 +1,15 @@
-import { clampOffset, series, slotId, type SavedPhotoDraft } from "../drafts";
+import {
+  approvedHomeHero as approved,
+  frameStyle,
+  photoStyle,
+} from "../../../../home-hero";
+import {
+  clampOffset,
+  panLimit,
+  series,
+  slotId,
+  type SavedPhotoDraft,
+} from "../drafts";
 const allowed = new Set(
   "header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style".split(
     " ",
@@ -79,7 +90,7 @@ export function verifyTarget(doc: Document) {
   if (
     candidates.length !== 1 ||
     img.closest("a")?.dataset.link !== "/works/" + series.slug ||
-    img.src !== location.origin + series.heroImage ||
+    img.src !== location.origin + (approved?.src ?? series.heroImage) ||
     img.currentSrc !== img.src ||
     Array.from(doc.images).some((item) => !item.naturalWidth) ||
     Array.from(
@@ -88,56 +99,45 @@ export function verifyTarget(doc: Document) {
   ) {
     throw Error("トップページの画像・掲載箇所・スタイルを確認できません。");
   }
-  img.dataset.editorSlot = slotId;
-  return img;
+  img.draggable = false;
+  const target = approved ? img.parentElement! : img;
+  if (approved) {
+    if (target.tagName !== "SPAN") throw Error("作品枠を確認できません。");
+    // snapshot strips inline styles. Reapply only the build's approved values.
+    Object.assign(target.style, frameStyle(approved));
+    Object.assign(
+      img.style,
+      photoStyle(approved, approved.naturalWidth, approved.naturalHeight),
+    );
+  }
+  target.dataset.editorSlot = slotId;
+  return target;
 }
 
 // 元の img を残し、額の内側だけに重ねる。余白部分でも枠がドラッグを受け取る。
-export function place(img: HTMLImageElement, photo: HTMLImageElement) {
+export function place(img: HTMLElement, photo: HTMLImageElement) {
   const doc = img.ownerDocument;
   const box = doc.createElement("span");
   box.dataset.comparisonSlot = slotId;
   box.className = img.className;
-  Object.assign(box.style, {
-    position: "relative",
-    overflow: "hidden",
-
-    pointerEvents: "none",
-  });
+  box.style.pointerEvents = "none";
   img.style.display = "none";
   img.after(box);
   photo.draggable = false;
-  Object.assign(photo.style, {
-    position: "absolute",
-    maxWidth: "none",
-    maxHeight: "none",
-    pointerEvents: "none",
-  });
   box.append(photo);
   return box;
 }
 
 export function position(box: HTMLElement, draft: SavedPhotoDraft) {
   const photo = box.querySelector("img")!;
-  box.style.backgroundColor = draft.paddingColor;
-  box.style.aspectRatio = draft.ratio;
+  Object.assign(box.style, frameStyle(draft));
+  Object.assign(
+    photo.style,
+    photoStyle(draft, photo.naturalWidth, photo.naturalHeight),
+  );
   const rect = box.getBoundingClientRect();
   const width = rect.width - 2 * box.clientLeft;
   const height = rect.height - 2 * box.clientTop;
-  const fit = draft.fit === "contain" ? Math.min : Math.max;
-  const scale =
-    (fit(width / photo.naturalWidth, height / photo.naturalHeight) *
-      draft.fitPercent) /
-    100;
-  const w = photo.naturalWidth * scale,
-    h = photo.naturalHeight * scale;
-
-  Object.assign(photo.style, {
-    width: w + "px",
-    height: h + "px",
-    left: (width - w) / 2 + (width * draft.offsetX) / 100 + "px",
-    top: (height - h) / 2 + (height * draft.offsetY) / 100 + "px",
-  });
   return { width, height, offsetX: draft.offsetX, offsetY: draft.offsetY };
 }
 
@@ -170,6 +170,15 @@ export function enablePan(
     const { width, height, x, y, offsetX, offsetY } = start;
     const nextX = clampOffset(offsetX + (100 * (e.clientX - x)) / width);
     const nextY = clampOffset(offsetY + (100 * (e.clientY - y)) / height);
+    // 上限を超えた距離を持ち越さず、向きを戻した瞬間から各軸を動かす。
+    if (Math.abs(nextX) === panLimit) {
+      start.x = e.clientX;
+      start.offsetX = nextX;
+    }
+    if (Math.abs(nextY) === panLimit) {
+      start.y = e.clientY;
+      start.offsetY = nextY;
+    }
     if (nextX !== current().offsetX || nextY !== current().offsetY)
       change({ offsetX: nextX, offsetY: nextY });
   };
@@ -182,11 +191,12 @@ export function enablePan(
       return;
     e.preventDefault();
     const { offsetX, offsetY } = current();
+    const step = e.shiftKey ? 0.1 : 1;
     const x = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
     const y = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
     change({
-      offsetX: clampOffset(offsetX + x),
-      offsetY: clampOffset(offsetY + y),
+      offsetX: clampOffset(offsetX + x * step),
+      offsetY: clampOffset(offsetY + y * step),
     });
   };
 }
