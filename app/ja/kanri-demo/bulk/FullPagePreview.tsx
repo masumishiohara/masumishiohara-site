@@ -172,7 +172,7 @@ function SinglePage({
   return (
     <section className={styles.previewPage} ref={wrapper} aria-label={title}>
       <header className={styles.previewLabel}>{title}</header>
-      <div className={styles.previewViewport} ref={scroller}
+      <div className={styles.previewViewport} data-testid="preview-scroll" ref={scroller}
         onScroll={(event) => {
           const node = event.currentTarget;
           const ratio = node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight);
