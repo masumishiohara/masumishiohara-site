@@ -1,0 +1,176 @@
+import { workSeries } from "../../../work-series-data";
+
+export type EditorWork = {
+  id: string;
+  image: string;
+  titleEn: string;
+  titleJa: string;
+  captionEn: string;
+  captionJa: string;
+  hidden: boolean;
+  /** Browser-only attachment: never sent to Production by this editor. */
+  file?: Blob;
+  fileName?: string;
+};
+
+export type EditorSeries = {
+  slug: string;
+  code: string;
+  titleEn: string;
+  titleJa: string;
+  statementEn: string;
+  statementJa: string;
+  works: EditorWork[];
+};
+
+export type EditorState = { version: 1; series: EditorSeries[] };
+export type UploadResult = { state: EditorState; added: number; replaced: number; errors: string[] };
+export type UploadMode = "add" | "match";
+
+export function initialEditorState(): EditorState {
+  return {
+    version: 1,
+    series: workSeries.map((series) => ({
+      slug: series.slug,
+      code: series.code,
+      titleEn: series.title,
+      titleJa: series.jp,
+      statementEn: series.statement,
+      statementJa: "",
+      works: series.works.map((work) => ({
+        id: work.id,
+        image: work.image,
+        titleEn: work.title,
+        titleJa: "",
+        captionEn: work.statement,
+        captionJa: "",
+        hidden: false,
+      })),
+    })),
+  };
+}
+
+export function countWorks(state: EditorState) {
+  return state.series.reduce((sum, series) => sum + series.works.length, 0);
+}
+
+export function nextWorkId(series: EditorSeries) {
+  let next = Math.max(0, ...series.works
+    .map((work) => Number(work.id.match(/-(\d+)$/)?.[1] ?? 0))
+    .filter(Number.isFinite)) + 1;
+  while (series.works.some((work) => work.id === `${series.code}-${String(next).padStart(3, "0")}`)) next++;
+  return `${series.code}-${String(next).padStart(3, "0")}`;
+}
+
+export function addSeries(state: EditorState, titleJa: string, titleEn: string) {
+  const ja = titleJa.trim();
+  const en = titleEn.trim();
+  if (!ja || !en) throw Error("日本語名と英語名の両方を入力してください。");
+  const n = Math.max(0, ...state.series.map((item) =>
+    Number(item.code.match(/^MS-N(\d+)$/)?.[1] ?? 0))) + 1;
+  const code = "MS-N" + String(n).padStart(2, "0");
+  const slug = "new-series-" + n;
+  return {
+    state: {
+      ...state,
+      series: [...state.series, {
+        slug, code, titleJa: ja, titleEn: en, statementJa: "", statementEn: "", works: [],
+      }],
+    },
+    slug,
+  };
+}
+
+export function updateWork(
+  state: EditorState,
+  seriesSlug: string,
+  workId: string,
+  fields: Partial<Pick<EditorWork, "titleEn" | "titleJa" | "captionEn" | "captionJa" | "hidden">>,
+): EditorState {
+  return {
+    ...state,
+    series: state.series.map((series) => series.slug !== seriesSlug ? series : ({
+      ...series,
+      works: series.works.map((work) => work.id === workId ? { ...work, ...fields } : work),
+    })),
+  };
+}
+
+export function moveSelected(state: EditorState, fromSlug: string, toSlug: string, ids: Set<string>): EditorState {
+  if (fromSlug === toSlug) return state;
+  const origin = state.series.find((series) => series.slug === fromSlug);
+  const destination = state.series.find((series) => series.slug === toSlug);
+  if (!origin || !destination) throw Error("移動先のシリーズが見つかりません。");
+  const picked = origin.works.filter((work) => ids.has(work.id));
+  const occupied = new Set(destination.works.map((work) => work.id));
+  let next = nextWorkId(destination);
+  const incoming = picked.map((work) => {
+    const duplicate = occupied.has(work.id);
+    const result = { ...work, id: duplicate ? next : work.id };
+    occupied.add(result.id);
+    if (duplicate) next = nextWorkId({ ...destination, works: [...destination.works, ...incomingSafe(occupied, next)] });
+    return result;
+  });
+  // Generate any colliding IDs without ever overwriting the destination's works.
+  return { ...state, series: state.series.map((series) =>
+    series.slug === fromSlug ? { ...series, works: series.works.filter((work) => !ids.has(work.id)) } :
+    series.slug === toSlug ? { ...series, works: [...series.works, ...incoming] } : series) };
+}
+function incomingSafe(_used: Set<string>, _next: string): EditorWork[] { return []; }
+
+export function shiftSelected(state: EditorState, slug: string, ids: Set<string>, step: -1 | 1): EditorState {
+  return { ...state, series: state.series.map((series) => {
+    if (series.slug !== slug) return series;
+    const works = [...series.works];
+    const start = step === -1 ? 1 : works.length - 2;
+    for (let i = start; step === -1 ? i < works.length : i >= 0; i -= step) {
+      const other = i + step;
+      if (other < 0 || other >= works.length) continue;
+      if (ids.has(works[i].id) && !ids.has(works[other].id)) {
+        [works[i], works[other]] = [works[other], works[i]];
+      }
+    }
+    return { ...series, works };
+  }) };
+}
+
+export function stageFiles(
+  state: EditorState, slug: string, files: File[], mode: UploadMode,
+): UploadResult {
+  const series = state.series.find((item) => item.slug === slug);
+  if (!series) throw Error("シリーズが見つかりません。");
+  const works = [...series.works];
+  const errors: string[] = [];
+  let added = 0;
+  let replaced = 0;
+  const seen = new Set<string>();
+  for (const file of files) {
+    const filename = file.name.toLowerCase();
+    if (seen.has(filename)) { errors.push(file.name + ": 同一名ファイルが重複しています。"); continue; }
+    seen.add(filename);
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !file.size || file.size > 32 * 1024 * 1024) {
+      errors.push(file.name + ": 32MB以内のJPEG・PNG・WebPを指定してください。");
+      continue;
+    }
+    const basename = file.name.replace(/\.[^.]+$/, "").toLowerCase();
+    const existing = mode === "match" ? works.findIndex((work) => work.id.toLowerCase() === basename) : -1;
+    if (mode === "match" && existing < 0) {
+      errors.push(file.name + ": 対応する作品IDがありません。変更しませんでした。");
+      continue;
+    }
+    if (existing >= 0) {
+      works[existing] = { ...works[existing], file, fileName: file.name };
+      replaced++;
+    } else {
+      const id = nextWorkId({ ...series, works });
+      works.push({
+        id, image: "", file, fileName: file.name,
+        titleEn: file.name.replace(/\.[^.]+$/, ""), titleJa: "",
+        captionEn: "", captionJa: "", hidden: false,
+      });
+      added++;
+    }
+  }
+  return { state: { ...state, series: state.series.map((item) =>
+    item.slug === slug ? { ...item, works } : item) }, added, replaced, errors };
+}
