@@ -195,6 +195,8 @@ export default function BatchManager() {
     } catch (error) { setMessage(statusMessage(error)); }
   }
 
+  if (!loaded) return <main className={styles.main} data-testid="bulk-loading"><p role="status">保存済みの下書きを読み込んでいます…</p></main>;
+
   if (!series) return <main>シリーズデータを読み込めません。</main>;
 
   return (
