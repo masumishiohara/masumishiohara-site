@@ -12,6 +12,7 @@ import tempfile
 import sys
 from pathlib import Path
 
+from loaded_photos import await_photos
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
 
@@ -41,11 +42,10 @@ def photo(i, name=None):
 def capture(page, name):
     board = page.locator("[data-pages]")
     # Preserve viewport-based max heights, then expose the full documents for a single screenshot.
-    board.evaluate("""async b=>{
+    await_photos(page, "[data-pages] iframe")
+    board.evaluate("""b=>{
       for(const f of b.querySelectorAll('iframe')){
         const d=f.contentDocument;
-        await d.fonts.ready;
-        await Promise.all([...d.images].map(i=>{i.loading='eager';return i.decode()}));
         const hero=d.querySelector('.featuredImage img');
         hero.style.maxHeight=f.contentWindow.getComputedStyle(hero).maxHeight;
         f.contentWindow.scrollTo(0,0);

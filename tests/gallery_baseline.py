@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 from pathlib import Path
+from loaded_photos import await_photos
 from playwright.sync_api import sync_playwright, expect
 
 base = "http://127.0.0.1:3047"
@@ -35,10 +36,7 @@ with sync_playwright() as pw:
             resp = page.goto(base + route, wait_until="domcontentloaded")
             assert resp.ok, route
             page.locator("main").first.wait_for()
-            page.evaluate("""async()=>{
-              await document.fonts.ready;
-              await Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()}))
-            }""")
+            await_photos(page,"html")
             name = str(width) + "-" + (route[1:].replace("/", "-") or "home")
             report[name] = page.evaluate(
                 """()=>[innerWidth,document.documentElement.scrollWidth, document.documentElement.scrollHeight,document.images.length]"""
