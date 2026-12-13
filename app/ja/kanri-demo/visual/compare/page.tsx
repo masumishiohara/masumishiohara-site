@@ -1,1 +1,1 @@
-export { default, metadata } from "../page";
+export { default, metadata, dynamic } from "../page";
