@@ -1,6 +1,6 @@
 import { requireEditor } from "../../../../lib/require-editor";
 import {
-  getStageCapability, loadStagingCatalog, prepareStage, productionAudit,
+  getStageCapability, importExistingGalleryAsset, loadStagingCatalog, prepareStage, productionAudit,
   publishStaging, restoreStagingHistory, stageCatalog, stagingStatus,
 } from "../../../../lib/cms/sanity-stage-service";
 import type { CmsCatalog, CmsAssetMap } from "../../../../lib/cms/stage-plan";
@@ -51,6 +51,7 @@ export async function POST(req: Request) {
       batchId?: string;
       confirmation?: string;
       historyId?: string;
+      sourcePath?: string;
     };
     if (body.action === "dryRun") {
       if (!body.catalog) throw Object.assign(new Error("カタログがありません。"), { status: 400 });
@@ -63,6 +64,9 @@ export async function POST(req: Request) {
         warnings: report.warnings.slice(0, 25),
         capability: getStageCapability(),
       }, { headers });
+    }
+    if (body.action === "importExistingAsset" && body.sourcePath) {
+      return Response.json(await importExistingGalleryAsset(body.sourcePath), { headers });
     }
     if (body.action === "stage" && body.catalog) {
       return Response.json(await stageCatalog(
