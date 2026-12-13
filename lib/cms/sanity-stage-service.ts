@@ -33,15 +33,17 @@ const prodClient = createClient({
 export function getStageCapability() {
   const dataset = process.env.SANITY_CMS_STAGE_DATASET?.trim() || "";
   const configured = !!process.env.SANITY_CMS_STAGE_TOKEN?.trim();
-  const safe = /^[a-z][a-z0-9_-]{1,63}$/.test(dataset) &&
-    dataset !== "production" && dataset !== "production-copy";
+  // Explicit naming policy prevents accidentally targeting any existing live
+  // dataset even if an overly privileged token is supplied.
+  const safe = /^cms-stage-[a-z0-9-]{3,48}$/.test(dataset) &&
+    dataset !== "production";
   return {
     configured: configured && safe,
     dataset: safe ? dataset : null,
     writesDisabledReason: !configured
       ? "Sanityテスト用の書き込みトークンが設定されていません。"
       : !safe
-        ? "本番と別のSanityデータセットを指定してください。"
+        ? "cms-stage-で始まる専用のSanityテストデータセットを指定してください。"
         : null,
   };
 }
