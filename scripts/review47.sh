@@ -13,4 +13,5 @@ curl --retry 15 --retry-delay 2 --retry-connrefused -fsS -o /dev/null http://127
 kill -0 "$server"
 python tests/bulk_review.py
 python tests/gallery_touch.py
+python tests/gallery_safety.py
 python tests/gallery_baseline.py
