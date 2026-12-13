@@ -31,6 +31,7 @@ import {
 } from "./storage";
 import { auditPages, type Sources, type TextField } from "./render";
 import Preview from "./Preview";
+import SanityStagePanel from "./SanityStagePanel";
 import styles from "./batch.module.css";
 
 type Session = { data: Catalog; label: string };
@@ -1072,6 +1073,14 @@ export default function Gallery({ commit }: { commit: string }) {
           {commit.slice(0, 8)}
         </small>
       </section>
+      <SanityStagePanel
+        catalog={catalog}
+        library={library}
+        onImport={(incoming) => {
+          commitEdit("Sanityの隔離下書きを管理画面へ読み込み", incoming);
+          openProject(incoming.projects[0]?.slug ?? baseline.projects[0].slug);
+        }}
+      />
     </main>
   );
 }
