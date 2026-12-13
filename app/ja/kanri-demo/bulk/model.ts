@@ -159,14 +159,20 @@ export function stageFiles(
       continue;
     }
     const basename = file.name.replace(/\.[^.]+$/, "").toLowerCase();
-    const existing = mode === "match" ? works.findIndex((work) =>
-      work.id.toLowerCase() === basename ||
-      (work.image.split("/").at(-1) ?? "").toLowerCase() === filename,
-    ) : -1;
-    if (mode === "match" && existing < 0) {
-      errors.push(file.name + ": 対応する作品IDがありません。変更しませんでした。");
+    const candidates = mode === "match" ? works.reduce<number[]>((indices, work, index) => {
+      if (work.id.toLowerCase() === basename ||
+          (work.image.split("/").at(-1) ?? "").toLowerCase() === filename) {
+        indices.push(index);
+      }
+      return indices;
+    }, []) : [];
+    if (mode === "match" && candidates.length !== 1) {
+      errors.push(file.name + (candidates.length === 0
+        ? ": 対応する作品IDがありません。変更しませんでした。"
+        : ": 複数の作品に一致しました。誤置換を避けるため変更しませんでした。"));
       continue;
     }
+    const existing = candidates[0] ?? -1;
     if (existing >= 0) {
       works[existing] = { ...works[existing], file, fileName: file.name };
       replaced++;
