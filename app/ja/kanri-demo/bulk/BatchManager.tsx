@@ -22,6 +22,7 @@ export default function BatchManager() {
   const [captionTsv, setCaptionTsv] = useState("");
   const [compare, setCompare] = useState(false);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  const [locale, setLocale] = useState<"ja" | "en">("en");
   const [mode, setMode] = useState<UploadMode>("add");
   const [moveTo, setMoveTo] = useState("");
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
@@ -398,12 +399,16 @@ export default function BatchManager() {
               <div className={styles.buttonRow}>
                 <button data-testid="compare-button" className={compare ? styles.primary : undefined}
                   onClick={() => setCompare((value) => !value)}>{compare ? "比較を閉じる" : "変更前後を比較"}</button>
+                <button data-testid="locale-japanese" aria-pressed={locale === "ja"}
+                  onClick={() => setLocale("ja")}>日本語</button>
+                <button aria-pressed={locale === "en"}
+                  onClick={() => setLocale("en")}>English</button>
                 <button onClick={() => setDevice("desktop")} aria-pressed={device === "desktop"}>PC</button>
                 <button onClick={() => setDevice("phone")} aria-pressed={device === "phone"}>スマホ</button>
               </div>
             </div>
             <FullPagePreview original={original} edited={series} selected={selected} onPick={toggle}
-              imageUrls={imageUrls} compare={compare} device={device} />
+              imageUrls={imageUrls} compare={compare} device={device} locale={locale} />
           </section>
           <div className={styles.note}>公開操作はまだ実装していません。この管理画面の変更は端末内の下書きです。Sanityへの安全な移行と公開機能は次の開発段階です。</div>
         </div>
