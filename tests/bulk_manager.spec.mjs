@@ -176,3 +176,17 @@ test("100点を複数シリーズ横断で安全に一括差し替える", async
   await expect(row.locator("code")).toHaveText("MS-AT-001");
   await expect(row.locator("img")).toHaveAttribute("src", /^blob:/);
 });
+
+test("変更前後のページ全体のスクロール位置が連動する", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByTestId("compare-button").click();
+  const scrollers = page.getByTestId("preview-scroll");
+  await expect(scrollers).toHaveCount(2);
+  await expect.poll(() => scrollers.nth(0).evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(100);
+  await scrollers.nth(0).evaluate((node) => {
+    node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.55;
+  });
+  await expect.poll(async () => scrollers.nth(1).evaluate((node) =>
+    node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight),
+  )).toBeGreaterThan(0.45);
+});
