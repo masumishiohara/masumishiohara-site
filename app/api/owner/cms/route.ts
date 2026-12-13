@@ -18,8 +18,12 @@ function reject(error: unknown) {
 }
 function verifyOrigin(req: Request) {
   const origin = req.headers.get("origin");
-  const expected = new URL(req.url).origin;
-  if (origin !== expected || req.headers.get("x-cms-action") !== "1") {
+  const host = req.headers.get("host");
+  // Next.js local development may normalize req.url to localhost while the
+  // browser connects to 127.0.0.1. Compare the actual Host header instead.
+  if (!origin || !host || new URL(origin).host !== host ||
+    new URL(origin).protocol !== new URL(req.url).protocol ||
+    req.headers.get("x-cms-action") !== "1") {
     throw Object.assign(new Error("認証された管理画面から操作してください。"), { status: 403 });
   }
 }
