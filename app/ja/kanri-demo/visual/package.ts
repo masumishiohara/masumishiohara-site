@@ -1,4 +1,11 @@
-import { draftKey, slotId, type SavedPhotoDraft } from "./drafts";
+import {
+  draftKey,
+  legacyKey,
+  panLimit,
+  clampOffset,
+  slotId,
+  type SavedPhotoDraft,
+} from "./drafts";
 
 const limit = 32 * 1024 * 1024;
 const invalid = "更新ファイルが破損しているか、形式・掲載箇所が一致しません。";
@@ -10,9 +17,17 @@ async function sha(blob: Blob) {
   ).join("");
 }
 
-export async function validate(d: SavedPhotoDraft) {
+type LegacyDraft = Omit<SavedPhotoDraft, "positionVersion"> & {
+  positionVersion?: never;
+};
+
+export async function validate(
+  d: SavedPhotoDraft | LegacyDraft,
+): Promise<SavedPhotoDraft> {
+  const legacy = d.key === legacyKey && !("positionVersion" in d);
+  const bound = legacy ? 50 : panLimit;
   if (
-    d.key !== draftKey ||
+    (!legacy && (d.key !== draftKey || d.positionVersion !== 2)) ||
     typeof d.commit !== "string" ||
     !/^[a-f0-9]{40}$/.test(d.commit) ||
     typeof d.name !== "string" ||
@@ -30,8 +45,8 @@ export async function validate(d: SavedPhotoDraft) {
     ) ||
     d.fitPercent < 25 ||
     d.fitPercent > 200 ||
-    Math.abs(d.offsetX) > 50 ||
-    Math.abs(d.offsetY) > 50
+    Math.abs(d.offsetX) > bound ||
+    Math.abs(d.offsetY) > bound
   )
     throw Error(invalid);
   if (
@@ -56,17 +71,36 @@ export async function validate(d: SavedPhotoDraft) {
     const img = new Image();
     img.src = url;
     await img.decode();
+    if (legacy) {
+      // v1: 中央からの移動量は (枠寸法 − 表示寸法) × 旧位置 / 100。
+      // 同じ比率の仮想枠で算出し、画面サイズに依存しない v2 の値に変換する。
+      const [width, height] = d.ratio.split(" / ").map(Number);
+      const fit = d.fit === "contain" ? Math.min : Math.max;
+      const scale =
+        (fit(width / img.naturalWidth, height / img.naturalHeight) *
+          d.fitPercent) /
+        100;
+      const x = d.offsetX * (1 - (img.naturalWidth * scale) / width);
+      const y = d.offsetY * (1 - (img.naturalHeight * scale) / height);
+      return {
+        ...d,
+        key: draftKey,
+        positionVersion: 2,
+        offsetX: clampOffset(x),
+        offsetY: clampOffset(y),
+      };
+    }
   } finally {
     URL.revokeObjectURL(url);
   }
-  return d;
+  return { ...d, positionVersion: 2 };
 }
 
 // 64 hex bytes + UTF-8 JSON line + original bytes. Hash covers both metadata and image.
 export async function pack(draft: SavedPhotoDraft) {
   const { file, ...values } = await validate(draft);
   const header = {
-    version: 1,
+    version: 2,
     slotId,
     ...values,
     type: file.type,
@@ -96,12 +130,18 @@ export async function unpack(input: Blob) {
   } = JSON.parse(await body.slice(0, end).text());
   const file = body.slice(end + 1, body.size, type);
   if (
-    version !== 1 ||
+    (version !== 1 && version !== 2) ||
+    values.key !== (version === 1 ? legacyKey : draftKey) ||
     id !== slotId ||
     (await sha(file)) !== sha256 ||
     Object.keys(values).sort().join() !==
-      "commit,fit,fitPercent,key,name,offsetX,offsetY,paddingColor,ratio,savedAt"
+      (version === 1
+        ? "commit,fit,fitPercent,key,name,offsetX,offsetY,paddingColor,ratio,savedAt"
+        : "commit,fit,fitPercent,key,name,offsetX,offsetY,paddingColor,positionVersion,ratio,savedAt")
   )
     throw Error(invalid);
-  return validate({ ...values, file });
+  return {
+    draft: await validate({ ...values, file }),
+    converted: version === 1,
+  };
 }

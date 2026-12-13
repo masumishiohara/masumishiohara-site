@@ -1,4 +1,4 @@
-import { series, slotId, type SavedPhotoDraft } from "../drafts";
+import { clampOffset, series, slotId, type SavedPhotoDraft } from "../drafts";
 const allowed = new Set(
   "header nav main section article footer a div h1 h2 h3 h4 p span strong em br img style".split(
     " ",
@@ -92,7 +92,7 @@ export function verifyTarget(doc: Document) {
   return img;
 }
 
-// 元の img を残し、額の内側だけに重ねる。移動量は各端末の余白・はみ出し幅に対する割合。
+// 元の img を残し、額の内側だけに重ねる。余白部分でも枠がドラッグを受け取る。
 export function place(img: HTMLImageElement, photo: HTMLImageElement) {
   const doc = img.ownerDocument;
   const box = doc.createElement("span");
@@ -131,23 +131,19 @@ export function position(box: HTMLElement, draft: SavedPhotoDraft) {
     100;
   const w = photo.naturalWidth * scale,
     h = photo.naturalHeight * scale;
-  const dx = width - w,
-    dy = height - h;
+
   Object.assign(photo.style, {
     width: w + "px",
     height: h + "px",
-    left: (dx * (50 + draft.offsetX)) / 100 + "px",
-    top: (dy * (50 + draft.offsetY)) / 100 + "px",
+    left: (width - w) / 2 + (width * draft.offsetX) / 100 + "px",
+    top: (height - h) / 2 + (height * draft.offsetY) / 100 + "px",
   });
-  return { dx, dy, offsetX: draft.offsetX, offsetY: draft.offsetY };
+  return { width, height, offsetX: draft.offsetX, offsetY: draft.offsetY };
 }
 
 type Pan = ReturnType<typeof position>;
 type Change = (offsets: Pick<Pan, "offsetX" | "offsetY">) => void;
-const clamp = (n: number) =>
-  Math.max(-50, Math.min(50, Math.round(n * 10) / 10));
-
-// iframe 内の client 座標は既に縮小前の CSS px。余白と見切れで移動量の符号が逆になる。
+// iframe 内の client 座標は既に縮小前の CSS px。枠の内寸を基準に移動する。
 export function enablePan(
   box: HTMLElement,
   current: () => Pan,
@@ -171,15 +167,9 @@ export function enablePan(
   };
   box.onpointermove = (e) => {
     if (!start || e.pointerId !== start.id) return;
-    const { dx, dy, x, y, offsetX, offsetY } = start;
-    const nextX =
-      Math.abs(dx) < 0.01
-        ? offsetX
-        : clamp(offsetX + (100 * (e.clientX - x)) / dx);
-    const nextY =
-      Math.abs(dy) < 0.01
-        ? offsetY
-        : clamp(offsetY + (100 * (e.clientY - y)) / dy);
+    const { width, height, x, y, offsetX, offsetY } = start;
+    const nextX = clampOffset(offsetX + (100 * (e.clientX - x)) / width);
+    const nextY = clampOffset(offsetY + (100 * (e.clientY - y)) / height);
     if (nextX !== current().offsetX || nextY !== current().offsetY)
       change({ offsetX: nextX, offsetY: nextY });
   };
@@ -191,12 +181,12 @@ export function enablePan(
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key))
       return;
     e.preventDefault();
-    const { dx, dy, offsetX, offsetY } = current();
+    const { offsetX, offsetY } = current();
     const x = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
     const y = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
     change({
-      offsetX: clamp(offsetX + x * Math.sign(dx)),
-      offsetY: clamp(offsetY + y * Math.sign(dy)),
+      offsetX: clampOffset(offsetX + x),
+      offsetY: clampOffset(offsetY + y),
     });
   };
 }

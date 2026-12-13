@@ -4,9 +4,15 @@ export const slotId = "home-hero";
 export const series = workSeries.find(
   (item) => item.slug === "black-ground-botanical-works",
 )!;
-export const draftKey = "/::" + slotId + "::" + series.heroImage;
+export const legacyKey = "/::" + slotId + "::" + series.heroImage;
+
+export const draftKey = legacyKey + "::position-v2";
+export const panLimit = 200;
+export const clampOffset = (n: number) =>
+  Math.max(-panLimit, Math.min(panLimit, Math.round(n * 10) / 10));
 
 export const initial = {
+  positionVersion: 2 as const,
   fitPercent: 100,
   paddingColor: "#000000",
   offsetX: 0,

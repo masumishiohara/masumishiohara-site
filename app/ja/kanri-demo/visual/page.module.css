@@ -200,3 +200,23 @@
     gap: 4px;
   }
 }
+.adjustment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adjustment label {
+  flex: 1;
+  min-width: 0;
+}
+.adjustment input[type="range"] {
+  width: 100%;
+}
+.adjustment input[type="number"] {
+  width: 78px;
+  border: 1px solid #c2cec7;
+  border-radius: 6px;
+  padding: 6px;
+  color: inherit;
+  font: inherit;
+}

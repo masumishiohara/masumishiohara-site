@@ -5,6 +5,9 @@ import {
   draftRequest,
   readDraft,
   draftKey,
+  legacyKey,
+  panLimit,
+  clampOffset,
   initial,
   type SavedPhotoDraft,
   type Settings,
@@ -13,6 +16,38 @@ import { pack, unpack, validate } from "./package";
 import { snapshot } from "./compare/snapshot";
 import Board from "./Board";
 import styles from "./page.module.css";
+
+// 負号だけを入力中の空値を、前の数値で上書きしない。
+function OffsetInput({
+  label,
+  value,
+  update,
+}: {
+  label: string;
+  value: number;
+  update: (n: number) => void;
+}) {
+  const [editing, setEditing] = useState<string>();
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      min={-panLimit}
+      max={panLimit}
+      step={0.1}
+      value={editing ?? value}
+      onBlur={() => setEditing(undefined)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      onChange={(e) => {
+        const n = e.target.valueAsNumber;
+        setEditing(e.target.value);
+        if (Number.isFinite(n)) update(clampOffset(n));
+      }}
+    />
+  );
+}
 
 export default function Room({ commit }: { commit: string }) {
   const compare = usePathname().endsWith("/compare");
@@ -55,16 +90,24 @@ export default function Room({ commit }: { commit: string }) {
   }
   function restore() {
     run(async () => {
-      const value = await readDraft(draftKey);
+      const stored =
+        (await readDraft(draftKey)) ?? (await readDraft(legacyKey));
+      const value = stored && (await validate(stored));
       if (!value) throw Error("このブラウザーに下書きがありません。");
-      await validate(value);
-      if (value.commit !== commit && compare)
+      const converted = stored.key === legacyKey;
+      if ((converted || value.commit !== commit) && compare)
         throw Error(
           "別の版の下書きです。画像管理室で復元し、再保存してください。",
         );
       setDraft(value);
       select();
-      setSaved(value.commit === commit);
+      setSaved(!converted && value.commit === commit);
+      if (converted) {
+        tell(
+          "旧下書きの位置を変換しました。±200%の範囲で配置を確認して保存してください。旧下書きは残ります。",
+        );
+        return;
+      }
       tell(
         value.commit === commit
           ? "保存済みの下書きです。"
@@ -74,19 +117,26 @@ export default function Room({ commit }: { commit: string }) {
   }
   function load(file: File, portable: boolean) {
     run(async () => {
-      const value = portable
-        ? await unpack(file)
-        : await validate({
-            ...initial,
-            file,
-            name: file.name,
-            key: draftKey,
-            commit,
-            savedAt: new Date().toISOString(),
-          });
+      const imported = portable ? await unpack(file) : undefined;
+      const value =
+        imported?.draft ??
+        (await validate({
+          ...initial,
+          file,
+          name: file.name,
+          key: draftKey,
+          commit,
+          savedAt: new Date().toISOString(),
+        }));
       setDraft(value);
       select();
       setSaved(false);
+      if (imported?.converted) {
+        tell(
+          "旧ファイルの位置を変換しました。±200%の範囲で配置を確認して保存してください。",
+        );
+        return;
+      }
       tell(
         value.commit === commit
           ? "一時表示中です。"
@@ -217,7 +267,7 @@ export default function Room({ commit }: { commit: string }) {
                     {draft.name} ・ {saved ? "保存済み" : "未保存"}
                   </strong>
                   <p>
-                    写真をドラッグして移動できます。写真を選んで矢印キーでも調整できます。
+                    枠内の写真や余白をドラッグできます。矢印キーでも調整できます。右・下がプラスです。
                   </p>
                   <button onClick={() => change({ offsetX: 0, offsetY: 0 })}>
                     写真を中央に戻す
@@ -247,19 +297,30 @@ export default function Room({ commit }: { commit: string }) {
                   </label>
                   {(["fitPercent", "offsetX", "offsetY"] as const).map(
                     (k, i) => (
-                      <label key={k}>
-                        {["倍率", "横位置", "縦位置"][i]}　{draft[k]}%
-                        <input
-                          type="range"
-                          min={i ? -50 : 25}
-                          max={i ? 50 : 200}
-                          step={i ? 0.1 : 1}
-                          value={draft[k]}
-                          onChange={(e) =>
-                            change({ [k]: Number(e.target.value) })
-                          }
-                        />
-                      </label>
+                      <div key={k} className={styles.adjustment}>
+                        <label>
+                          {["倍率", "横位置", "縦位置"][i]}　{draft[k]}%
+                          <input
+                            type="range"
+                            min={i ? -panLimit : 25}
+                            max={i ? panLimit : 200}
+                            step={i ? 0.1 : 1}
+                            value={draft[k]}
+                            onChange={(e) =>
+                              change({ [k]: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        {i > 0 && (
+                          <OffsetInput
+                            label={
+                              i === 1 ? "横の移動量（%）" : "縦の移動量（%）"
+                            }
+                            value={draft[k]}
+                            update={(n) => change({ [k]: n })}
+                          />
+                        )}
+                      </div>
                     ),
                   )}
                   <label>
