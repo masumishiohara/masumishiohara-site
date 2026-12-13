@@ -70,3 +70,47 @@ test("不正な拡張子・内容のファイルは拒否し、既存件数を�
   await expect(page.getByRole("status").first()).toContainText("画像形式とファイル内容が一致しません");
   await expect(page.getByTestId("bulk-manager")).toContainText("178");
 });
+
+test("作品ID一致の安全な一括差し替えをページ全体で比較", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByLabel("登録方法").selectOption("match");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "MS-CS-001.png", mimeType: "image/png", buffer: PNG,
+  });
+  await expect(page.getByRole("status").first()).toContainText("1点差し替え");
+  await page.getByTestId("compare-button").click();
+  const before = await page.frameLocator('iframe[title="変更前（公開ページのデータ）"]')
+    .locator(".featuredImage img").getAttribute("src");
+  const after = await page.frameLocator('iframe[title="変更後（下書き）"]')
+    .locator(".featuredImage img").getAttribute("src");
+  expect(before).toContain("/gallery/canvas-botanical-studies/001.jpg");
+  expect(after).toMatch(/^blob:/);
+  await page.screenshot({ path: "test-results/bulk-replacement-before-after.png", fullPage: true });
+});
+
+test("TSV一括キャプション変更と選択作品の並び替え", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByText("表計算ソフトから複数の作品情報を一括貼り付け（TSV）").click();
+  const data = [
+    "workId\\ttitleJa\\ttitleEn\\tcaptionJa\\tcaptionEn",
+    "MS-CS-001\\t赤い果実\\tRed Fruit\\t日本語の解説\\tEnglish caption",
+    "MS-CS-002\\t黄色い果実\\tYellow Fruit\\t別の解説\\tAnother caption",
+  ].join("\\n").replaceAll("\\\\t", "\\t").replaceAll("\\\\n", "\\n");
+  await page.getByTestId("caption-tsv").fill(data);
+  await page.getByTestId("apply-tsv").click();
+  await expect(page.getByRole("status").first()).toContainText("2件の作品情報");
+  await expect(page.getByRole("textbox", { name: "MS-CS-001 captionJa" })).toHaveValue("日本語の解説");
+  await page.getByRole("checkbox", { name: "MS-CS-002を選択" }).check();
+  await page.getByRole("button", { name: "上へ", exact: true }).click();
+  await expect(page.locator("tbody tr").first().locator("code")).toHaveText("MS-CS-002");
+});
+
+test("ページ全体の読み込み失敗後に自分で再試行できる", async ({ page }) => {
+  await page.route("**/works/canvas-botanical-studies", (route) => route.abort());
+  await page.goto("/ja/kanri-demo/bulk");
+  await expect(page.getByTestId("retry-preview")).toBeVisible();
+  await page.unroute("**/works/canvas-botanical-studies");
+  await page.getByTestId("retry-preview").click();
+  await expect(page.frameLocator('iframe[title="編集ページ全体"]')
+    .locator(".portfolioHero h1")).toContainText("Canvas Botanical Studies");
+});
