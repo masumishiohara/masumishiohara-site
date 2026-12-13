@@ -115,3 +115,23 @@ test("ページ全体の読み込み失敗後に自分で再試行できる", as
   await expect(page.frameLocator('iframe[title="編集ページ全体"]')
     .locator(".portfolioHero h1")).toContainText("Canvas Botanical Studies");
 });
+
+test("未保存のキャプション変更を取り消せる", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  const caption = page.getByRole("textbox", { name: "MS-CS-001 captionJa" });
+  await caption.fill("一度だけ入力して保存しない文章");
+  await expect(caption).toHaveValue("一度だけ入力して保存しない文章");
+  await page.getByTestId("discard-changes").click();
+  await expect(caption).toHaveValue("");
+  await expect(page.getByRole("status").first()).toContainText("未保存の変更を取り消し");
+});
+
+test("作品IDが一致しない差し替えは拒否し既存データを保持", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByLabel("登録方法").selectOption("match");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "NOT-A-WORK-ID.png", mimeType: "image/png", buffer: PNG,
+  });
+  await expect(page.getByRole("status").first()).toContainText("対応する作品IDがありません");
+  await expect(page.getByTestId("bulk-manager")).toContainText("178 作品");
+});
