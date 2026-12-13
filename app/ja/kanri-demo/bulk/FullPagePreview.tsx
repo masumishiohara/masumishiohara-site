@@ -183,6 +183,7 @@ export default function FullPagePreview({
 }: Props) {
   const [source, setSource] = useState("");
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const templateSlug = original?.slug ?? "canvas-botanical-studies";
   useEffect(() => {
     let active = true;
@@ -196,13 +197,13 @@ export default function FullPagePreview({
       .then((html) => { if (active) setSource(html); })
       .catch((reason) => { if (active) setError(String(reason)); });
     return () => { active = false; };
-  }, [templateSlug]);
+  }, [templateSlug, retry]);
 
   const before = useMemo(() => source ? prepareHTML(source, original, {}) : "", [source, original]);
   const after = useMemo(() => source ? prepareHTML(source, edited, imageUrls) : "", [source, edited, imageUrls]);
   const width = device === "desktop" ? 1280 : 390;
 
-  if (error) return <p role="alert">{error}</p>;
+  if (error) return <div role="alert">{error} <button data-testid="retry-preview" onClick={() => setRetry((n) => n + 1)}>プレビューを再読み込み</button></div>;
   if (!source) return <p role="status">実際の公開ページのレイアウトを読み込んでいます…</p>;
   return (
     <div className={styles.previewPair} data-testid="full-page-preview"
