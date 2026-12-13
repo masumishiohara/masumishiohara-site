@@ -15,8 +15,15 @@ def await_photos(page, selector):
               throw Error("Missing image: " + (img.dataset.workId || img.getAttribute('src')));
             await new Promise(resolve=>setTimeout(resolve,50));
           }
-          try { await img.decode(); }
-          catch { throw Error("Image decode failed: " + (img.dataset.workId || img.getAttribute('src'))); }
+          // Force a paint and read back pixels. An asynchronous decode request
+          // can be cancelled by Chromium when many large JPEGs share a page.
+          const canvas = doc.createElement('canvas');
+          canvas.width = canvas.height = 16;
+          const context = canvas.getContext('2d');
+          context.drawImage(img,0,0,16,16);
+          const pixels = context.getImageData(0,0,16,16).data;
+          if (!pixels.some((v,i)=>i%4===3 && v>0))
+            throw Error("Empty image: " + (img.dataset.workId || img.getAttribute('src')));
         }
       }
     }""")
