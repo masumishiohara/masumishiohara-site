@@ -1,9 +1,6 @@
 name: Visual editor browser debugging
 
 on:
-  push:
-    branches:
-      - chore/visual-editor-browser-debug-20261214
   pull_request:
     paths:
       - "app/ja/kanri-demo/visual/**"
@@ -18,13 +15,13 @@ permissions:
 
 jobs:
   local-browser-debug:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
       - name: Install project and browser test tools
         run: |
@@ -45,6 +42,11 @@ jobs:
           exit 1
       - name: Autoplay PC and mobile UI checks
         run: node scripts/test-editor-browser.cjs
+      - name: Collect local server log
+        if: always()
+        run: |
+          mkdir -p artifacts/browser-debug
+          cp /tmp/editor-next.log artifacts/browser-debug/next.log 2>/dev/null || true
       - name: Save screenshots and debug information
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,5 +54,4 @@ jobs:
           name: visual-editor-browser-debug
           path: |
             artifacts/browser-debug/
-            /tmp/editor-next.log
           if-no-files-found: warn
