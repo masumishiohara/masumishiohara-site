@@ -147,3 +147,32 @@ test("日本語の作品タイトル・ステートメントをページ全体�
   await page.getByRole("button", { name: "English" }).click();
   await expect(preview.locator(".featuredText h2")).toContainText("Canvas Botanical Studies");
 });
+
+test("100点を複数シリーズ横断で安全に一括差し替える", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByLabel("登録方法").selectOption("match");
+  await page.getByTestId("all-series-match").check();
+  // The 100 distinct IDs span six series, rather than just one (max 47).
+  const groups = [
+    ["MS-CS", 47], ["MS-AT", 7], ["MS-VL", 17],
+    ["MS-BG", 22], ["MS-GP", 4], ["MS-SS", 3],
+  ];
+  const files = groups.flatMap(([code, count]) =>
+    Array.from({ length: count }, (_, i) => ({
+      name: code + "-" + String(i + 1).padStart(3, "0") + ".png",
+      mimeType: "image/png",
+      buffer: PNG,
+    })),
+  );
+  expect(files).toHaveLength(100);
+  await page.locator("input[type=file]").setInputFiles(files);
+  await expect(page.getByRole("status").first()).toContainText("100点差し替え", { timeout: 60_000 });
+  await page.getByTestId("save-draft").click();
+  await expect(page.getByRole("status").first()).toContainText("すべての下書きを保存しました");
+  await page.reload();
+  await expect(page.getByTestId("bulk-manager")).toContainText("178 作品");
+  await page.getByTestId("series-select").selectOption("antique-botanical-studies");
+  const row = page.locator("tbody tr").first();
+  await expect(row.locator("code")).toHaveText("MS-AT-001");
+  await expect(row.locator("img")).toHaveAttribute("src", /^blob:/);
+});
