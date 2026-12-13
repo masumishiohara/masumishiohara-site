@@ -135,3 +135,15 @@ test("作品IDが一致しない差し替えは拒否し既存データを保持
   await expect(page.getByRole("status").first()).toContainText("対応する作品IDがありません");
   await expect(page.getByTestId("bulk-manager")).toContainText("178 作品");
 });
+
+test("日本語の作品タイトル・ステートメントをページ全体の中で表示できる", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/bulk");
+  await page.getByRole("textbox", { name: "MS-CS-001 titleJa" }).fill("果実のかたち");
+  await page.getByLabel("ステートメント（日本語）").fill("日本語の新しいステートメント");
+  await page.getByTestId("locale-japanese").click();
+  const preview = page.frameLocator('iframe[title="編集ページ全体"]');
+  await expect(preview.locator(".featuredText h2")).toHaveText("果実のかたち");
+  await expect(preview.locator(".portfolioHero p:last-child")).toHaveText("日本語の新しいステートメント");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(preview.locator(".featuredText h2")).toContainText("Canvas Botanical Studies");
+});
