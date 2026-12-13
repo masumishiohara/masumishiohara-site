@@ -82,3 +82,23 @@ test("本番Sanityの公開データを読み取り専用で照合", async ({ pa
   await expect(page.getByTestId("sanity-audit")).toBeVisible();
   await expect(page.getByTestId("sanity-audit")).toContainText("静的作品 12系列・178点");
 });
+
+test("既存管理画面で5列TSVの日本語・英語を一括更新できる", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await page.getByText("表計算ソフトからまとめて貼り付け").click();
+  const rows = [
+    ["workId","titleJa","titleEn","captionJa","captionEn"],
+    ["MS-CS-001","リンゴの肖像","Apple portrait","日本語キャプション","English caption"],
+    ["MS-CS-002","梨の肖像","Pear portrait","2点目の日本語","English for second work"],
+  ];
+  const tsv = rows.map((cols) => cols.join(String.fromCharCode(9)))
+    .join(String.fromCharCode(10));
+  await page.getByTestId("caption-batch-input").fill(tsv);
+  await page.getByTestId("caption-batch-apply").click();
+  await expect(page.getByText("表から一括編集 2点", { exact: false })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("Apple portrait");
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue("English caption");
+  await page.getByRole("button", { name: "日本語", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("リンゴの肖像");
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue("日本語キャプション");
+});
