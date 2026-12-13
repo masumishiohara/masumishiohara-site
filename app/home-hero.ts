@@ -17,7 +17,20 @@ export type ApprovedHero = Framing & {
   naturalHeight: number;
 };
 
-export const approvedHomeHero: ApprovedHero | null = null;
+// This arrangement is a review-only proposal until the PR is explicitly approved.
+export const approvedHomeHero: ApprovedHero | null = {
+  src: "/gallery/home-hero-proposals/grape-8-79ec8569.jpg",
+  alt: "Three vertically arranged grape cluster compositions on a black ground, by Masumi Shiohara",
+  naturalWidth: 2000,
+  naturalHeight: 2667,
+  positionVersion: 2,
+  fitPercent: 200,
+  offsetX: -15.9,
+  offsetY: -22.9,
+  paddingColor: "#000000",
+  ratio: "3 / 4",
+  fit: "contain",
+};
 
 export function frameStyle(settings: Framing) {
   return {
