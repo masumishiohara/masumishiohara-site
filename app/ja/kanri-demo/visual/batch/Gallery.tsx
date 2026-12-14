@@ -31,7 +31,7 @@ import {
 } from "./storage";
 import { auditPages, type Sources, type TextField } from "./render";
 import Preview from "./Preview";
-import SanityStagePanel from "./SanityStagePanel";
+import FreePublishPanel from "./FreePublishPanel";
 import BackupPanel from "./BackupPanel";
 import styles from "./batch.module.css";
 
@@ -520,7 +520,7 @@ export default function Gallery({ commit }: { commit: string }) {
         <div>
           <a href="/ja/kanri-demo/visual">‹ 画像管理室</a>
           <h1>作品の一括管理</h1>
-          <a href="#sanity-stage-panel">Sanity安全接続・一括下書きへ ↓</a>
+          <a href="#sanity-free-release">Sanity Freeの公開前確認へ ↓</a>
         </div>
         <div>
           <strong>
@@ -1120,13 +1120,11 @@ export default function Gallery({ commit }: { commit: string }) {
           tell("バックアップの履歴と原本を復元しました。本番は未変更です。");
         }}
       />
-      <SanityStagePanel
+      <FreePublishPanel
         catalog={catalog}
         library={library}
-        onImport={(incoming) => {
-          commitEdit("Sanityの隔離下書きを管理画面へ読み込み", incoming);
-          openProject(incoming.projects[0]?.slug ?? baseline.projects[0].slug);
-        }}
+        dirty={dirty}
+        saved={db.history.length > 0}
       />
     </main>
   );
