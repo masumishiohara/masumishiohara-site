@@ -103,8 +103,8 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByRole("button", { name: "一括保存", exact:true }).click();
   await expect(page.getByTestId("free-release-summary")).toContainText("178作品");
   const secret = "safe-backup-passphrase-for-browser-2026";
-  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill(secret);
-  await page.getByRole("textbox", { name:"確認用のパスフレーズ" }).fill(secret);
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByLabel("確認用のパスフレーズ").fill(secret);
   const exportDownload = page.waitForEvent("download", { timeout: 480_000 });
   await page.getByTestId("export-encrypted-backup").click();
   const downloaded = await exportDownload;
@@ -121,12 +121,12 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByTestId("restore-encrypted-backup").isDisabled();
   await page.getByTestId("review-confirmation").count();
   await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
-  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill("this-is-the-wrong-passphrase");
+  await page.getByLabel("バックアップ用パスフレーズ").fill("this-is-the-wrong-passphrase");
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
   await expect(text).toHaveValue("保存版Bのキャプション");
 
-  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill(secret);
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復元しました", { timeout:480_000 });
   await expect(text).toHaveValue("保存版Aのキャプション");
