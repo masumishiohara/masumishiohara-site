@@ -21,8 +21,9 @@ export async function assertOwnerApprovedAssets(
 ) {
   const keys = new Set<string>();
   for (const p of catalog.projects) {
-    if (LOCAL.test(p.heroImage)) keys.add(p.heroImage);
-    for (const w of p.works) if (LOCAL.test(w.image)) keys.add(w.image);
+    // Hidden/unpublished photos never belong in the public transfer plan.
+    for (const w of p.works)
+      if (!w.hidden && LOCAL.test(w.image)) keys.add(w.image);
   }
   if (keys.size > 2000)throw Error("公開対象の画像が多すぎます。");
   const ids = new Map<string,string>();
