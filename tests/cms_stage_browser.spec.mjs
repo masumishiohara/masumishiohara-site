@@ -155,6 +155,13 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.reload();
   await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
     .toHaveValue("保存版Aのキャプション");
+  await expect(page.getByTestId("undo-imported-backup")).toBeEnabled();
+  await page.getByTestId("undo-imported-backup").click();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
+    .toHaveValue("保存版Bのキャプション");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
+    .toHaveValue("保存版Bのキャプション");
 });
 
 test("手作業を減らすため変更を6.5秒後に自動保存して再起動後も残す", async ({ page }) => {
