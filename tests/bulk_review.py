@@ -250,13 +250,18 @@ def review(page):
         "Page text review"
     )
     passed("edit and revert real About page")
+    # Automatic local save can legitimately complete during the preceding
+    # full-page review. Create a fresh unsaved edit for this abort check.
+    frame().locator("main [data-text-key]").first.click()
+    label("ページ本文").fill("一時的な保存失敗検証用の文章")
+    old_history_count = label("変更履歴").locator("option").count()
     page.evaluate(
         """()=>{const put=IDBObjectStore.prototype.put; IDBObjectStore.prototype.put=function(...args){
         IDBObjectStore.prototype.put=put;this.transaction.abort()}}"""
     )
     click("一括保存")
     state("保存失敗")
-    expect(label("変更履歴").locator("option")).to_have_count(2)
+    expect(label("変更履歴").locator("option")).to_have_count(old_history_count)
     save()
     click("一括公開の確認")
     page.context.set_offline(True)
