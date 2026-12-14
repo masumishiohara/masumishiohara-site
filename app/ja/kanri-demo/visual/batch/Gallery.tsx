@@ -35,6 +35,7 @@ import Preview from "./Preview";
 import FreePublishPanel from "./FreePublishPanel";
 import BackupPanel from "./BackupPanel";
 import styles from "./batch.module.css";
+import { isValidNewProjectCode } from "../../../../../lib/cms/project-identifiers";
 
 type Session = { data: Catalog; label: string };
 const start: Session = { data: baseline, label: "現在の作品" };
@@ -355,7 +356,7 @@ function Editor({ commit, localMode }: { commit: string; localMode: boolean }) {
     const code = newCode.trim().toUpperCase();
     const key = code.toLowerCase();
     if (
-      !/^[A-Z][A-Z0-9-]{1,35}$/.test(code) ||
+      !isValidNewProjectCode(code) ||
       !newName.trim() ||
       projects.some((p) => p.slug === key || p.code === code)
     ) {
