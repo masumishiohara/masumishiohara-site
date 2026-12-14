@@ -1,4 +1,8 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import {
+  LOCAL_OWNER_COOKIE, localOwnerModeConfigured,
+  localOwnerSessionAuthorized,
+} from "./owner-local-policy";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import {
@@ -9,22 +13,39 @@ import {
 import { isOwnerSession, ownerAuthOptions } from "./owner-auth";
 
 export async function requireEditor() {
-  if (!mayRunLocalEditor()) {
-    // Keep the successful PR #44 404 security hold until credentials exist.
-    // Even when enabled, reject noncanonical domains and Vercel Preview.
-    if (!isOwnerAuthConfigured() || !isCorrectAuthHost(headers().get("host")))
-      notFound();
-
-    // Authentication is checked on the server for every visit, including
-    // compare/page.tsx which reexports this component and its dynamic flag.
-    let session;
-    try {
-      session = await getServerSession(ownerAuthOptions);
-    } catch {
-      // Errors or invalid cookies must never result in access.
+  const host = headers().get("host");
+  if (mayRunLocalEditor()) {
+    if (localOwnerModeConfigured()) {
+      // A launcher-verified GitHub user, a localhost-only server, and a
+      // short-lived HttpOnly cookie are ALL required for actual editing.
+      if (!localOwnerSessionAuthorized(process.env, host,
+        cookies().get(LOCAL_OWNER_COOKIE)?.value))
+        notFound();
+      return;
+    }
+    if (process.env.CMS_LOCAL_OWNER_MODE ||
+      process.env.CMS_LOCAL_OWNER_SECRET ||
+      process.env.CMS_LOCAL_OWNER_GITHUB_ID) {
+      // An incomplete or tampered local-owner configuration fails CLOSED.
       notFound();
     }
-    if (!isOwnerSession(session))
-      redirect("/api/auth/signin?callbackUrl=%2Fja%2Fkanri-demo%2Fvisual");
+    // Preserve the isolated Playwright development test harness only on
+    // loopback. Never treat a reachable LAN interface as an owner machine.
+    if (host !== "127.0.0.1:3015" && host !== "localhost:3015")
+      notFound();
+    return;
   }
+  // Keep the successful PR #44 security hold. A Production owner session
+  // is necessary, and Vercel Preview / alternate domains always remain 404.
+  if (!isOwnerAuthConfigured() || !isCorrectAuthHost(host))
+    notFound();
+
+  let session;
+  try {
+    session = await getServerSession(ownerAuthOptions);
+  } catch {
+    notFound();
+  }
+  if (!isOwnerSession(session))
+    redirect("/api/auth/signin?callbackUrl=%2Fja%2Fkanri-demo%2Fvisual");
 }
