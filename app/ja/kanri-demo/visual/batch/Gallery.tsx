@@ -32,6 +32,7 @@ import {
 import { auditPages, type Sources, type TextField } from "./render";
 import Preview from "./Preview";
 import SanityStagePanel from "./SanityStagePanel";
+import BackupPanel from "./BackupPanel";
 import styles from "./batch.module.css";
 
 type Session = { data: Catalog; label: string };
@@ -1100,6 +1101,25 @@ export default function Gallery({ commit }: { commit: string }) {
           {commit.slice(0, 8)}
         </small>
       </section>
+      <BackupPanel
+        state={db}
+        library={library}
+        dirty={dirty}
+        busy={busy}
+        onRestored={async () => {
+          const restored = await restore();
+          setDb(restored.state);
+          register(restored.library);
+          const recovered = latest(restored.state);
+          setSession({ data: recovered, label: "暗号化バックアップを復元" });
+          setUndo([]);
+          setRedo([]);
+          select(new Set());
+          go(recovered.projects[0]?.slug ?? baseline.projects[0].slug);
+          view(pathOf(recovered.projects[0]?.slug ?? baseline.projects[0].slug));
+          tell("バックアップの履歴と原本を復元しました。本番は未変更です。");
+        }}
+      />
       <SanityStagePanel
         catalog={catalog}
         library={library}
