@@ -52,8 +52,10 @@ async function makeKey(passphrase: string, salt: Uint8Array, rounds: number) {
   const base = await crypto.subtle.importKey(
     "raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"],
   );
+  const saltBuffer = new ArrayBuffer(salt.byteLength);
+  new Uint8Array(saltBuffer).set(salt);
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: rounds },
+    { name: "PBKDF2", hash: "SHA-256", salt: saltBuffer, iterations: rounds },
     base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
   );
 }
