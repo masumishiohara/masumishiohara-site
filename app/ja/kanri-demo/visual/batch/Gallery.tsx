@@ -47,6 +47,7 @@ const guide = [
 ];
 export default function Gallery({ commit }: { commit: string }) {
   const [db, setDb] = useState(firstState);
+  const [lastBackupHead, setLastBackupHead] = useState<string | null>(null);
   const [session, setSession] = useState(start);
   const [undo, setUndo] = useState<Session[]>([]);
   const [redo, setRedo] = useState<Session[]>([]);
@@ -1118,10 +1119,12 @@ export default function Gallery({ commit }: { commit: string }) {
       </section>
       <BackupPanel
         state={db}
+        onExported={(head) => setLastBackupHead(head)}
         library={library}
         dirty={dirty}
         busy={busy}
         onRestored={async () => {
+          setLastBackupHead(null);
           const restored = await restore();
           setDb(restored.state);
           register(restored.library);
@@ -1137,6 +1140,8 @@ export default function Gallery({ commit }: { commit: string }) {
       />
       <FreePublishPanel
         catalog={catalog}
+        commit={commit}
+        backedUp={!!db.head && db.head === lastBackupHead}
         library={library}
         dirty={dirty}
         saved={db.history.length > 0}
