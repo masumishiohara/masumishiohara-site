@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../../site-config";
 import styles from "./contact.module.css";
@@ -56,8 +57,9 @@ const routingNotes = [
   },
 ];
 
-export default function ContactPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function ContactPage() {
+  return await applyApprovedPageCopy("/ja/contact", (
     <main className={styles.contactPage}>
       <section className={styles.intro} aria-labelledby="contact-title">
         <p className={styles.eyebrow}>お問い合わせ / MASUMI SHIOHARA</p>
@@ -171,5 +173,5 @@ export default function ContactPage() {
         <a className={styles.primaryCta} href={mailtoHref("塩原真澄へのお問い合わせ")}>お問い合わせを送る</a>
       </section>
     </main>
-  );
+  ));
 }
