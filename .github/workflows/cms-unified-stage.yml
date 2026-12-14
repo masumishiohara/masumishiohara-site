@@ -8,6 +8,7 @@ on:
       - "sanity/schemas/**"
       - "tests/cms_stage_plan.test.mjs"
       - "tests/cms_release.test.mjs"
+      - "scripts/capture_cms_production_baseline.mjs"
       - "app/page.tsx"
       - "app/works/[slug]/page.tsx"
       - "app/projects/botanical-portraits/page.tsx"
@@ -59,6 +60,8 @@ jobs:
         run: node --experimental-strip-types --test tests/owner_auth_guard.test.mjs
       - name: Chromium private-editor, free-only publication guards and encrypted archive
         run: npx playwright test -c playwright.cms.config.mjs --workers=1
+      - name: Read-only Production PC/mobile baseline for all 12 projects and main pages
+        run: node --experimental-strip-types scripts/capture_cms_production_baseline.mjs
       - name: Keep screenshots and browser traces
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,5 +70,6 @@ jobs:
           path: |
             cms-playwright-report/
             test-results/
+            artifacts/cms-live-baseline/
           if-no-files-found: ignore
           retention-days: 14
