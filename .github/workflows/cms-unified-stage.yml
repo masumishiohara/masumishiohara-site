@@ -1,4 +1,4 @@
-name: CMS stage and visual editor safety
+name: Free CMS private draft and encrypted backup security
 on:
   pull_request:
     paths:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cms-stage-${{ github.workflow }}-${{ github.ref }}
+  group: cms-free-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -44,17 +44,17 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Static type check
         run: npx tsc --noEmit --incremental false
-      - name: Read-only gallery migration plan tests
+      - name: Read-only static gallery model safety
         run: node --experimental-strip-types --test tests/cms_stage_plan.test.mjs
       - name: Existing GitHub owner authorization policy tests
         run: node --experimental-strip-types --test tests/owner_auth_guard.test.mjs
-      - name: Chromium browser checks — no production write
+      - name: Chromium private-editor, free-only publication guards and encrypted archive
         run: npx playwright test -c playwright.cms.config.mjs --workers=1
       - name: Keep screenshots and browser traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cms-stage-visual-evidence
+          name: cms-free-private-backup-evidence
           path: |
             cms-playwright-report/
             test-results/
