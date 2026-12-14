@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { workSeries } from "../app/work-series-data.ts";
-import { projectSanityDrafts } from "../lib/cms/stage-plan.ts";
+import { projectSanityDrafts, isIsolatedDatasetName } from "../lib/cms/stage-plan.ts";
 
 function staticCatalog() {
   return {
@@ -66,4 +66,11 @@ test("意図しない画像重複と不正なSanity asset IDを遮断", () => {
   c.projects[0].works[1].image = "local:"+"a".repeat(64);
   const bad = projectSanityDrafts(c, { ["local:"+"a".repeat(64)]: {assetId:"unexpected/sanity/id"}});
   assert.ok(bad.issues.some((v)=>v.includes("アセットIDが不正")));
+});
+
+test("誤ってSanity productionやその他のデータセットを更新できない", () => {
+  assert.equal(isIsolatedDatasetName("cms-stage-issue47"), true);
+  for (const name of ["production", "production-copy", "staging", "prod", "cms-stage-", "cms-stage-ABC", "../production"]) {
+    assert.equal(isIsolatedDatasetName(name), false, name);
+  }
 });
