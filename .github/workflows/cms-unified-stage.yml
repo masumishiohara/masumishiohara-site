@@ -8,6 +8,8 @@ on:
       - "sanity/schemas/**"
       - "tests/cms_stage_plan.test.mjs"
       - "tests/project-identifiers.test.mjs"
+      - "tests/cms_public_series.test.mjs"
+      - "app/work-series-data.ts"
       - "tests/cms_release.test.mjs"
       - "scripts/capture_cms_production_baseline.mjs"
       - "scripts/compare_cms_baselines.mjs"
@@ -63,7 +65,7 @@ jobs:
       - name: Static type check
         run: npx tsc --noEmit --incremental false
       - name: Read-only static gallery model safety
-        run: node --experimental-strip-types --test tests/cms_stage_plan.test.mjs tests/project-identifiers.test.mjs
+        run: node --experimental-strip-types --test tests/cms_stage_plan.test.mjs tests/project-identifiers.test.mjs tests/cms_public_series.test.mjs
       - name: Immutable release integrity, 178 originals + 100 new works, atomic mock rollback
         run: |
           npx esbuild tests/cms_release.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=tests/.cms-release-test-bundle.mjs
