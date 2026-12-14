@@ -107,10 +107,9 @@ export async function uploadApprovedOriginals({
     useCdn:false,withCredentials:true,
     // Deliberately no token: credentialed Sanity owner session only.
   });
-  const keys=[...new Set([
-    ...all(catalog).map(w=>w.image),
-    ...catalog.projects.map(p=>p.heroImage),
-  ].filter(k=>k.startsWith("local:")))];
+  // The public release intentionally strips hidden works; never upload them.
+  const keys=[...new Set(all(catalog).filter(w=>!w.hidden)
+    .map(w=>w.image).filter(k=>k.startsWith("local:")))];
   if(keys.length>2000)throw Error("アップロード対象が多すぎます。");
   const stored=await readApprovedAssetReceipts();
   let index=0;
