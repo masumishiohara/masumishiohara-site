@@ -20,6 +20,7 @@ export default defineConfig({
     url: "http://127.0.0.1:3015/ja/kanri-demo/visual/batch",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1",
+      CI: "true", CMS_ISOLATED_QA_MODE: "synthetic-ci" },
   },
 });
