@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
 import { approvedHomeHero as approved, frameStyle, photoStyle } from "./home-hero";
 import type { Metadata } from "next";
 import { workSeries } from "./work-series-data";
@@ -72,7 +73,7 @@ export default async function Home() {
   const vellumSeries = publishedSeries.find((s) => s.slug === "vellum-fruit-studies") ?? publishedSeries[2] ?? publishedSeries[0];
   const featuredSeries = publishedSeries.slice(0, 6);
   const quietSeries = publishedSeries.slice(6, 12);
-  return (
+  return await applyApprovedPageCopy("/", (
     <main className={styles.homePage}>
       <script
         type="application/ld+json"
@@ -318,5 +319,5 @@ export default async function Home() {
         </a>
       </section>
     </main>
-  );
+  ));
 }
