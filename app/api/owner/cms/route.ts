@@ -1,5 +1,5 @@
 import { requireEditor } from "../../../../lib/require-editor";
-import { productionAudit } from "../../../../lib/cms/sanity-stage-service";
+import { productionAudit } from "../../../../lib/cms/public-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
