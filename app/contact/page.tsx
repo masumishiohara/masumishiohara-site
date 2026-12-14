@@ -1,4 +1,4 @@
-import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./contact.module.css";
