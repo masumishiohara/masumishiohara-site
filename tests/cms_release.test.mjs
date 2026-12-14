@@ -6,6 +6,7 @@ import {
   prepareImmutableRelease, openVerifiedRelease, LIVE_POINTER_ID,
 } from "../lib/cms/release-manifest.ts";
 import { promoteRelease, rollbackRelease } from "../lib/cms/release-service.ts";
+import { assertOwnerApprovedAssets } from "../lib/cms/approved-asset-check.ts";
 
 const inventory = JSON.parse(readFileSync(new URL(
   "../app/ja/kanri-demo/visual/batch/inventory.json", import.meta.url), "utf8"));
@@ -166,4 +167,54 @@ test("publish cannot occur without exact digest confirmation and cannot roll bac
     expectedRevision:"rev-1",ownerConfirmation:"restore-exact-revision",
   });
   assert.equal(repo.current.releaseId,null);
+});
+
+test("new unpublished work and its unapproved photograph are omitted from public snapshots",()=>{
+  const c=baseline();
+  const id="MS-CS-999",sha="a".repeat(64);
+  c.projects[0].works.push({
+    id,title:"PRIVATE-UNPUBLISHED-PHOTO-TITLE",
+    statement:"PRIVATE-UNPUBLISHED-STORY",
+    image:"local:"+sha,captionFor:id,hidden:true,
+  });
+  const doc=release(c);
+  assert.equal(doc.workCount,178);
+  assert.ok(!doc.catalogJson.includes("PRIVATE-UNPUBLISHED"));
+  assert.ok(!doc.catalogJson.includes("local:"));
+  assert.ok(!doc.catalogJson.includes("MS-CS-999"));
+  const restored=openVerifiedRelease(doc,inventory,originalIds);
+  assert.equal(restored.projects[0].works.length,47);
+});
+test("approved Sanity originals must have matching SHA1 ID, SHA256 receipt, byte size and dimensions",async()=>{
+  const c=baseline(),sha="b".repeat(64),sha1="c".repeat(40);
+  const assetId="image-"+sha1+"-1200x900-jpg";
+  const id="MS-CS-999";
+  c.projects[0].works.push({id,title:"Approved",statement:"QA only",
+    image:"local:"+sha,captionFor:id});
+  const data={
+    ["local:"+sha]:{
+      sha256:sha,sha1hash:sha1,size:12345,width:1200,height:900,
+      assetId,
+    },
+  };
+  let calls=0;
+  const mock=async(key)=>{
+    calls++;assert.equal(key,assetId);
+    return {_id:assetId,_type:"sanity.imageAsset",sha1hash:sha1,
+      size:12345,metadata:{dimensions:{width:1200,height:900}}};
+  };
+  assert.deepEqual(await assertOwnerApprovedAssets(c,data,mock),{verified:1});
+  assert.equal(calls,1);
+  await assert.rejects(()=>assertOwnerApprovedAssets(c,{
+    ["local:"+sha]:{...data["local:"+sha],size:12346},
+  },mock),/一致しません/);
+  await assert.rejects(()=>assertOwnerApprovedAssets(c,{
+    ["local:"+sha]:{...data["local:"+sha],sha1hash:"d".repeat(40)},
+  },mock),/不足しています/);
+  const secret=baseline();
+  secret.projects[0].works.push({id,title:"Unpublished",statement:"Draft",
+    image:"local:"+sha,captionFor:id,hidden:true});
+  assert.deepEqual(await assertOwnerApprovedAssets(secret,{},async()=>{
+    throw Error("A hidden work was wrongly transferred.");
+  }),{verified:0});
 });
