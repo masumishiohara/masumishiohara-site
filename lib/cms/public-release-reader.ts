@@ -7,6 +7,7 @@ import {
   type LivePointer, type ReleaseSnapshot,
 } from "./release-manifest";
 import type { CmsCatalog } from "./stage-plan";
+import { projectApprovedPublicSeries } from "./public-series-projection";
 
 // The old 12-series/178-photo site remains the unconditional default.
 // Enabling this feature requires a separate owner-approved deployment.
@@ -26,16 +27,7 @@ export async function readReleaseOrBaseline(reader: PublicReader):
   const snapshot = await reader.getDocument<ReleaseSnapshot>(pointer.releaseId);
   if (!snapshot || snapshot._id !== pointer.releaseId) throw Error("公開版の写真・文章データが見つかりません。");
   const data = openVerifiedRelease(snapshot, originals, originalIds);
-  const series = data.projects.map((p): WorkSeries | null => {
-    const works = p.works.filter((w) => !w.hidden).map((w) => ({
-      id: w.id, title: w.title, image: w.image, statement: w.statement,
-    }));
-    if (!works.length) return null;
-    return {
-      slug: p.slug, code: p.code, title: p.title, jp: p.jp,
-      statement: p.statement, heroImage: p.heroImage, works,
-    };
-  }).filter((p): p is WorkSeries => !!p);
+  const series = projectApprovedPublicSeries(data);
   if (!series.length) throw Error("公開できるシリーズがありません。");
   return { source: "sanity", series, text: data.text };
 }
