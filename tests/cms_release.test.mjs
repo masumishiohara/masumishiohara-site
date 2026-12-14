@@ -229,8 +229,8 @@ test("approved top/About/Exhibitions text is SSR substituted without changing ma
     h("span",null,"Keep this text"),
     h("a",{href:"/contact"},"Contact"));
   const revised=applyPageCopyTree(original,{
-    "12":{from:"Original Heading",to:"新しい見出し"},
-    "15":{from:"Original paragraph",to:"Published by the owner."},
+    "0":{from:"Original Heading",to:"新しい見出し"},
+    "1":{from:"Original paragraph",to:"Published by the owner."},
   });
   const html=renderToStaticMarkup(revised);
   assert.match(html,/class="portfolioPage"/);
@@ -242,18 +242,24 @@ test("approved top/About/Exhibitions text is SSR substituted without changing ma
   assert.doesNotMatch(html,/Original paragraph/);
   assert.match(renderToStaticMarkup(original),/Original paragraph/);
 });
-test("page-copy release rejects drifted, repeated or non-leaf source text without partial mutations",()=>{
+test("page-copy release distinguishes repeated phrases by DOM position and rejects stale/non-leaf edits",()=>{
   const original=h("main",null,
     h("h1",null,"Same title"),h("h2",null,"Same title"),
     h("p",null,"Unedited"),h("p",null,h("em",null,"Nested text")));
+  const changed=applyPageCopyTree(original,{
+    "1":{from:"Same title",to:"Only the second title"},
+  });
+  const html=renderToStaticMarkup(changed);
+  assert.match(html,/<h1>Same title<\/h1>/);
+  assert.match(html,/<h2>Only the second title<\/h2>/);
   assert.throws(()=>applyPageCopyTree(original,{
-    "1":{from:"Same title",to:"Wrong overwrite"},
-  }),/参照箇所/);
+    "12":{from:"Same title",to:"Out-of-range"},
+  }),/文章ID/);
   assert.throws(()=>applyPageCopyTree(original,{
     "1":{from:"Missing source",to:"Text"},
-  }),/参照箇所/);
+  }),/元の公開内容/);
   assert.throws(()=>applyPageCopyTree(original,{
-    "1":{from:"Nested text",to:"Cannot override descendants"},
-  }),/参照箇所/);
+    "3":{from:"Nested text",to:"Cannot override descendants"},
+  }),/元の公開内容/);
   assert.match(renderToStaticMarkup(original),/Same title/);
 });
