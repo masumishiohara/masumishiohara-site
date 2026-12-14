@@ -77,7 +77,7 @@ export default async function WorkSeriesPage({
 
       <section className="featured">
         <div className="featuredImage">
-          <img src={heroWork.image} alt={heroWork.title} />
+          <img src={heroWork.image} alt={heroWork.alt || heroWork.title} />
         </div>
         <div className="featuredText">
           <p>{series.code}</p>
@@ -95,7 +95,7 @@ export default async function WorkSeriesPage({
         <div className="thumbGrid">
           {series.works.map((work) => (
             <a href={work.image} target="_blank" rel="noreferrer" key={work.id} className="thumb">
-              <img src={work.image} alt={work.title} loading="lazy" />
+              <img src={work.image} alt={work.alt || work.title} loading="lazy" />
               <span>{work.id}</span>
             </a>
           ))}
@@ -105,7 +105,7 @@ export default async function WorkSeriesPage({
       <section className="workGrid">
         {otherWorks.map((work) => (
           <article className="workCard" key={work.id} id={`work-${work.id.toLowerCase()}`}>
-            <img src={work.image} alt={work.title} loading="lazy" />
+            <img src={work.image} alt={work.alt || work.title} loading="lazy" />
             <div>
               <p>{work.id}</p>
               <h2>{work.title}</h2>
