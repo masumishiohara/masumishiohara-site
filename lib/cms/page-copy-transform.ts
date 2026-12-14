@@ -1,7 +1,10 @@
 /**
- * Apply approved page text to the original React tree on the server.
- * Only leaf text fields the visual editor can select are eligible. Unknown,
- * ambiguous, stale or duplicated source text fails the whole page closed.
+ * Server-render approved page text by the SAME DOM element order as the
+ * visual manager (main.querySelectorAll("h1,h2,h3,p,span,strong,a,li")).
+ * Only leaf text is replaceable; exact old text MUST match. Any stale,
+ * ambiguous, unexpected or missing edit aborts the ENTIRE transformation.
+ *
+ * Unchanged trees are returned as-is: production remains the design baseline.
  */
 import {
   Children, cloneElement, isValidElement,
@@ -18,37 +21,54 @@ function leaf(node:ReactNode) {
   return null;
 }
 export function applyPageCopyTree(tree:ReactNode,edits:PageCopyEdits):ReactNode{
-  const values=Object.values(edits||{}).filter(e=>e.from!==e.to);
-  if(!values.length)return tree;
-  if(values.length>250)throw Error("編集された文章が多すぎます。");
-  const lookup=new Map<string,string>();
-  for(const {from,to} of values){
-    if(typeof from!=="string"||typeof to!=="string"||
-      !from.trim()||from.length>20000||to.length>20000||
-      lookup.has(from))throw Error("承認済みページ文章が不正または重複しています。");
-    lookup.set(from,to);
+  const rows=Object.entries(edits||{})
+    .filter(([,pair])=>pair?.from!==pair?.to);
+  if(!rows.length)return tree;
+  if(rows.length>250)throw Error("編集された文章が多すぎます。");
+  const lookup=new Map<number,CopyPair>();
+  for(const [raw,pair] of rows){
+    if(!/^(0|[1-9][0-9]{0,5})$/.test(raw)||
+      !pair||typeof pair.from!=="string"||
+      typeof pair.to!=="string"||!pair.from.trim()||
+      pair.from.length>20000||pair.to.length>20000)
+      throw Error("公開版の文章識別子・内容が不正です。");
+    lookup.set(Number(raw),pair);
   }
-  const seen=new Map<string,number>();
-  function walk(node:ReactNode,change:boolean):ReactNode{
-    if(Array.isArray(node))return Children.map(node,n=>walk(n,change));
-    if(!isValidElement(node))return node;
-    const props=node.props as {children?:ReactNode};
-    const tag=typeof node.type==="string"?node.type:"";
-    const original=props.children;
-    const value=leaf(original);
-    if(EDITABLE.has(tag)&&value!==null && lookup.has(value)){
-      if(!change){seen.set(value,(seen.get(value)||0)+1);return node;}
-      return cloneElement(node as ReactElement<{children?:ReactNode}>,{},
-        lookup.get(value));
+  function traverse(change:boolean):ReactNode{
+    let position=0;
+    const found=new Set<number>();
+    function walk(node:ReactNode):ReactNode{
+      if(Array.isArray(node))
+        return Children.map(node,(child)=>walk(child));
+      if(!isValidElement(node))return node;
+      const props=node.props as {children?:ReactNode};
+      const tag=typeof node.type==="string"?node.type:"";
+      const original=props.children;
+      if(EDITABLE.has(tag)){
+        // The visual manager's DOM index includes non-leaf elements.
+        const index=position++;
+        const edit=lookup.get(index);
+        if(edit){
+          const value=leaf(original);
+          if(value!==edit.from)
+            throw Error("ページ文章が元の公開内容と一致しません: "+index);
+          found.add(index);
+          if(change)
+            return cloneElement(node as ReactElement<{children?:ReactNode}>,
+              {},edit.to);
+        }
+      }
+      if(original===undefined)return node;
+      const children=walk(original);
+      if(children===original)return node;
+      return cloneElement(node as ReactElement<{children?:ReactNode}>,
+        {},children);
     }
-    if(original===undefined)return node;
-    const children=walk(original,change);
-    if(children===original)return node;
-    return cloneElement(node as ReactElement<{children?:ReactNode}>,{},children);
+    const result=walk(tree);
+    if(found.size!==lookup.size)
+      throw Error("公開版の文章IDが現在のページにありません。");
+    return result;
   }
-  walk(tree,false);
-  for(const from of lookup.keys()){
-    if(seen.get(from)!==1)throw Error("文章の参照箇所が変更または重複しました。");
-  }
-  return walk(tree,true);
+  traverse(false);
+  return traverse(true);
 }
