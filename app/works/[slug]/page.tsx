@@ -1,28 +1,32 @@
 import { notFound } from "next/navigation";
 import { workSeries } from "../../work-series-data";
+import { getApprovedWorkSeries } from "../../../lib/cms/public-release-reader";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return workSeries.map((series) => ({ slug: series.slug }));
 }
 
-export default function WorkSeriesPage({
+export default async function WorkSeriesPage({
   params,
 }: {
   params: {
     slug: string;
   };
 }) {
-  const series = workSeries.find((item) => item.slug === params.slug);
+  const publishedSeries = await getApprovedWorkSeries();
+  const series = publishedSeries.find((item) => item.slug === params.slug);
 
   if (!series) {
     notFound();
   }
 
-  const currentIndex = workSeries.findIndex((item) => item.slug === series.slug);
+  const currentIndex = publishedSeries.findIndex((item) => item.slug === series.slug);
   const previousSeries =
-    currentIndex > 0 ? workSeries[currentIndex - 1] : workSeries[workSeries.length - 1];
+    currentIndex > 0 ? publishedSeries[currentIndex - 1] : publishedSeries[publishedSeries.length - 1];
   const nextSeries =
-    currentIndex < workSeries.length - 1 ? workSeries[currentIndex + 1] : workSeries[0];
+    currentIndex < publishedSeries.length - 1 ? publishedSeries[currentIndex + 1] : publishedSeries[0];
 
   const heroWork = series.works[0];
   const otherWorks = series.works.slice(1);
