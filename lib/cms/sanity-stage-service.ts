@@ -310,12 +310,18 @@ export async function importExistingGalleryAsset(sourcePath: string) {
   }>({
     method: "POST",
     uri: "/assets/images/" + dataset + "/from-url",
+    // Source attribution is an HTTP query parameter in the Sanity Assets API;
+    // only url and filename belong in the JSON body.
+    query: {
+      sourceName: "Masumi Shiohara portfolio static gallery",
+      sourceId: sourcePath,
+      sourceUrl: input,
+    },
     body: {
       url: input,
       filename: sourcePath.split("/").at(-1),
-      sourceName: "Masumi Shiohara portfolio static gallery",
-      sourceId: sourcePath,
     },
+    timeout: 300000,
   });
   const assetId = response.document?._id;
   const assetMatch = assetId?.match(/^image-[A-Za-z0-9]+-(\d+)x(\d+)-(jpg|jpeg|png|webp)$/);
