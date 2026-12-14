@@ -118,6 +118,8 @@ export async function uploadApprovedOriginals({
     const a=library[key];
     if(!a?.file||!Number.isInteger(a.width)||!Number.isInteger(a.height))
       throw Error("この端末に元画像がありません: "+key.slice(0,18));
+    if(a.file.size<=0||a.file.size>32*1024*1024)
+      throw Error("元画像のサイズが安全上限を超えています。画像は勝手に縮小しません。");
     if(await digest(a.file)!==key.slice(6))
       throw Error("写真原本のSHA-256が一致しません: "+key.slice(0,18));
     // Already uploaded originals may be reused, not reuploaded.
