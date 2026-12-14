@@ -97,6 +97,12 @@ test("パスフレーズが短い場合やバックアップ未作成の状態�
 
 test("暗号化した写真原本・履歴をバックアップ、誤った鍵と改ざんを拒否して復元", async ({ page }) => {
   test.setTimeout(240_000);
+  const unapprovedPosts = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && !request.url().startsWith("data:")) {
+      unapprovedPosts.push(request.method() + " " + request.url());
+    }
+  });
   await page.goto("/ja/kanri-demo/visual/batch");
   const text = page.getByRole("textbox", { name: "キャプション MS-CS-001" });
   await text.fill("保存版Aのキャプション");
@@ -167,6 +173,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.reload();
   await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
     .toHaveValue("保存版Bのキャプション");
+  expect(unapprovedPosts).toEqual([]);
 });
 
 test("手作業を減らすため変更を6.5秒後に自動保存して再起動後も残す", async ({ page }) => {
