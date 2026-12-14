@@ -122,6 +122,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByLabel("バックアップ用パスフレーズ").fill("this-is-the-wrong-passphrase");
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
+  await expect(page.getByTestId("encrypted-backup-panel")).toHaveAttribute("aria-busy", "false");
   await expect(text).toHaveValue("保存版Bのキャプション");
 
   // Flip a byte in the first encrypted segment. The full archive stays on
@@ -144,6 +145,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
+  await expect(page.getByTestId("encrypted-backup-panel")).toHaveAttribute("aria-busy", "false");
   await expect(text).toHaveValue("保存版Bのキャプション");
 
   await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
