@@ -1,4 +1,7 @@
 import { test } from "node:test";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { applyPageCopyTree } from "../lib/cms/page-copy-transform.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { workSeries } from "../app/work-series-data.ts";
@@ -217,4 +220,40 @@ test("approved Sanity originals must have matching SHA1 ID, SHA256 receipt, byte
   assert.deepEqual(await assertOwnerApprovedAssets(secret,{},async()=>{
     throw Error("A hidden work was wrongly transferred.");
   }),{verified:0});
+});
+
+test("approved top/About/Exhibitions text is SSR substituted without changing markup",()=>{
+  const original=h("main",{className:"portfolioPage"},
+    h("h1",null,"Original Heading"),
+    h("p",{id:"text"},"Original paragraph"),
+    h("span",null,"Keep this text"),
+    h("a",{href:"/contact"},"Contact"));
+  const revised=applyPageCopyTree(original,{
+    "12":{from:"Original Heading",to:"新しい見出し"},
+    "15":{from:"Original paragraph",to:"Published by the owner."},
+  });
+  const html=renderToStaticMarkup(revised);
+  assert.match(html,/class="portfolioPage"/);
+  assert.match(html,/id="text"/);
+  assert.match(html,/新しい見出し/);
+  assert.match(html,/Published by the owner/);
+  assert.match(html,/href="\/contact"/);
+  assert.match(html,/Keep this text/);
+  assert.doesNotMatch(html,/Original paragraph/);
+  assert.match(renderToStaticMarkup(original),/Original paragraph/);
+});
+test("page-copy release rejects drifted, repeated or non-leaf source text without partial mutations",()=>{
+  const original=h("main",null,
+    h("h1",null,"Same title"),h("h2",null,"Same title"),
+    h("p",null,"Unedited"),h("p",null,h("em",null,"Nested text")));
+  assert.throws(()=>applyPageCopyTree(original,{
+    "1":{from:"Same title",to:"Wrong overwrite"},
+  }),/参照箇所/);
+  assert.throws(()=>applyPageCopyTree(original,{
+    "1":{from:"Missing source",to:"Text"},
+  }),/参照箇所/);
+  assert.throws(()=>applyPageCopyTree(original,{
+    "1":{from:"Nested text",to:"Cannot override descendants"},
+  }),/参照箇所/);
+  assert.match(renderToStaticMarkup(original),/Same title/);
 });
