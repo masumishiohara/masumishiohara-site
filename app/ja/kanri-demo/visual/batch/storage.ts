@@ -15,7 +15,7 @@ export type Revision = {
   label: string;
   catalog: Catalog;
 };
-type State = { head: string; history: Revision[]; published?: string };
+export type State = { head: string; history: Revision[]; published?: string };
 const empty: State = { head: "", history: [] };
 const name = "ms-gallery-v1";
 function open() {
