@@ -163,17 +163,24 @@ export function prepareImmutableRelease({
   if (!catalog || !Array.isArray(catalog.projects) ||
     catalog.projects.length > 200 || !assetMap ||
     typeof assetMap !== "object") throw Error("公開用の入力形式が不正です。");
+  // IMPORTANT: Never serialize private/hidden work metadata to a public
+  // Sanity document. Also derive the series cover from the current visible
+  // first work, not a stale original heroImage path.
   const result = copy(catalog);
-  for (const project of result.projects) {
-    project.heroImage = assetFor(project.heroImage, assetMap, staticImages);
+  result.projects = result.projects.map((project) => {
     if (!Array.isArray(project.works))
       throw Error("シリーズの画像一覧が不正です。");
-    for (const work of project.works) {
+    const visibleWorks = project.works.filter((work) => !work.hidden);
+    if (!visibleWorks.length) return null;
+    const publicProject = { ...project, works: visibleWorks };
+    for (const work of publicProject.works) {
       work.image = assetFor(work.image, assetMap, staticImages);
-      if (work.hidden !== true && !work.title?.trim())
+      if (!work.title?.trim())
         throw Error("公開対象作品のタイトルが未入力です: " + work.id);
     }
-  }
+    publicProject.heroImage = publicProject.works[0].image;
+    return publicProject;
+  }).filter((p): p is NonNullable<typeof p> => p !== null);
   const errors = inspectReleaseCatalog(result, staticImages, originalIds);
   if (errors.length) throw Error(errors[0]);
   const catalogJson = JSON.stringify(result);
