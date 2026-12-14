@@ -1,9 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { baseline, validate, type Catalog, type Library } from "./catalog";
 import { makeFreeReleasePlan } from "./free-release-plan";
 import styles from "./batch.module.css";
+import { verify } from "./storage";
+import {
+  readSimulation, restorePreviousSimulation, simulatePublication,
+  type SimulationState,
+} from "./browser-release-simulator";
 
 type PublicAudit = {
   available: boolean; staticWorks: number; staticSeries: number;
@@ -26,7 +31,24 @@ export default function FreePublishPanel({
   const [busy, setBusy] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [reviewed, setReviewed] = useState(false);
+  const [reviewedCatalog, setReviewedCatalog] = useState<Catalog | null>(null);
+  const [sim, setSim] = useState<SimulationState | null>(null);
+  const [simProgress, setSimProgress] = useState("");
+  const reviewMatches = reviewed && reviewedCatalog === catalog;
   const [message, setMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    readSimulation().then((found) => {
+      if (active) setSim(found);
+    }).catch(() => {
+      if (active) setMessage("テスト公開の記録を読み込めません。");
+    });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    setReviewed(false);
+    setReviewedCatalog(null);
+  }, [catalog]);
 
   async function auditSanity() {
     if (busy) return;
@@ -47,7 +69,7 @@ export default function FreePublishPanel({
   }
 
   async function exportReview() {
-    if (busy || dirty || !saved || !reviewed ||
+    if (busy || dirty || !saved || !reviewMatches ||
       plan.errorMessages.length || !plan.changes.length) return;
     setBusy(true);
     try {
@@ -79,6 +101,45 @@ export default function FreePublishPanel({
     } finally { setBusy(false); }
   }
 
+
+  async function runRehearsal(injectFailure: boolean) {
+    if (busy || dirty || !saved || !reviewMatches ||
+      plan.errorMessages.length || !plan.changes.length || !sim) return;
+    setBusy(true);
+    setSimProgress("178点の既存写真と追加作品のSHA-256を検証しています。");
+    try {
+      await verify(catalog, library, (n, total) =>
+        setSimProgress("写真原本を検証 " + n + " / " + total));
+      const state = await simulatePublication(
+        catalog, library, sim.pointer?.rev ?? null, injectFailure);
+      setSim(state);
+      setMessage("端末内のテスト公開に成功。公開版 " +
+        (state.pointer?.active || "").slice(0, 12) +
+        "。Sanityや本番には何も送信していません。");
+    } catch (error) {
+      // The mock transaction intentionally aborts before pointer commit.
+      const observed = await readSimulation().catch(() => sim);
+      setSim(observed);
+      setMessage(error instanceof Error ? "テスト公開を中断：" + error.message :
+        "テスト公開を中断しました。");
+    } finally {
+      setSimProgress("");
+      setBusy(false);
+    }
+  }
+  async function undoRehearsal() {
+    if (busy || !sim?.pointer) return;
+    setBusy(true);
+    try {
+      const state = await restorePreviousSimulation(
+        sim.pointer.rev, library);
+      setSim(state);
+      setMessage("テスト公開を直前の正常な状態に戻しました。本番は未変更です。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "復元に失敗しました。");
+    } finally { setBusy(false); }
+  }
+
   return (
     <section className={styles.library} id="sanity-free-release"
       aria-label="無料プランでの公開前確認" data-testid="free-release-panel">
@@ -93,7 +154,7 @@ export default function FreePublishPanel({
           公開Sanityの登録件数だけを確認
         </button>
         <button data-testid="view-local-diff"
-          onClick={() => { setShowReview((v) => !v); setReviewed(false); }}>
+          onClick={() => { setShowReview((v) => !v); setReviewed(false); setReviewedCatalog(null); }}>
           {showReview ? "差分一覧を閉じる" : "公開前の差分一覧を見る"}
         </button>
       </div>
@@ -144,17 +205,57 @@ export default function FreePublishPanel({
       )}
       <div className={styles.toolbar}>
         <label>
-          <input type="checkbox" data-testid="review-confirmation" checked={reviewed}
-            onChange={(event) => setReviewed(event.target.checked)} />
+          <input type="checkbox" data-testid="review-confirmation" checked={reviewMatches}
+            onChange={(event) => {
+              setReviewed(event.target.checked);
+              setReviewedCatalog(event.target.checked ? catalog : null);
+            }} />
           差分と写真のページ全体表示を確認した（まだ公開を承認する操作ではありません）
         </label>
         <button data-testid="export-local-release-review"
-          disabled={busy || dirty || !saved || !reviewed ||
+          disabled={busy || dirty || !saved || !reviewMatches ||
             plan.errorMessages.length > 0 || !plan.changes.length}
           onClick={exportReview}>
           公開候補の差分をローカルファイルに保存
         </button>
       </div>
+
+      <fieldset data-testid="publication-rehearsal" disabled={busy}>
+        <legend>公開・復元のリハーサル（端末内のみ・本番書き込みなし）</legend>
+        <p>
+          写真原本のSHA-256を全件確認してから、公開版全体を一度に切り替える処理を
+          IndexedDB内で再現します。故障を注入した場合でも、旧版への参照を維持します。
+          <strong>これは実際のSanity公開ではありません。</strong>
+        </p>
+        <p data-testid="sim-publish-status">
+          {sim
+            ? "テスト公開版：" + (sim.pointer?.active ? sim.pointer.active.slice(0, 16) : "静的サイトの既存版") +
+              " ／ テスト履歴：" + sim.releaseCount + "版"
+            : "テスト公開の状態を確認中…"}
+        </p>
+        <div className={styles.toolbar}>
+          <button data-testid="sim-publish" onClick={() => runRehearsal(false)}
+            disabled={!sim || dirty || !saved || !reviewMatches ||
+              plan.errorMessages.length > 0 || !plan.changes.length}>
+            原本を照合してテスト公開
+          </button>
+          {process.env.NODE_ENV !== "production" && (
+            <button data-testid="sim-fail" onClick={() => runRehearsal(true)}
+              disabled={!sim || dirty || !saved || !reviewMatches ||
+                plan.errorMessages.length > 0 || !plan.changes.length}>
+              公開途中の故障を再現
+            </button>
+          )}
+          <button data-testid="sim-rollback" onClick={undoRehearsal}
+            disabled={!sim?.pointer}>
+            直前のテスト公開版へ復元
+          </button>
+        </div>
+        {simProgress && <p role="status" data-testid="sim-progress">{simProgress}</p>}
+        <small>公開処理はこのブラウザ内で完結します。Sanity productionへの正式公開は
+          別途所有者が承認するまで無効です。</small>
+      </fieldset>
+
       <p role="status">{message}</p>
       <small>
         出力したJSONは参照・審査用であり、Sanityへの公開処理を行うファイルではありません。
