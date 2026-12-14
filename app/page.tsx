@@ -1,6 +1,7 @@
 import { approvedHomeHero as approved, frameStyle, photoStyle } from "./home-hero";
 import type { Metadata } from "next";
 import { workSeries } from "./work-series-data";
+import { getApprovedWorkSeries } from "../lib/cms/public-release-reader";
 import { mailtoHref, siteConfig } from "./site-config";
 import styles from "./page.module.css";
 
@@ -63,7 +64,14 @@ const jsonLd = {
   },
 };
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+export default async function Home() {
+  const publishedSeries = await getApprovedWorkSeries();
+  const primarySeries = publishedSeries.find((s) => s.slug === "black-ground-botanical-works") ?? publishedSeries[0];
+  const canvasSeries = publishedSeries.find((s) => s.slug === "canvas-botanical-studies") ?? publishedSeries[1] ?? publishedSeries[0];
+  const vellumSeries = publishedSeries.find((s) => s.slug === "vellum-fruit-studies") ?? publishedSeries[2] ?? publishedSeries[0];
+  const featuredSeries = publishedSeries.slice(0, 6);
+  const quietSeries = publishedSeries.slice(6, 12);
   return (
     <main className={styles.homePage}>
       <script
