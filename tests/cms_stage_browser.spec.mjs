@@ -281,6 +281,8 @@ test("新規100作品を一括追加し178原本と全278点を暗号化保存�
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("278点",{timeout:300_000});
   await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
+  // Restoring a complete backup intentionally resets the selected series.
+  await page.getByLabel("対象シリーズ").selectOption("qa47");
   await expect(page.getByLabel("キャプション QA47-001")).not.toHaveValue("TEMPORARY-CAPTION-AFTER-ARCHIVE");
   await page.reload();
   await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
