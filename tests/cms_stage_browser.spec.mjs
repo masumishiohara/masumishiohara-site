@@ -225,3 +225,64 @@ test("178原本を全点照合してローカルテスト公開、途中失敗�
   await expect(page.getByTestId("sim-publish-status")).toContainText(one.match(/テスト公開版：([a-f0-9]+)/)[1]);
   expect(sends).toEqual([]);
 });
+
+
+test("新規100作品を一括追加し178原本と全278点を暗号化保存・復元できる",async({page})=>{
+  test.setTimeout(420_000);
+  const posts=[];
+  page.on("request",req=>{
+    if(req.method()!=="GET"&&!req.url().startsWith("data:"))
+      posts.push(req.method()+" "+req.url());
+  });
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await page.getByText("プロジェクト追加",{exact:true}).click();
+  await page.getByLabel("新規コード").fill("QA47");
+  await page.getByLabel("新規英語名").fill("Temporary synthetic upload test");
+  await page.getByLabel("新規日本語名").fill("隔離された試験用画像");
+  await page.getByRole("button",{name:"プロジェクトを作成"}).click();
+  const initial=await page.getByText("13 系列 ／ 178 点",{exact:true}).count();
+  expect(initial).toBeGreaterThan(0);
+  await page.getByLabel("一括画像").evaluate(async(input)=>{
+    const files=new DataTransfer();
+    for(let i=1;i<=100;i++){
+      const canvas=document.createElement("canvas");
+      canvas.width=16;canvas.height=16;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="rgb("+i+","+(255-i)+","+(i%100)+")";
+      ctx.fillRect(0,0,16,16);
+      const blob=await new Promise(ok=>canvas.toBlob(ok,"image/png"));
+      if(!blob)throw Error("Canvas synthetic PNG generation failed");
+      files.items.add(new File([blob],
+        "QA47-"+String(i).padStart(3,"0")+".png",{type:"image/png"}));
+    }
+    input.parentElement.dispatchEvent(new DragEvent("drop",{
+      dataTransfer:files,bubbles:true,cancelable:true,
+    }));
+  });
+  await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible({timeout:90000});
+  await page.getByRole("button",{name:"一括保存",exact:true}).click();
+  await expect(page.getByTestId("free-release-summary")).toContainText("278作品");
+  const secret="qa-100-batch-encrypted-2026";
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByLabel("確認用のパスフレーズ").fill(secret);
+  const download=page.waitForEvent("download",{timeout:300_000});
+  await page.getByTestId("export-encrypted-backup").click();
+  const archive=await download;
+  const filePath=await archive.path();
+  expect(archive.suggestedFilename()).toMatch(/\.mscms$/);
+  const totalSize=(await fs.stat(filePath)).size;
+  expect(totalSize).toBeGreaterThan(170*1024*1024);
+  const first=page.getByLabel("キャプション QA47-001");
+  await first.fill("TEMPORARY-CAPTION-AFTER-ARCHIVE");
+  await page.getByRole("button",{name:"一括保存",exact:true}).click();
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(filePath);
+  await page.getByRole("checkbox",{name:"現在の下書きを置き換えることを確認"}).check();
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("278点",{timeout:300_000});
+  await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
+  await expect(page.getByLabel("キャプション QA47-001")).not.toHaveValue("TEMPORARY-CAPTION-AFTER-ARCHIVE");
+  await page.reload();
+  await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
+  expect(posts).toEqual([]);
+});
