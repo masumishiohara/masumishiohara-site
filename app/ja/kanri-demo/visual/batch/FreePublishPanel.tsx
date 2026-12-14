@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { baseline, validate, type Catalog, type Library } from "./catalog";
 import { makeFreeReleasePlan } from "./free-release-plan";
 import styles from "./batch.module.css";
+import ProductionReleasePanel from "./ProductionReleasePanel";
 import { verify } from "./storage";
 import {
   readSimulation, restorePreviousSimulation, simulatePublication,
@@ -17,9 +18,10 @@ type PublicAudit = {
 };
 
 export default function FreePublishPanel({
-  catalog, library, dirty, saved,
+  catalog, library, dirty, saved, backedUp, commit,
 }: {
   catalog: Catalog; library: Library; dirty: boolean; saved: boolean;
+  backedUp: boolean; commit: string;
 }) {
   const verification = useMemo(() => validate(catalog, library), [catalog, library]);
   const plan = useMemo(
@@ -258,6 +260,9 @@ export default function FreePublishPanel({
           別途所有者が承認するまで無効です。</small>
       </fieldset>
 
+      <ProductionReleasePanel catalog={catalog} library={library}
+        dirty={dirty} saved={saved} reviewed={reviewMatches}
+        backedUp={backedUp} commit={commit} />
       <p role="status">{message}</p>
       <small>
         出力したJSONは参照・審査用であり、Sanityへの公開処理を行うファイルではありません。
