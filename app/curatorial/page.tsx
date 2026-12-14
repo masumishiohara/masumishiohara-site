@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -61,8 +62,9 @@ const exhibitionUses = [
   "Editorial still life, maison visual culture, and quiet luxury context",
 ];
 
-export default function CuratorialPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function CuratorialPage() {
+  return await applyApprovedPageCopy("/curatorial", (
     <main className={styles.curatorialPage}>
       <section className={styles.hero} aria-labelledby="curatorial-title">
         <div>
@@ -147,5 +149,5 @@ export default function CuratorialPage() {
         <a className={styles.primaryCta} href={mailtoHref("Curatorial enquiry for Masumi Shiohara")}>Contact</a>
       </section>
     </main>
-  );
+  ));
 }
