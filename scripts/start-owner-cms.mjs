@@ -88,7 +88,6 @@ async function bootServer(secret) {
     }
     // No credential ever appears in a URL, browser history, or Next.js logs.
     const form = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
-      '<meta name="referrer" content="no-referrer">' +
       '<title>作品管理室へ安全に接続</title>' +
       '<style>body{font:18px/1.7 system-ui;max-width:660px;margin:10vh auto;color:#204c3c}</style>' +
       '<h1>作品管理室に接続しています</h1>' +
@@ -100,7 +99,8 @@ async function bootServer(secret) {
     response.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
-      "Referrer-Policy": "no-referrer",
+      // The bootstrap URL is token-free. Retain the real Origin header on
+      // a same-site Chrome POST; no-referrer would turn Origin into "null".
       "X-Frame-Options": "DENY",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action " + SITE + "; base-uri 'none'",
