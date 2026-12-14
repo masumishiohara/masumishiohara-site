@@ -101,7 +101,7 @@ export default function BackupPanel({
   }
 
   return (
-    <section className={styles.library} data-testid="encrypted-backup-panel"
+    <section id="encrypted-backup" className={styles.library} data-testid="encrypted-backup-panel"
       aria-label="暗号化バックアップと復元" aria-busy={running}>
       <h2>非公開の暗号化バックアップと復元（無料・ローカル保存）</h2>
       <p>
