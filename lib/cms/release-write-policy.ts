@@ -34,3 +34,13 @@ export function matchesProductionReleaseCommit(
     typeof requested === "string" &&
     requested === env.VERCEL_GIT_COMMIT_SHA;
 }
+
+/** Both publication and restoration must originate from the deployed editor. */
+export function isReleaseMutationOnCurrentDeployment(
+  action: unknown,
+  requestedSha: unknown,
+  env: ReleaseEnvironment = process.env,
+): boolean {
+  return (action === "publish" || action === "restore") &&
+    matchesProductionReleaseCommit(requestedSha, env);
+}

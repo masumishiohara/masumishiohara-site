@@ -1,5 +1,14 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-15：公開・復元・画像転送前のデプロイ版照合を統一
+
+- **追加発見：** 前回の`siteCommit`チェックは正式「公開」には適用されていたが、正式「復元」では省略されていた。また画像原本をSanityの公開アセットへ送る直前には、画面が現デプロイと一致するかのチェックがなかった。
+- **修正：** `lib/cms/release-write-policy.ts` に公開・復元両方に適用する`isReleaseMutationOnCurrentDeployment`を追加。`app/api/owner/cms/release/route.ts`は両操作でAPI書込み前に実デプロイSHA一致を強制。GETは秘密ではないデプロイSHAを所有者だけに返す。
+- **画像転送の事故防止：** `ProductionReleasePanel.tsx`は公開モードが有効でも管理画面のSHAが異なる場合、送信・公開・復元の操作を表示せず、現行デプロイとの再照合で失敗時は中断する。復元要求に`siteCommit`を同梱する。
+- **回帰試験：** `tests/cms_release_write_policy.test.mjs`に公開・復元の両方が欠損/異なるデプロイSHAを拒否するテストを追加。最新HEADのCI・TypeScript・Playwrightの結果が出るまでは完了扱いしない。
+- **安全境界：** PR #50はDraft。main、Vercel Production、Sanity production、既存画像原本を変更しない。所有者が別途承認するまで実Sanityへの公開/復元は禁止。次は新HEADのGitHub Actions全件結果を検査する。
+
+
 ## 2026-12-15 — Eternal Mode PHASE FINAL 継続：本番公開APIをfail-closedに強化
 
 ### 発見した障害

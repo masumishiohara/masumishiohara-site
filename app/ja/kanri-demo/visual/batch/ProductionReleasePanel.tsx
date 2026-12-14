@@ -11,7 +11,7 @@ import type { CmsAssetMap } from "../../../../../lib/cms/stage-plan";
 import styles from "./batch.module.css";
 
 type Gate={
-  productionWritesEnabled:boolean;liveSource?:string;
+  productionWritesEnabled:boolean;liveSource?:string;deploymentCommit?:string;
   currentReleaseId?:string|null;previousReleaseId?:string|null;
   revision?:string|null;
 };
@@ -39,6 +39,8 @@ export default function ProductionReleasePanel({
   reviewed:boolean;backedUp:boolean;commit:string;
 }) {
   const [gate,setGate]=useState<Gate|null>(null);
+  const deploymentMatches=gate?.productionWritesEnabled===true &&
+    gate.deploymentCommit===commit;
   const [map,setMap]=useState<CmsAssetMap>({});
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -75,6 +77,8 @@ export default function ProductionReleasePanel({
     if(!response.ok)throw Error("公開ポインタを確認できません。");
     const updated=await response.json() as Gate;
     setGate(updated);
+    if (!updated.productionWritesEnabled || updated.deploymentCommit!==commit)
+      throw Error("管理画面と公開サーバーの版が一致しません。ページを再読み込みしてください。");
     return updated;
   }
   async function run(action:()=>Promise<void>){
@@ -153,7 +157,7 @@ export default function ProductionReleasePanel({
         body:JSON.stringify({
           action:"restore",expectedRevision:current.revision??null,
           targetReleaseId:current.previousReleaseId??null,
-          ownerConfirmation:"restore-exact-revision",
+          ownerConfirmation:"restore-exact-revision",siteCommit:commit,
         }),
       });
       const result=await res.json();
@@ -170,11 +174,13 @@ export default function ProductionReleasePanel({
       <p><strong>本番サイトには現在何も反映しません。</strong>
         保存と暗号化バックアップ、全ページでの目視確認が完了するまで公開できません。</p>
       <p data-testid="live-release-status">
-        {gate?.productionWritesEnabled
-          ? "所有者の公開モードが有効です。現在の公開版："+(gate.currentReleaseId??"既存静的サイト")
-          : "本番公開は禁止されています（所有者の最終承認待ち）。"}
+        {deploymentMatches
+          ? "所有者の公開モードが有効です。現在の公開版："+(gate?.currentReleaseId??"既存静的サイト")
+          : gate?.productionWritesEnabled
+            ? "管理画面と公開サーバーのバージョンが異なります。再読み込みが必要です。"
+            : "本番公開は禁止されています（所有者の最終承認待ち）。"}
       </p>
-      {gate?.productionWritesEnabled && (
+      {deploymentMatches && (
         <>
           <p>注意：Sanity Freeは公開データセットです。<strong>画像アップロード時点で、
             公開用画像URLは第三者から参照可能になります。</strong></p>

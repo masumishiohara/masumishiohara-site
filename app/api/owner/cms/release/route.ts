@@ -11,7 +11,7 @@ import {
 import { createOwnerApprovedSanityRepository } from "../../../../../lib/cms/sanity-release-repository";
 import { assertOwnerApprovedAssets } from "../../../../../lib/cms/approved-asset-check";
 import { createClient } from "next-sanity";
-import { isProductionReleaseReady, matchesProductionReleaseCommit } from "../../../../../lib/cms/release-write-policy";
+import { isProductionReleaseReady, isReleaseMutationOnCurrentDeployment } from "../../../../../lib/cms/release-write-policy";
 import type { CmsCatalog, CmsAssetMap } from "../../../../../lib/cms/stage-plan";
 
 export const runtime = "nodejs";
@@ -42,6 +42,7 @@ export async function GET() {
   const pointer=await createOwnerApprovedSanityRepository().pointer();
   return Response.json({
     productionWritesEnabled:true,
+    deploymentCommit:process.env.VERCEL_GIT_COMMIT_SHA,
     currentReleaseId:pointer?.releaseId??null,
     previousReleaseId:pointer?.previousReleaseId??null,
     revision:pointer?._rev??null,
@@ -72,6 +73,12 @@ export async function POST(request:Request) {
       {status:400,headers});
   }
   try {
+    // A deployment change invalidates BOTH publication and restoration.
+    // Reject before creating a repository or mutating any Sanity documents.
+    if ((body.action === "publish" || body.action === "restore") &&
+        !isReleaseMutationOnCurrentDeployment(body.action, body.siteCommit))
+      return Response.json({error:"管理画面と公開サーバーの版が一致しません。"},
+        {status:409,headers});
     const repo=createOwnerApprovedSanityRepository();
     if(body.action==="publish"){
       if(body.backupConfirmed!==true || body.ownerConfirmation!=="publish-exact-revision" ||
@@ -85,9 +92,6 @@ export async function POST(request:Request) {
       if(!catalog || typeof catalog!=="object" ||
         !assetMap || typeof assetMap!=="object")
         throw Error("カタログまたは画像照合情報がありません。");
-      if(!matchesProductionReleaseCommit(body.siteCommit))
-        return Response.json({error:"管理画面と公開サーバーの版が一致しません。"},
-          {status:409,headers});
       const snapshot=prepareImmutableRelease({
         catalog,assetMap,staticImages:originals,originalIds,
       });

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   isProductionReleaseReady,
   matchesProductionReleaseCommit,
+  isReleaseMutationOnCurrentDeployment,
 } from "../lib/cms/release-write-policy.ts";
 
 const sha = "a".repeat(40);
@@ -35,4 +36,17 @@ test("release request must identify exactly the deployed commit", () => {
   assert.equal(matchesProductionReleaseCommit(null, valid), false);
   assert.equal(matchesProductionReleaseCommit(sha, { ...valid, VERCEL_GIT_COMMIT_SHA: undefined }), false);
   assert.equal(matchesProductionReleaseCommit(sha, { ...valid, VERCEL_ENV: "preview" }), false);
+});
+
+test("both publication and restoration reject stale, unknown or absent deployments", () => {
+  for (const action of ["publish", "restore"]) {
+    assert.equal(isReleaseMutationOnCurrentDeployment(action, sha, valid), true, action);
+    assert.equal(isReleaseMutationOnCurrentDeployment(action, "b".repeat(40), valid), false, action);
+    assert.equal(isReleaseMutationOnCurrentDeployment(action, undefined, valid), false, action);
+    assert.equal(isReleaseMutationOnCurrentDeployment(action, sha,
+      { ...valid, VERCEL_GIT_COMMIT_SHA: undefined }), false, action);
+    assert.equal(isReleaseMutationOnCurrentDeployment(action, sha,
+      { ...valid, VERCEL_ENV: "preview" }), false, action);
+  }
+  assert.equal(isReleaseMutationOnCurrentDeployment("upload", sha, valid), false);
 });
