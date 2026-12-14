@@ -45,13 +45,15 @@ Draft PR：[#50](https://github.com/masumishiohara/masumishiohara-site/pull/50)
 
 ## 実施したテストと記録
 
-- 従来の無料CMS Playwright **7/7成功**：下書き、174+画像（正しくは178点）原本バックアップ、誤鍵・改ざん拒否、復元、5列TSV、自動保存、認証境界。
+- 従来の無料CMS Playwright **7/7成功**：下書き、178点の原本バックアップ、誤鍵・改ざん拒否、復元、5列TSV、自動保存、認証境界。
 - 今回追加：**178点の画像原本照合＋ローカル公開／故障注入／ロールバックのブラウザテスト成功**。別途、**新規100点のテスト画像を登録し、合計278画像の暗号化バックアップ・復元を成功**。
 - 今回追加：**正式公開APIの許可前403、実ページ47点の公開状態維持**のブラウザテスト成功。
 - Node/esbuild **公開版署名・一括100新規点・atomic rollback・非公開作品の除外・Sanity原本メタデータ照合・サーバー側文章置換**の単体テスト **10/10成功**。
 - 既存の静的モデル＋GitHubオーナー認証 **9/9成功**（前回）。型検査 `npx tsc --noEmit --incremental false` は最新開発中ブランチで成功。
 - **実Productionの全25ルート×PC/スマホ=50フルページをリードオンリーで撮影**：HTTP200 50件、画像読込失敗0件。 `scripts/capture_cms_production_baseline.mjs` と `artifacts/cms-live-baseline/manifest.json`。GitHub Actionsではスクリーンショットをartifactに保存。
 - 全ページの見た目と画像の保護を比較する追加スクリプト：`scripts/compare_cms_baselines.mjs`。本番と開発ビルドで画像・レイアウト・表示一致を比較する。
+- **2026-12-14 実測（ローカルproductionビルド）：** 実サイト25ルート×PC/スマホ=50枚と、開発ブランチのproductionビルドを同じ条件で撮影し、`scripts/compare_cms_baselines.mjs`でページ全体を比較。**50/50件すべて有意な画像差分0件・レイアウト高さ完全一致・画像読込エラー0件**。スクリーンショットのファイルバイナリSHA-256が一致するとは限らないため、ピクセル・表示寸法を評価。結果は`artifacts/cms-comparison/report.json`（開発環境）に記録。
+- **本番相当のNext.js 14.2.5ビルドが成功。** 4GBの小型開発サンドボックスで並列ビルド時にVMが再起動したため、`next.config.js`の`experimental.cpus:1`と`NODE_OPTIONS=--max-old-space-size=2048`を用いて再試行し成功。Productionデプロイなし。
 - CI: `.github/workflows/cms-unified-stage.yml`（無料CMS+公開版mockテスト+50実画面キャプチャ）と `.github/workflows/bulk-review.yml`（100点一括追加、約60ルート表示とBefore/After）。**最新headでのCI結果は最終確認して更新すること。**
 
 ## 未検証・最終承認待ち（完成と称してはいけない）
