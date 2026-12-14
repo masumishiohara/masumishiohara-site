@@ -11,6 +11,7 @@ import {
 import { createOwnerApprovedSanityRepository } from "../../../../../lib/cms/sanity-release-repository";
 import { assertOwnerApprovedAssets } from "../../../../../lib/cms/approved-asset-check";
 import { createClient } from "next-sanity";
+import { isProductionReleaseReady, matchesProductionReleaseCommit } from "../../../../../lib/cms/release-write-policy";
 import type { CmsCatalog, CmsAssetMap } from "../../../../../lib/cms/stage-plan";
 
 export const runtime = "nodejs";
@@ -21,13 +22,10 @@ const headers = { "Cache-Control": "no-store",
 const originalIds=workSeries.flatMap((p)=>p.works.map((w)=>w.id));
 const context={staticImages:originals,originalIds};
 
-/** The opt-in requires a separate owner-approved Production deployment. */
+/** Publish and rollback are disabled unless the exact production deploy
+ * and owner-approved server configuration can be independently verified. */
 function enabled() {
-  return process.env.NODE_ENV==="production" &&
-    process.env.VERCEL_ENV==="production" &&
-    process.env.CMS_SANITY_RELEASE_WRITES==="owner-approved-production" &&
-    process.env.CMS_SITE_RELEASE_SOURCE==="sanity-release-pointer" &&
-    !!process.env.SANITY_CMS_RELEASE_TOKEN;
+  return isProductionReleaseReady();
 }
 function deny() {
   return Response.json({productionWritesEnabled:false,
@@ -87,8 +85,7 @@ export async function POST(request:Request) {
       if(!catalog || typeof catalog!=="object" ||
         !assetMap || typeof assetMap!=="object")
         throw Error("カタログまたは画像照合情報がありません。");
-      if(process.env.VERCEL_GIT_COMMIT_SHA &&
-        body.siteCommit!==process.env.VERCEL_GIT_COMMIT_SHA)
+      if(!matchesProductionReleaseCommit(body.siteCommit))
         return Response.json({error:"管理画面と公開サーバーの版が一致しません。"},
           {status:409,headers});
       const snapshot=prepareImmutableRelease({
