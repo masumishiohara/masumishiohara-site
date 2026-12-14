@@ -4,6 +4,7 @@ import {
   type WorkSeries,
 } from "../../../../work-series-data";
 import originals from "./inventory.json";
+import { isValidProjectSlug } from "../../../../../lib/cms/project-identifiers";
 
 export type Item = WorkItem & {
   titleJa?: string;
@@ -123,7 +124,7 @@ export function validate(c: Catalog, library: Library) {
     if (captions.has(w.title) && captions.get(w.title) !== w.id)
       warnings.push("タイトル取り違えの可能性 " + w.id);
   for (const p of c.projects) {
-    if (slugs.has(p.slug) || !/^[a-z0-9-]+$/.test(p.slug) || !p.title.trim())
+    if (slugs.has(p.slug) || !isValidProjectSlug(p.slug) || !p.title.trim())
       errors.push("プロジェクト設定不備 " + p.slug);
     slugs.add(p.slug);
     if (!visible(p).length) errors.push("掲載作品なし " + p.code);
