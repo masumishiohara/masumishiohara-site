@@ -1,57 +1,82 @@
-# Issue #47 — Sanity Free統合CMS 開発チェックポイント
+# Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
-更新日：2026-12-14（日本時間）  
-統合ブランチ：`feat/issue47-unified-sanity-stage-20261214`  
+最終更新：2026年12月14日 JST  
+作業ブランチ：`feat/issue47-unified-sanity-stage-20261214`  
 Draft PR：[#50](https://github.com/masumishiohara/masumishiohara-site/pull/50)  
-親Issue：[#47](https://github.com/masumishiohara/masumishiohara-site/issues/47)  
-過去の別実装：PR #48 / PR #49（単純マージしない）
+親Issue：[#47](https://github.com/masumishiohara/masumishiohara-site/issues/47)
 
-## 重要な無料プラン運用方針
+## 絶対的な境界条件
 
-- Sanity Freeには**Privateデータセットがない**ため、未公開の写真、文章、キャプション、下書き履歴をSanityへ送らない。
-- 非公開の編集は所有者のブラウザ内IndexedDBに保存。**IndexedDBの保存内容自体は暗号化されない**ので、端末の利用者権限とバックアップ管理は必須。
-- 写真原本、追加原本、日英文章、プロジェクト、保存履歴はAES-256-GCMによるパスフレーズ付き`.mscms`ファイルに暗号化して保存・復元できる。
-- 発表前の下書きはSanity Freeの公開データセットへ絶対に登録しない。サーバー側 `/api/owner/cms` / `/api/owner/cms/upload` **全POSTは403で拒否**。GETの公開済みSanity監査だけを許す。
-- 現在公開中の作品ページはGitHub静的データが中心（12系列・178作品）。Sanity productionは1系列・1作品（`MS-BG-001`）だけ。Sanityに全178点が入っていると誤認しない。
-- Production、main、既存作品、Sanity productionには一切書き込まない。実公開機能はユーザー承認まで実装検証の対象外として明示する。
+- **main・Production・Sanity production・178点の作品原本を変更しない。** 一連の開発はDraft PR #50のみ。
+- 無料Sanityのデータセットは公開状態なので、**未承認の写真や文章を絶対にアップロードしない。** 現在のSanityには既存1系列・1作品しかなく、公開サイトの12系列・178作品は静的なGitHubソースが基準。
+- 編集下書きはIndexedDB（ブラウザ内：**それ自体は暗号化されていない**）。写真原本と日英文章・履歴の外部バックアップはパスフレーズ付きAES-256-GCMファイル`.mscms`を端末にダウンロードする方式。
+- `/api/owner/cms` と `/api/owner/cms/upload` のPOSTは常に403。別の**正式公開専用API** `/api/owner/cms/release` も**所有者の別途最終承認があり、本番サーバーで4つの設定が揃うまで403**。現在のProductionには設定していない。
+- 書き込み用認証情報を公開JS・GitHub・ログに含めない。既存OAuth認証・canonical host制約とVercel Preview 404を解除しない。
+- PR #48と#49を個別にmainへマージしない。一本化はPR #50だけを基準とする。
 
-## 実際に実装した機能
+## 既存管理画面を引き継いだ機能
 
-- [x] PR #49の視覚的な一括作品管理UIを引き継ぎ、PR #48の5列（日英）TSV一括編集を統合。管理画面を重複させない。
-- [x] 既存12系列178点の選択、1/10/50/100点の画像登録、並び替え、移動、複製、非公開、編集前後の全ページ比較（PC・スマホ）、本文変更を維持。
-- [x] 管理画面で一括保存・履歴・復元に加えて、操作から6.5秒後の**IndexedDB自動保存**を追加。保存エラーは同じスナップショットで無限再試行しない。
-- [x] `encrypted-backup.ts` に、PBKDF2-SHA-256（31万回）＋AES-256-GCM（各ブロック独立 nonce/AAD）のバックアップ生成・検証・原本込みの復号・ブラウザ内のトランザクション復元を実装。
-- [x] 保存した既存原本と新規原本のSHA-256を検証し、圧縮・変形なしにバックアップファイルへ収録。復元は全件認証・一致確認が終わる前にIndexedDBへ書かない。
-- [x] バックアップ復元前の状態をリカバリー用スロットに保持し、ブラウザから取り込み前に戻せる機能を実装。
-- [x] `free-release-plan.ts` と `FreePublishPanel.tsx` に、作品・シリーズ・ページの変更前後差分を**ブラウザ内だけで生成**する確認画面を追加。
-- [x] 差分のローカルJSONエクスポート（公開用ではない）。ユーザーによるチェックと保存済み下書きが必要。**画像原本の外部転送はしない。**
-- [x] 不要になった有料Privateテスト用のUI・Sanityステージング書込みサービス・スキーマを削除。
-- [x] Sanity productionは書込トークンを使わない**公開済み件数の読み取り専用監査**に限定。
-- [x] GitHub OAuth・管理画面の保護、既存トップ画像専用管理室を維持。
+- [x] 12系列・178作品と将来の100点以上の作品を扱う**単一の管理画面**：`/ja/kanri-demo/visual/batch`。
+- [x] 1/10/50/100点登録、一括画像差し替え、ID/ファイル名照合、誤差し替え防止、ドラッグ＆ドロップ、並び替え、シリーズ間移動、複製、非公開切替。
+- [x] 5列TSVによる日本語/英語タイトル・キャプションの一括編集、ページ文章・ステートメント編集。
+- [x] **ページ全体**のBefore/After、PCとスマホ表示、作品クリック選択。変更前後の写真を別の生成画像に置き換えない。
+- [x] 6.5秒後の自動IndexedDB保存、手動一括保存、履歴・競合検出・復元。
+- [x] **既存178枚（約183MB）を含む原本バックアップ**。さらに100枚の合成画像を一時的に追加して全278枚のバックアップ・復元をブラウザ上でテスト（合成画像はテスト内限定、実サイトでは使用しない）。改ざん・誤パスフレーズ拒否、ロールバック、漏洩するPOSTがないことを検証。
+- [x] サイトの公開前に作品・シリーズ・文章の差分一覧を表示し、端末内に審査用JSONを書き出せる。
 
-## 検証の実績と未検証
+## 今回追加した「正式公開・復元」の開発成果
 
-- 旧PR #49の全面ブラウザ回帰：100点登録/比較などに成功した記録がある。統合以前のものは統合版の成功と区別する。
-- **無料プラン版Playwright/Chromium 7/7成功（2026-12-14、約1.4分）**：一括管理画面、全Sanity POST拒否、公開データの読取専用監査、5列TSVとローカル公開差分、パスフレーズ制約、**178点の写真原本入り約183MB暗号化バックアップ**、誤パスフレーズ・改ざん拒否、正常復元と取込前へのロールバック、6.5秒後の自動保存とリロード復元を実ブラウザで確認。暗号化バックアップの操作中に未承認のPOST送信がないことも確認。
-- **静的モデル5件＋既存オーナー認証4件＝計9/9成功**。ローカル型検査 `npx tsc --noEmit --incremental false` とNext.js 14.2.5の `npm run build` も成功。
-- PR #49由来のPortfolio全ページブラウザ回帰は、追加された自動保存が先に完了した結果、従来テストが「手動の一括保存ボタンは常に押せる」と誤認して失敗。自動保存が起きた場合にも一時的な未保存の変更を作って保存失敗を検証するようテストを修正し、GitHub Actionsで再試行中。未成功の段階では完成扱いにしない。
-- CIワークフロー：`.github/workflows/cms-unified-stage.yml`（無料モードの実ブラウザ暗号化バックアップ検査を含む）、`.github/workflows/bulk-review.yml`（ページ全体の表示検査を引き継ぐ）。
-- **未検証／未完成**：本番OAuthを利用した所有者操作、実機Safari、Sanity productionの承認後公開・ロールバック、全178点のSanity移行、ユーザー本人の画面確認。Freeの本番公開は実装未完であり、完成と報告しない。
-- 必要なブラウザテストは所有者の実際の未公開データを使わず、隔離テストの合成画像・文章を使用する。
+- [x] **安全な模擬公開** `browser-release-simulator.ts` と `FreePublishPanel.tsx`：
+  - IndexedDB専用の公開版スナップショット、単一ポインタ、楽観的revision検査。
+  - 画像全件SHA-256を検証してから公開相当のポインタを切り替える。
+  - トランザクション途中失敗を意図的に注入し、元の公開版が変化しないことを確認。
+  - 直前に正常だった版への復元・再読込後の保持。
+  - **Sanityへは何も送信せず、本番データは変更しない。**
+- [x] `lib/cms/release-manifest.ts`：公開用カタログのSHA-256・作品ID・シリーズID・参照画像の厳格な検査。**非公開作品の説明と画像は公開版に一切含めない。** 178既存IDを損なう削除・非公開設定は安全上拒否。100新規作品のアセット承認をテスト。
+- [x] `lib/cms/release-service.ts`：単一のimmutable公開版とSanity上の参照ポインタを**1トランザクションで変更**する設計、同時公開競合拒否、以前の版へ戻すAPI。
+- [x] `lib/cms/sanity-release-repository.ts`：オーナーが明示的にProduction設定を許可した場合のみ利用可能なサーバー書込用adapter。トークンはserver-only。
+- [x] `sanity/schemas/cmsRelease.ts`・`cmsLivePointer.ts`：自動生成・読取専用表示スキーマ。既存作品に破壊的変更はない。
+- [x] `lib/cms/public-release-reader.ts`：オーナーの公開切替以前は**常に178作品の静的サイト**を返す。公開切替後に署名・整合性が一致するimmutable公開版だけを配信し、破損の場合は元の静的サイトへ安全にフォールバックする。
+- [x] `app/api/owner/cms/release/route.ts`：所有者OAuth、canonical Origin、厳密な承認フレーズ/文書SHA、revision、デプロイSHAの照合。公開・直前版への復元のいずれも**実本番承認までは403**。
+- [x] `lib/cms/approved-asset-check.ts` と `owner-approved-assets.ts`：Sanityの公開画像ID(SHA-1)・元ファイルSHA-256・ピクセル寸法・バイト数を照合。未発表・非公開画像は送信対象から除外。Vercel Function本文上限を避ける**Sanityへの直接アップロード**をOwner承認後だけ実行するコードを用意。**実Sanity・CORS・OAuthでの直接転送は未実施**。
+- [x] `ProductionReleasePanel.tsx`：実際の暗号化バックアップを取った状態・保存済み内容・全ページ比較・同意・公開対象SHA下8桁入力が揃わなければ送信しない。復元も明示的な確認語が必要。**現在の公開用UIは無効。**
+- [x] `lib/cms/page-copy-transform.ts` と17件のページのSS​​Rラッパー：下書きの`from/to`文章を、ビジュアル編集画面と同じDOM順序キー・元文章を照合した場合だけ**サーバー描画時に置換**。対応しない箇所があれば部分置換せず元のページを表示。公開版が無効な場合、元のHTML・写真・ページ構成を保護。
+- [x] 作品一覧、個別作品ページ、ホーム、アーカイブから、**別途承認済みの公開版**を任意に読み込む仕組み。新規プロジェクトもHome下部／アーカイブ／一覧ページに掲載可能な設計。
 
-## 次回再開手順
+## 実施したテストと記録
 
-1. Issue #47と Draft PR #50 を読み、必ず現在の `docs/cms-progress.md` を確認する。
-2. ブランチ `feat/issue47-unified-sanity-stage-20261214` をcheckoutし、最新SHAを記録する。Productionのmainには直接コミットしない。
-3. `npm ci` と `npx tsc --noEmit --incremental false`。
+- 従来の無料CMS Playwright **7/7成功**：下書き、174+画像（正しくは178点）原本バックアップ、誤鍵・改ざん拒否、復元、5列TSV、自動保存、認証境界。
+- 今回追加：**178点の画像原本照合＋ローカル公開／故障注入／ロールバックのブラウザテスト成功**。別途、**新規100点のテスト画像を登録し、合計278画像の暗号化バックアップ・復元を成功**。
+- 今回追加：**正式公開APIの許可前403、実ページ47点の公開状態維持**のブラウザテスト成功。
+- Node/esbuild **公開版署名・一括100新規点・atomic rollback・非公開作品の除外・Sanity原本メタデータ照合・サーバー側文章置換**の単体テスト **10/10成功**。
+- 既存の静的モデル＋GitHubオーナー認証 **9/9成功**（前回）。型検査 `npx tsc --noEmit --incremental false` は最新開発中ブランチで成功。
+- **実Productionの全25ルート×PC/スマホ=50フルページをリードオンリーで撮影**：HTTP200 50件、画像読込失敗0件。 `scripts/capture_cms_production_baseline.mjs` と `artifacts/cms-live-baseline/manifest.json`。GitHub Actionsではスクリーンショットをartifactに保存。
+- 全ページの見た目と画像の保護を比較する追加スクリプト：`scripts/compare_cms_baselines.mjs`。本番と開発ビルドで画像・レイアウト・表示一致を比較する。
+- CI: `.github/workflows/cms-unified-stage.yml`（無料CMS+公開版mockテスト+50実画面キャプチャ）と `.github/workflows/bulk-review.yml`（100点一括追加、約60ルート表示とBefore/After）。**最新headでのCI結果は最終確認して更新すること。**
+
+## 未検証・最終承認待ち（完成と称してはいけない）
+
+1. **Production上の本人GitHub OAuthを使った管理画面からの実画像アップロード**：Sanity FreeでOwner Cookieを使う直接アップロードにはSanityのCORSでcanonical Origin+credentials設定が必要。未確認であり、実写真は送らない。
+2. **Sanity productionへの実際の原子公開・読戻し・復元**：実データに触れない制約のため未実施。モックによる故障注入テストは通過。
+3. 実公開後のSEO/Meta画像、全対応ページの目視確認（SSR本文とReact DOM index照合が不一致の箇所は元ページを表示するため要確認）。
+4. 実機Safari、モバイル端末での動作確認、所有者本人による全ページ確認。
+5. 元の178点の写真原本には何の変更もないが、CMS内で既存IDを非公開にすることは公開前検査で現在拒否する。意図的な公開対象縮小は将来別の所有者承認を要する。
+6. browser IndexedDBは暗号化されておらず、秘密情報は機器共有に適さない。オーナーの実機でバックアップとアカウント保護を確認する。
+7. 失敗時に配信を停止するため、APIの実行権限切替、正式リリース用CORS・書込トークン設定、Production適用は別の最終工程とする。
+
+## 自律的な継続手順
+
+1. Issue #47、Draft PR #50、このファイルと`docs/cms-owner-guide.md`を読んでから継続。
+2. Branch `feat/issue47-unified-sanity-stage-20261214`を読み、**最新head SHAをGitHubで確認**。mainは触らない。
+3. `npm ci`、`npx tsc --noEmit --incremental false`。
 4. `npm install --no-save --no-package-lock @playwright/test@1.66.0`、`npx playwright install chromium`。
-5. `npx playwright test -c playwright.cms.config.mjs --workers=1`。安全なローカル開発で暗号化のフルブラウザ試験、改ざん拒否、復旧を確認。
-6. `node --experimental-strip-types --test tests/cms_stage_plan.test.mjs`（静的ID/参照モデル検査）と既存のオーナー認証試験を実行。
-7. `npm run build` の際は**next devと同時に同一.nextディレクトリを使用しない**。前回のCSS/JS 404は同時実行による開発環境の干渉が原因だった。
-8. 最新のGitHub Actions結果とフルページPC/スマホ画面をPR #50へ添付し、失敗があれば再現・修正・再テスト。
-9. Sanity Freeの**承認済み作品だけを登録する出版フローと本番配信切替**は別工程として安全設計する。承認なしにproductionへ一切書き込まない。
-10. ユーザーが完成した管理画面全体を確認するまでは、Draft PR #50をmainへマージしない。
+5. `npx playwright test -c playwright.cms.config.mjs --workers=1`（暗号化278点と模擬公開＋サーバー公開ゲートを含む）。
+6. `npx esbuild tests/cms_release.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=tests/.cms-release-test-bundle.mjs && node --test tests/.cms-release-test-bundle.mjs`。生成したbundleを削除。
+7. `node --experimental-strip-types --test tests/cms_stage_plan.test.mjs tests/owner_auth_guard.test.mjs`。
+8. `npm run build` は**`next dev`を停止してから**。同じ`.next`を同時に使用するとJS・CSSの404が発生する。
+9. CIの最新2ジョブを確認し、失敗があればログを読み**再現→修正→再テスト**。成果をコミット、PR #50とIssue #47を更新。
+10. **最後のOwner承認なしに本番マージ・Vercel Productionデプロイ・Sanity production書込み・未発表作品アップロードを実行しない。** PRはDraft維持。
 
-## 禁止事項
+## 絶対禁止
 
-未発表の画像・説明文・ローカルバックアップをGitHubやSanity Freeの公開データセットに保存しない。作業用の仮画像をユーザーの実作品と混同しない。暗号化パスフレーズをログや環境変数に保存しない。勝手な画像クロップ・色調変更をしない。認証制限を緩和しない。有料サービスを契約しない。
+画像の色調変更・圧縮・クロップ、別の生成画像への置換、安っぽい額装、本番サイト巻戻し、mainへの直接コミット、Sanity公開データセットに未公開作品を配置すること、有料プラン契約、シークレット露出、本番認証緩和。
