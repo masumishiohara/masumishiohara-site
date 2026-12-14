@@ -171,3 +171,22 @@ GitHub Actionsの最新版が成功した際は、該当ランのartifactからP
 - [CMS・画像バックアップ・公開リハーサル・全50画面比較：成功](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393536)
 - [100点一括登録・スマホ・差し替え・取り消し：成功](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393507)
 
+
+## ⑪ Windows Chromeから実際に写真を編集する（GitHub本人確認付き・無料）
+
+**閲覧専用のHTMLとは別に、実際の写真管理画面を操作するWindows用の起動ファイルを作成しました。**
+
+**[管理画面を起動するファイル：start-masumi-cms.cmd](https://github.com/masumishiohara/masumishiohara-site/blob/feat/issue47-unified-sanity-stage-20261214/start-masumi-cms.cmd)**
+
+ダウンロードしたCMDファイルをダブルクリックすると、GitHubの本人認証を確認し、本人のWindowsパソコン内で作品管理室を起動する方式です。Git・Node.js LTS・GitHub CLIという無料ソフトが未導入の場合は公式インストールページを開き、安全のためそこでいったん終了します。導入済みの場合は、GitHub認証・最新版の開発ブランチ取得・Chromeで実際の編集画面を開く処理を行います。
+
+**起動後のURL：`http://127.0.0.1:3015/ja/kanri-demo/visual/batch`**。このアドレスはそのパソコンでCMDを起動した場合だけ利用できます。Sandbox Desktopの期限やZIP内の画像には依存しません。ログアウトすると4時間以内の署名付きローカル認証が無効になります。
+
+GitHub OAuthで本人の**数値アカウントID**を確認し、端末内で生成した短期間の署名付きCookieを使用します。Cookieの本体はHttpOnlyであり、GitHubのパスワードやアクセストークンをChatGPTに送る必要はありません。公開サイトの認証設定を緩めていません。
+
+**仮想ブラウザでの実動作検証：** [Playwright実ブラウザ4/4・編集→保存→再読み込み→比較→ログアウト、誤認証拒否／成功](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49222025656)。（このテストではGitHub本人の実アカウントではなく、安全な**合成テスト資格**を使用しています。）
+
+**未検証：実際の所有者Windows PCでのGitHub認証・CMD起動は、本人が最初に開くまで未実施です。** 実際にSanity productionへ書き込む公開処理は引き続き禁止のままです。iPhoneから同じローカル編集URLに直接アクセスすることもできません。
+
+開発者・本人向けの詳細な説明は[Windowsで実際の作品管理室を使う手順](./owner-local-access-windows.md)に記載しています。
+
