@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { requireEditor } from "../../../../../lib/require-editor";
+import { localOwnerModeConfigured } from "../../../../../lib/owner-local-policy";
 import Gallery from "./Gallery";
 
 export const dynamic = "force-dynamic";
@@ -9,5 +10,5 @@ export default async function BatchEditor() {
   const commit =
     process.env.VERCEL_GIT_COMMIT_SHA ||
     execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  return <Gallery commit={commit} />;
+  return <Gallery commit={commit} localMode={localOwnerModeConfigured()} />;
 }
