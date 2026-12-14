@@ -1,0 +1,238 @@
+"use client";
+
+import { useEffect,useMemo,useState } from "react";
+import { all,validate,type Catalog,type Library } from "./catalog";
+import {
+  directUploadsPossible,readApprovedAssetReceipts,uploadApprovedOriginals,
+} from "./owner-approved-assets";
+import type { CmsAssetMap } from "../../../../../lib/cms/stage-plan";
+import styles from "./batch.module.css";
+
+type Gate={
+  productionWritesEnabled:boolean;liveSource?:string;
+  currentReleaseId?:string|null;previousReleaseId?:string|null;
+  revision?:string|null;
+};
+const CDN="https://cdn.sanity.io/images/2jvxj72p/production/";
+function publicUrl(id:string) {
+  const match=/^image-([a-f0-9]{40})-(\d+)x(\d+)-(jpg|jpeg|png|webp)$/.exec(id);
+  if(!match)throw Error("承認済み画像のSanity IDが不正です。");
+  return CDN+match[1]+"."+match[4];
+}
+async function approvedDigest(catalog:Catalog,map:CmsAssetMap) {
+  // Must mirror the immutable server projection exactly.
+  const projected=JSON.parse(JSON.stringify(catalog)) as Catalog;
+  projected.projects=projected.projects.map((project)=>{
+    const visible=project.works.filter((work)=>!work.hidden);
+    if(!visible.length)return null;
+    const p={...project,works:visible};
+    for(const work of p.works) {
+      if(work.image.startsWith("local:")) {
+        if(map[work.image]?.sha256!==work.image.slice(6))
+          throw Error("未照合の写真があります。先に承認済みの原本をアップロードしてください。");
+        work.image=publicUrl(map[work.image].assetId);
+      }
+    }
+    p.heroImage=p.works[0].image;
+    return p;
+  }).filter((p):p is NonNullable<typeof p>=>p!==null);
+  const json=JSON.stringify(projected);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(json));
+  return [...new Uint8Array(digest)].map((n)=>n.toString(16).padStart(2,"0")).join("");
+}
+export default function ProductionReleasePanel({
+  catalog,library,dirty,saved,reviewed,backedUp,commit,
+}:{
+  catalog:Catalog;library:Library;dirty:boolean;saved:boolean;
+  reviewed:boolean;backedUp:boolean;commit:string;
+}) {
+  const [gate,setGate]=useState<Gate|null>(null);
+  const [map,setMap]=useState<CmsAssetMap>({});
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [done,setDone]=useState([0,0]);
+  const [consent,setConsent]=useState(false);
+  const [backupAcknowledged,setBackupAcknowledged]=useState(false);
+  const [digest,setDigest]=useState("");
+  const [approvedCatalog,setApprovedCatalog]=useState<Catalog|null>(null);
+  const [typed,setTyped]=useState("");
+  const [restorePhrase,setRestorePhrase]=useState("");
+  const missing=useMemo(()=>{
+    const local=new Set([
+      ...all(catalog).filter(w=>!w.hidden).map(w=>w.image),
+    ].filter(k=>k.startsWith("local:")));
+    return [...local].filter(k=>!map[k]||map[k].sha256!==k.slice(6));
+  },[catalog,map]);
+  const safeToReview=!dirty&&saved&&reviewed&&backedUp&&
+    backupAcknowledged&&!validate(catalog,library).errors.length;
+  useEffect(()=>{
+    let active=true;
+    Promise.all([
+      fetch("/api/owner/cms/release",{cache:"no-store",credentials:"same-origin"}).then(r=>r.json()),
+      readApprovedAssetReceipts(),
+    ]).then(([status,assets])=>{
+      if(active){setGate(status);setMap(assets);}
+    }).catch(()=>{if(active)setNotice("公開設定または画像記録を読めません。");});
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{
+    setDigest("");setApprovedCatalog(null);setTyped("");setConsent(false);
+  },[catalog,backedUp]);
+  async function refreshGate(){
+    const response=await fetch("/api/owner/cms/release",{cache:"no-store",credentials:"same-origin"});
+    if(!response.ok)throw Error("公開ポインタを確認できません。");
+    const updated=await response.json() as Gate;
+    setGate(updated);
+    return updated;
+  }
+  async function run(action:()=>Promise<void>){
+    if(busy)return;
+    setBusy(true);
+    try{await action();}
+    catch(error){setNotice(error instanceof Error?error.message:"処理に失敗しました。");}
+    finally{setBusy(false);}
+  }
+  async function upload(){
+    await run(async()=>{
+      if(!gate?.productionWritesEnabled||!directUploadsPossible||!safeToReview||!consent)
+        throw Error("所有者の本番公開承認を確認できません。");
+      // Never transmit draft/asset bytes from unapproved editing sessions.
+      const result=await uploadApprovedOriginals({
+        catalog,library,approval:consent,
+        progress:(n,total,text)=>{setDone([n,total]);setNotice(text);},
+      });
+      setMap(result);
+      setNotice("承認済み原本の照合を完了しました。Sanityのアセットは公開状態です。");
+    });
+  }
+  async function prepare(){
+    await run(async()=>{
+      if(!gate?.productionWritesEnabled||!safeToReview||!consent||missing.length)
+        throw Error("バックアップ・全ページ確認・画像照合・明示的な承認が不足しています。");
+      const sha=await approvedDigest(catalog,map);
+      await refreshGate();
+      setDigest(sha);setTyped("");setApprovedCatalog(catalog);
+      setNotice("公開候補の指紋を作成しました。最後の8桁を入力してから公開できます。");
+    });
+  }
+  async function publish(){
+    await run(async()=>{
+      if(!gate?.productionWritesEnabled||!safeToReview||!consent||
+        approvedCatalog!==catalog||!digest||typed!==digest.slice(-8)||missing.length)
+        throw Error("承認対象が変わったか、最終承認が不足しています。");
+      const current=await refreshGate();
+      if(current.revision!==gate.revision)
+        throw Error("別画面で公開版が変更されました。再確認が必要です。");
+      setNotice("現在の公開サイトを変更する直前の原子性検証中…");
+      const res=await fetch("/api/owner/cms/release",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json",
+          "x-cms-owner-approval":"I-approved-this-exact-release"},
+        body:JSON.stringify({
+          action:"publish",catalog,assetMap:map,
+          expectedRevision:current.revision??null,
+          approvedSha256:digest,ownerConfirmation:"publish-exact-revision",
+          backupConfirmed:true,siteCommit:commit,
+        }),
+      });
+      const body=await res.json();
+      if(!res.ok)throw Error(body.error||"公開できませんでした。");
+      await refreshGate();
+      setNotice("所有者が承認した公開版へ切り替えました。作品の公開ページを確認してください。");
+      setDigest("");setTyped("");setConsent(false);
+    });
+  }
+  async function undo(){
+    await run(async()=>{
+      if(!gate?.productionWritesEnabled||
+        restorePhrase!=="直前の版へ戻す"||
+        !gate.currentReleaseId)
+        throw Error("直前の公開版へ戻すことを明示的に確認してください。");
+      const current=await refreshGate();
+      if(current.revision!==gate.revision)
+        throw Error("公開状態が別の画面で変更されました。");
+      const res=await fetch("/api/owner/cms/release",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json",
+          "x-cms-owner-approval":"I-approved-this-exact-release"},
+        body:JSON.stringify({
+          action:"restore",expectedRevision:current.revision??null,
+          targetReleaseId:current.previousReleaseId??null,
+          ownerConfirmation:"restore-exact-revision",
+        }),
+      });
+      const result=await res.json();
+      if(!res.ok)throw Error(result.error||"復元できませんでした。");
+      await refreshGate();
+      setRestorePhrase("");
+      setNotice("直前の公開版を復元しました。画像原本は削除していません。");
+    });
+  }
+  return (
+    <fieldset data-testid="production-release-gate" disabled={busy}
+      aria-label="正式公開と復元">
+      <legend>正式公開・復元（所有者が最終承認した後のみ）</legend>
+      <p><strong>本番サイトには現在何も反映しません。</strong>
+        保存と暗号化バックアップ、全ページでの目視確認が完了するまで公開できません。</p>
+      <p data-testid="live-release-status">
+        {gate?.productionWritesEnabled
+          ? "所有者の公開モードが有効です。現在の公開版："+(gate.currentReleaseId??"既存静的サイト")
+          : "本番公開は禁止されています（所有者の最終承認待ち）。"}
+      </p>
+      {gate?.productionWritesEnabled && (
+        <>
+          <p>注意：Sanity Freeは公開データセットです。**画像アップロード時点で、
+            公開用画像URLは第三者から参照可能になります。**</p>
+          <p>未アップロードの新しい画像：{missing.length}点</p>
+          <label>
+            <input type="checkbox" checked={backupAcknowledged}
+              onChange={e=>setBackupAcknowledged(e.target.checked)} />
+            暗号化バックアップファイルを端末に保存し、実際に存在することを確認した
+          </label>
+          <label>
+            <input type="checkbox" checked={consent}
+              onChange={e=>setConsent(e.target.checked)} />
+            掲載内容をすべて確認し、公開対象画像をSanityに置いてよいと承認する
+          </label>
+          <div className={styles.toolbar}>
+            <button data-testid="upload-approved-assets"
+              disabled={!directUploadsPossible||!safeToReview||!consent||!missing.length}
+              onClick={upload}>承認済みの画像原本を直接アップロード</button>
+            <button data-testid="prepare-production-release"
+              disabled={!safeToReview||!consent||!!missing.length}
+              onClick={prepare}>正式公開の指紋を計算</button>
+          </div>
+          {done[1]>0&&<p>{done[0]} / {done[1]} 点</p>}
+          {digest&&approvedCatalog===catalog&&(
+            <div>
+              <p>承認対象 SHA-256：<code>{digest}</code></p>
+              <label>
+                最終確認としてSHA-256の最後の8桁を入力
+                <input aria-label="公開版ハッシュの最後の8桁" value={typed}
+                  onChange={e=>setTyped(e.target.value)} />
+              </label>
+              <button data-testid="publish-production"
+                disabled={!safeToReview||typed!==digest.slice(-8)}
+                onClick={publish}>この内容をSanity productionに正式公開する</button>
+            </div>
+          )}
+          {gate.currentReleaseId&&(
+            <div>
+              <p>直前の公開版に戻す場合のみ、次の確認語を入力：直前の版へ戻す</p>
+              <input aria-label="正式公開を復元する確認語" value={restorePhrase}
+                onChange={e=>setRestorePhrase(e.target.value)} />
+              <button data-testid="rollback-production"
+                disabled={restorePhrase!=="直前の版へ戻す"}
+                onClick={undo}>Sanityの直前の公開版へ復元</button>
+            </div>
+          )}
+        </>
+      )}
+      <p role="status">{notice}</p>
+      <small>本番公開・Sanityデータセットへの書込みは、デプロイ・認証・
+        所有者承認・別のサーバー側公開スイッチがすべて揃うまで実行できません。
+        Sanityのログインセッションによる直接アップロードはCORS設定も必要です。
+      </small>
+    </fieldset>
+  );
+}
