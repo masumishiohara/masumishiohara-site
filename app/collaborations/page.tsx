@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -55,8 +56,9 @@ const briefItems = [
   "Credit, budget stage, and decision timeline if available",
 ];
 
-export default function CollaborationsPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function CollaborationsPage() {
+  return await applyApprovedPageCopy("/collaborations", (
     <main className={styles.collaborationsPage}>
       <section className={styles.hero} aria-labelledby="collaborations-title">
         <div>
@@ -125,5 +127,5 @@ export default function CollaborationsPage() {
         <a className={styles.primaryCta} href={mailtoHref("Maison or collaboration enquiry for Masumi Shiohara")}>Send brief</a>
       </section>
     </main>
-  );
+  ));
 }
