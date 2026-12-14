@@ -1,5 +1,14 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-14：追加QA — 新規プロジェクトIDと公開時検証の不整合を修正
+
+- **再現した不具合：** 管理画面で新規プロジェクトコード `AB-` / `AB--CD` が登録可能だった一方、正式公開の `release-manifest.ts` は対応するslugを拒否する。このため、編集と保存には成功しても公開直前で失敗する可能性があった。
+- **修正：** `lib/cms/project-identifiers.ts` に一貫したコード・slug検査を追加し、`Gallery.tsx` の登録前チェックと `catalog.ts` の検証を整合化。既存データ、画像、公開サイトは変更しない。
+- **テスト：** `tests/project-identifiers.test.mjs` で正常値と末尾/連続ハイフン、長すぎるID等の拒否を追加。`node --experimental-strip-types --test` を隔離Node 22環境で実行して **2/2成功**。GitHub Actions `.github/workflows/cms-unified-stage.yml` に回帰テストを追加。**リポジトリ全体のtypecheck / Playwright / CI結果は未確認なので完了としない。**
+- **保存：** PR #50の既存開発ブランチにコミット。main / Vercel Production / Sanity productionへの変更なし。
+- **次の工程：** PR #50 HEADの最新CI・型検査・Playwrightを確認し、新規プロジェクト作成→100点登録→保存→復元→公開前審査を実ブラウザで回帰テストする。公開経路の実Sanity送信は所有者承認まで禁止。
+
+
 ## 2026-12-14　Issue #51　日本語 Windows での起動修正
 
 - 実機で LTS、level、com などが命令として扱われたとの報告。旧版は日本語 UTF-8 と LF 改行を含み、実行中にコードページを変更していた。v2 は ASCII、BOM なし、CRLF に統一。GitHub の raw ダウンロードにも CRLF が残るよう対象の1ファイルだけ Git の改行変換を停止。
