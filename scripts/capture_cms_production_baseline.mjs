@@ -1,0 +1,95 @@
+/**
+ * Read-only full-page public screenshot audit.
+ * This script NEVER writes to the website, Sanity, or GitHub.
+ * Usage: node --experimental-strip-types scripts/capture_cms_production_baseline.mjs
+ */
+import { chromium } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { workSeries } from "../app/work-series-data.ts";
+
+const base = "https://www.masumishiohara.com";
+const directory = process.env.CMS_SCREENSHOT_DIRECTORY ||
+  "artifacts/cms-live-baseline";
+const extra = [
+  "/","/ja","/projects/botanical-portraits",
+  "/about","/ja/about","/exhibitions","/ja/exhibitions",
+  "/contact","/ja/contact","/dossier","/curatorial",
+  "/acquisitions","/archive",
+];
+const routes = [...new Set([...extra,...workSeries.map(p=>"/works/"+p.slug)])];
+const variants=[
+  {name:"pc",viewport:{width:1440,height:900},deviceScaleFactor:1},
+  {name:"mobile",viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true},
+];
+const browser=await chromium.launch({headless:true});
+await mkdir(directory,{recursive:true});
+const evidence=[];
+try {
+  for(const variant of variants) {
+    const context=await browser.newContext({
+      ...variant,locale:"ja-JP",serviceWorkers:"block",
+      colorScheme:"dark",
+    });
+    const page=await context.newPage();
+    // Never permit a POST in the read-only baseline crawler.
+    page.on("request",request=>{
+      if(!["GET","HEAD"].includes(request.method()))
+        throw Error("Unexpected write request: "+request.url());
+    });
+    for(const route of routes) {
+      const target=base+route;
+      const response=await page.goto(target,{
+        waitUntil:"domcontentloaded",timeout:40000,
+      });
+      if(response?.status()!==200) {
+        evidence.push({route,variant:variant.name,error:"HTTP "+response?.status()});
+        console.warn("FAILED",variant.name,route,"HTTP",response?.status());
+        continue;
+      }
+      const pageInfo=await page.evaluate(async()=>{
+        await document.fonts.ready;
+        const imgs=[...document.images];
+        for(const img of imgs)img.loading="eager";
+        await Promise.race([
+          Promise.allSettled(imgs.map(img=>img.complete?Promise.resolve():img.decode())),
+          new Promise(resolve=>setTimeout(resolve,7500)),
+        ]);
+        const unloaded=imgs.filter(img=>!img.complete||!img.naturalWidth);
+        return {
+          title:document.title,
+          width:document.documentElement.scrollWidth,
+          height:document.documentElement.scrollHeight,
+          imageCount:imgs.length,
+          imageFailures:unloaded.map(img=>img.getAttribute("src")).slice(0,10),
+          main:!!document.querySelector("main"),
+        };
+      });
+      const slug=route==="/"?"home":route.slice(1).replaceAll("/","__");
+      const fileName=variant.name+"__"+slug+".jpg";
+      const jpeg=await page.screenshot({
+        path:join(directory,fileName),fullPage:true,type:"jpeg",quality:78,
+        animations:"disabled",
+      });
+      const imageDigest=createHash("sha256").update(jpeg).digest("hex");
+      evidence.push({
+        ...pageInfo,route,variant:variant.name,
+        fileName,sha256:imageDigest,size:jpeg.length,
+      });
+      console.log("BASELINE",variant.name,route,pageInfo.imageCount,
+        "photo(s)",Math.round(jpeg.length/1024)+"KB");
+    }
+    await context.close();
+  }
+} finally {await browser.close();}
+await writeFile(join(directory,"manifest.json"),JSON.stringify({
+  base,createdAt:new Date().toISOString(),
+  routeCount:routes.length,variants:variants.map(p=>p.name),
+  totalCaptures:evidence.filter(item=>!!item.sha256).length,
+  evidence,
+},null,2)+"\n");
+console.log("FINISHED",JSON.stringify({
+  routes:routes.length,success:evidence.filter(e=>e.sha256).length,
+  errors:evidence.filter(e=>e.error).length,
+}));
