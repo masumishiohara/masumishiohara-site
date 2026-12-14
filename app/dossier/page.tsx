@@ -1,4 +1,4 @@
-import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
