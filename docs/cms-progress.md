@@ -1,5 +1,23 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-15 — Eternal Mode PHASE FINAL 継続：本番公開APIをfail-closedに強化
+
+### 発見した障害
+`app/api/owner/cms/release/route.ts` の公開APIが、`VERCEL_GIT_COMMIT_SHA` の環境変数が欠損した場合、公開リクエストとデプロイのcommit同一性チェックを省略していた。Productionで別の設定が揃っている場合、古いブラウザ側CMSからの公開リクエストを許すリスクがあった。
+
+### 実装修正（開発ブランチのみ）
+- `lib/cms/release-write-policy.ts` に追加の純粋な閉鎖条件を実装。`NODE_ENV=production`, `VERCEL_ENV=production`, Owner承認のCMSフラグ2件、書込トークンの存在、および **40桁のデプロイcommit SHAの存在** をすべて要求する。
+- 実際の公開APIは、サイト本番側のSHAが**未設定、無効、またはリクエストと不一致のとき必ず403/409で拒否**する。従来のOwner GitHub OAuth・canonical Origin・署名済みCookie・公開元画像検査・Sanity原子処理は維持。
+- `tests/cms_release_write_policy.test.mjs` に未設定・Preview・設定不備・古いcommitの拒否試験を追加。`.github/workflows/cms-unified-stage.yml` に回帰テストを登録。
+- **実行済み単体テスト：** 隔離Node v22.16で `node --experimental-strip-types --test tests/cms_release_write_policy.test.mjs` 相当の同一ソース/試験を実行し2/2成功。秘密値はテスト用プレースホルダーのみ。
+- **未検証：** 変更後リポジトリ全体の型検査、Playwright、GitHub Actions3ジョブは最新HEADで実行待ち/実行中。成功確定までは完成としない。
+
+### 本番保護と残工程
+- mainへのマージ、Vercel Productionデプロイ、Sanity productionの書込み、作品原本の変更は実施していない。PR #50はDraft継続。
+- リリース候補の完了には、Owner認証付きブラウザCMSの実機アクセス、private下書きの別端末共有可否、Sanityの実アップロード/CORS/原子的公開・読戻し/ロールバック、PC/スマホ視覚監査が必要。Ownerの別途明示承認までは実Sanity productionへの書込みは禁止。
+- **次回の最初の仕事：** PR #50最新HEADのGitHub Actions3系統を確認し、失敗があればログから修正。CIが安定するまでは小刻みな追加pushでワークフローをキャンセルし続けない。その後、正式公開の隔離ブラウザ試験と保存/復元の異常系を実装して進める。
+
+
 ## 2026-12-15：公開用日本語作品データ・画像説明の連携修正
 
 ### 実装で発見した問題
