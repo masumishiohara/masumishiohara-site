@@ -286,3 +286,33 @@ test("新規100作品を一括追加し178原本と全278点を暗号化保存�
   await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
   expect(posts).toEqual([]);
 });
+
+
+test("所有者の本番承認前は正式公開APIをすべて拒否し静的サイトを保護",async({request,page})=>{
+  const status=await request.get("/api/owner/cms/release");
+  expect(status.status()).toBe(200);
+  const gate=await status.json();
+  expect(gate.productionWritesEnabled).toBe(false);
+  expect(gate.liveSource).toBe("static");
+  for(const action of ["publish","restore","dryRun"]){
+    const response=await request.post("/api/owner/cms/release",{
+      headers:{"Origin":"https://www.masumishiohara.com",
+        "x-cms-owner-approval":"I-approved-this-exact-release"},
+      data:{
+        action,ownerConfirmation:action==="restore"?
+          "restore-exact-revision":"publish-exact-revision",
+        backupConfirmed:true,approvedSha256:"a".repeat(64),
+        catalog:{projects:[],text:{}},expectedRevision:null,
+        targetReleaseId:null,
+      },
+    });
+    expect(response.status()).toBe(403);
+  }
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await expect(page.getByTestId("live-release-status")).toContainText("本番公開は禁止");
+  await expect(page.getByTestId("publish-production")).toHaveCount(0);
+  await expect(page.getByTestId("upload-approved-assets")).toHaveCount(0);
+  await page.goto("/works/canvas-botanical-studies");
+  await expect(page.locator(".thumb img")).toHaveCount(47);
+  await expect(page.locator(".portfolioHero h1")).toContainText("Canvas Botanical Studies");
+});
