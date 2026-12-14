@@ -1,4 +1,4 @@
-import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import styles from "./exhibitions.module.css";
 
