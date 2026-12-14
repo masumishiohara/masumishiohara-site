@@ -163,3 +163,185 @@ export async function exportEncryptedBackup(
   return new Blob([encoder.encode(MAGIC), length, heading, ...parts],
     { type: "application/octet-stream" });
 }
+
+
+export type DecryptedBackup = {
+  state: State; recovered: Library; savedAt: string;
+  photoCount: number; fileSize: number;
+};
+/**
+ * Decrypt and verify the entire file before touching IndexedDB.
+ * Wrong passwords, incomplete uploads and tampered files fail closed.
+ */
+export async function decryptEncryptedBackup(
+  input: Blob, passphrase: string,
+  progress: (done: number, total: number) => void = () => {},
+): Promise<DecryptedBackup> {
+  validatePassphrase(passphrase);
+  if (input.size < 30 || input.size > 4 * 1024 * 1024 * 1024)
+    throw Error("バックアップファイルのサイズが不正です。");
+  const prefix = new Uint8Array(await input.slice(0, 12).arrayBuffer());
+  if (decoder.decode(prefix.slice(0, 8)) !== MAGIC)
+    throw Error("この形式のバックアップは読み込めません。");
+  const headerLength = new DataView(prefix.buffer).getUint32(8, false);
+  if (headerLength < 50 || headerLength > MAX_HEADER ||
+    input.size < 12 + headerLength) throw Error("バックアップのヘッダーが不正です。");
+  let header: Header;
+  try {
+    header = JSON.parse(await input.slice(12, 12 + headerLength).text()) as Header;
+  } catch { throw Error("バックアップのヘッダーを読めません。"); }
+  if (header.format !== "masumi-cms-encrypted" || header.version !== 1 ||
+    header.iterations !== ITERATIONS || !Array.isArray(header.segments) ||
+    header.segments.length === 0 || header.segments.length > 100000 ||
+    typeof header.salt !== "string" || fromB64(header.salt).length !== 16)
+    throw Error("サポート対象外、または破損したバックアップです。");
+
+  const offsets: number[] = [];
+  let offset = 12 + headerLength;
+  for (const segment of header.segments) {
+    if (typeof segment?.size !== "number" || segment.size < 16 ||
+      segment.size > CHUNK + 10 * 1024 * 1024 ||
+      typeof segment.iv !== "string" || fromB64(segment.iv).length !== 12)
+      throw Error("バックアップの暗号化データ構造が不正です。");
+    offsets.push(offset);
+    offset += segment.size;
+  }
+  if (offset !== input.size) throw Error("バックアップが途中で欠けています。");
+  const key = await makeKey(passphrase, fromB64(header.salt), header.iterations);
+  async function decrypted(index: number) {
+    const part = header.segments[index];
+    if (!part) throw Error("バックアップの暗号化画像データがありません。");
+    try {
+      return await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM", iv: fromB64(part.iv),
+          additionalData: auth(index),
+        },
+        key, await input.slice(offsets[index], offsets[index] + part.size).arrayBuffer(),
+      );
+    } catch {
+      throw Error("復号に失敗しました。パスフレーズまたはファイルの整合性を確認してください。");
+    }
+  }
+  let manifest: Manifest;
+  try {
+    manifest = JSON.parse(decoder.decode(await decrypted(0))) as Manifest;
+  } catch {
+    throw Error("バックアップの復号または内容の確認に失敗しました。");
+  }
+  if (!manifest || manifest.format !== 1 || !Array.isArray(manifest.assets) ||
+    typeof manifest.savedAt !== "string" || manifest.assets.length > MAX_ASSETS)
+    throw Error("バックアップの管理情報が不正です。");
+  verifyState(manifest.state);
+  const used = new Set<string>();
+  const recovered: Library = { ...inventory };
+  const refs = assetRefs(manifest.state);
+  if (refs.length !== manifest.assets.length)
+    throw Error("バックアップに必要な写真が欠けています。");
+  let nextPart = 1;
+  for (const [i, meta] of manifest.assets.entries()) {
+    if (!meta || !refs.includes(meta.key) || used.has(meta.key) ||
+      !/^\/gallery\/[a-z0-9-]+\/\d{3,5}\.(jpg|jpeg|png|webp)$/i.test(meta.key) &&
+      !/^local:[a-f0-9]{64}$/.test(meta.key) ||
+      meta.hash.length !== 64 || !/^[0-9a-f]{64}$/.test(meta.hash) ||
+      !Number.isInteger(meta.width) || meta.width < 1 ||
+      !Number.isInteger(meta.height) || meta.height < 1 ||
+      !Number.isInteger(meta.size) || meta.size < 1 ||
+      meta.size > 64 * 1024 * 1024 ||
+      meta.first !== nextPart || !Number.isInteger(meta.count) ||
+      meta.count !== Math.ceil(meta.size / CHUNK) ||
+      meta.count < 1 || meta.count > 64 ||
+      !["image/jpeg", "image/png", "image/webp", "application/octet-stream"].includes(meta.type))
+      throw Error("画像原本の管理情報に不備があります。");
+    used.add(meta.key);
+    const parts: BlobPart[] = [];
+    for (let p = 0; p < meta.count; p++) {
+      const plaintext = await decrypted(nextPart++);
+      const expected = Math.min(CHUNK, meta.size - p * CHUNK);
+      if (plaintext.byteLength !== expected)
+        throw Error("画像データの長さが一致しません: " + meta.key);
+      parts.push(plaintext);
+    }
+    const original = new Blob(parts, { type: meta.type });
+    if (original.size !== meta.size || await digest(original) !== meta.hash)
+      throw Error("画像SHA-256が一致しません: " + meta.key);
+    if (inventory[meta.key]) {
+      const fromSite = inventory[meta.key];
+      if (meta.hash !== fromSite.hash ||
+        meta.width !== fromSite.width || meta.height !== fromSite.height)
+        throw Error("現在のサイトの元画像とバックアップが一致しません: " + meta.key);
+      // Originals are verified but not duplicated in browser storage: the
+      // static site already keeps them and historical gallery IDs remain.
+    } else {
+      if (meta.key !== "local:" + meta.hash)
+        throw Error("ローカル画像の参照とSHA-256が一致しません。");
+      recovered[meta.key] = {
+        hash: meta.hash, width: meta.width,
+        height: meta.height, file: original,
+      };
+    }
+    progress(i + 1, manifest.assets.length);
+  }
+  if (nextPart !== header.segments.length ||
+    [...used].some((key) => !refs.includes(key)))
+    throw Error("バックアップに未照合の写真が残っています。");
+  for (const revision of manifest.state.history) {
+    const check = validate(revision.catalog as Catalog, recovered);
+    if (check.errors.length)
+      throw Error("作品情報を復元できません: " + check.errors.slice(0, 3).join(" / "));
+  }
+  return {
+    state: manifest.state, recovered,
+    savedAt: manifest.savedAt, photoCount: used.size,
+    fileSize: input.size,
+  };
+}
+
+/** Atomic import: preserve previous draft as a recovery record, all or nothing. */
+export async function commitRestoredBackup(
+  backup: DecryptedBackup, expectedHead: string,
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("ms-gallery-v1", 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("state")) db.createObjectStore("state");
+      if (!db.objectStoreNames.contains("assets")) db.createObjectStore("assets");
+    };
+    request.onerror = () => reject(request.error ?? Error("保存領域を開けません。"));
+    request.onblocked = () => reject(Error("ほかのタブで編集中です。閉じて再試行してください。"));
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(["state", "assets"], "readwrite");
+      const snapshots = tx.objectStore("state");
+      const assets = tx.objectStore("assets");
+      let conflict = false;
+      const read = snapshots.get("current");
+      read.onsuccess = () => {
+        const current = read.result as State | undefined;
+        if ((current?.head ?? "") !== expectedHead) {
+          conflict = true;
+          tx.abort();
+          return;
+        }
+        if (current?.history?.length) {
+          snapshots.put(current, "recovery-" + crypto.randomUUID());
+        }
+        for (const [key, asset] of Object.entries(backup.recovered)) {
+          if (key.startsWith("local:")) assets.put(asset, key);
+        }
+        snapshots.put(backup.state, "current");
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => {
+        db.close();
+        reject(Error(conflict
+          ? "別タブで変更が保存されました。復元せずに終了します。"
+          : "バックアップの復元に失敗しました。元の下書きは維持しています。"));
+      };
+      tx.onerror = () => {
+        // Abort also fires, and provides the user-facing reason.
+      };
+    };
+  });
+}
