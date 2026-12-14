@@ -9,7 +9,9 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { workSeries } from "../app/work-series-data.ts";
 
-const base = "https://www.masumishiohara.com";
+const base = process.env.CMS_SCREENSHOT_BASE || "https://www.masumishiohara.com";
+if(!["https://www.masumishiohara.com","http://127.0.0.1:3015"].includes(base))
+  throw Error("Unexpected screenshot origin: only the public production and local test server are permitted.");
 const directory = process.env.CMS_SCREENSHOT_DIRECTORY ||
   "artifacts/cms-live-baseline";
 const extra = [
