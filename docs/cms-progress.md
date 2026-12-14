@@ -74,7 +74,7 @@ Draft PR：[#50](https://github.com/masumishiohara/masumishiohara-site/pull/50)
 - 178点の元写真は独自ドメイン上の公開原本をSanityへURLから取り込む方式を実装。アセットIDの寸法とGitHubに登録された画像インベントリを照合し、一致しないものは拒否。実転送テストは未実施。
 - Productionの管理画面は既存認証条件に従い、Vercel Previewでは404のまま。動作テストは隔離したローカル開発環境で実施。
 - ローカルでは `npm run build` と `next dev` を**同じ .next に対して同時実行しない**こと。前回CSS/JSが404となるのはこの開発環境干渉で、公開サイトの不具合ではない。
-- Sanityで「テスト公開」を行っても**Productionやmasumishiohara.comは変更されない**。実サイトがSanityから配信されるようになる配信切替は、データ完全移行とレビュー後、所有者承認が必要。
+- 隔離データセット名は `cms-stage-` で始まるものだけを許可し、`SANITY_CMS_STAGE_DATASET` / `SANITY_CMS_STAGE_TOKEN` をサーバー側で安全に設定する必要がある。\n- Sanityで「テスト公開」を行っても**Productionやmasumishiohara.comは変更されない**。実サイトがSanityから配信されるようになる配信切替は、データ完全移行とレビュー後、所有者承認が必要。
 
 ## 再開手順
 
