@@ -45,7 +45,9 @@ const guide = [
   "展示 EN",
   "展示 JA",
 ];
-export default function Gallery({ commit }: { commit: string }) {
+export default function Gallery({
+  commit, localMode = false,
+}: { commit: string; localMode?: boolean }) {
   const [db, setDb] = useState(firstState);
   const [lastBackupHead, setLastBackupHead] = useState<string | null>(null);
   const [session, setSession] = useState(start);
@@ -563,6 +565,25 @@ export default function Gallery({ commit }: { commit: string }) {
         <button aria-pressed={compare} onClick={() => comparing(!compare)}>
           {compare ? "編集に戻る" : "変更前後を比較"}
         </button>
+        {localMode && (
+          <button type="button" aria-label="ローカル管理画面からログアウト"
+            onClick={async () => {
+              if (dirty && !window.confirm(
+                "未保存の変更があります。ログアウトしますか？")) return;
+              try {
+                const result = await fetch("/api/owner/local-logout", {
+                  method: "POST", credentials: "same-origin",
+                  headers: { "Cache-Control": "no-store" },
+                });
+                if (!result.ok) throw Error("認証の終了を確認できません。");
+                window.location.replace("/");
+              } catch {
+                tell("ログアウトに失敗しました。管理画面を閉じてください。");
+              }
+            }}>
+            ログアウト
+          </button>
+        )}
       </header>
       <div className={styles.status} role="status">
         <b>{dirty ? "未保存" : "保存済み"}</b> {notice}
