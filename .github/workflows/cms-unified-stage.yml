@@ -26,6 +26,7 @@ on:
       - "next.config.js"
       - "app/page.tsx"
       - "app/works/[slug]/page.tsx"
+      - "app/ja/works/page.tsx"
       - "app/projects/botanical-portraits/page.tsx"
       - "tests/cms_stage_browser.spec.mjs"
       - "playwright.cms.config.mjs"
