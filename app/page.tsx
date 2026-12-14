@@ -72,7 +72,7 @@ export default async function Home() {
   const canvasSeries = publishedSeries.find((s) => s.slug === "canvas-botanical-studies") ?? publishedSeries[1] ?? publishedSeries[0];
   const vellumSeries = publishedSeries.find((s) => s.slug === "vellum-fruit-studies") ?? publishedSeries[2] ?? publishedSeries[0];
   const featuredSeries = publishedSeries.slice(0, 6);
-  const quietSeries = publishedSeries.slice(6, 12);
+  const quietSeries = publishedSeries.slice(6);
   return await applyApprovedPageCopy("/", (
     <main className={styles.homePage}>
       <script
