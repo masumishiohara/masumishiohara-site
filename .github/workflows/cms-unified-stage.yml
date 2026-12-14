@@ -11,6 +11,15 @@ on:
       - "scripts/capture_cms_production_baseline.mjs"
       - "scripts/compare_cms_baselines.mjs"
       - "scripts/build_cms_visual_review.py"
+      - "scripts/start-owner-cms.mjs"
+      - "start-masumi-cms.cmd"
+      - "app/api/owner/local-login/**"
+      - "app/api/owner/local-logout/**"
+      - "lib/owner-local-policy.ts"
+      - "lib/require-editor.ts"
+      - "tests/owner_local_policy.test.mjs"
+      - "tests/owner_local_gateway.spec.mjs"
+      - "playwright.local-owner.config.mjs"
       - "next.config.js"
       - "app/page.tsx"
       - "app/works/[slug]/page.tsx"
@@ -61,6 +70,14 @@ jobs:
           rm tests/.cms-release-test-bundle.mjs
       - name: Existing GitHub owner authorization policy tests
         run: node --experimental-strip-types --test tests/owner_auth_guard.test.mjs
+      - name: Windows owner login policy (synthetic secret) and safe launcher syntax
+        run: |
+          npx esbuild tests/owner_local_policy.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=tests/.owner-local-policy-bundle.mjs
+          node --test tests/.owner-local-policy-bundle.mjs
+          rm tests/.owner-local-policy-bundle.mjs
+          node --check scripts/start-owner-cms.mjs
+      - name: Chromium local GitHub-verified owner session, signed cookie, closed logout and denied writes
+        run: npx playwright test -c playwright.local-owner.config.mjs --workers=1
       - name: Chromium private-editor, free-only publication guards and encrypted archive
         run: npx playwright test -c playwright.cms.config.mjs --workers=1
       - name: Read-only Production PC/mobile baseline for all 12 projects and main pages
@@ -95,6 +112,7 @@ jobs:
           name: cms-free-private-backup-evidence
           path: |
             cms-playwright-report/
+            owner-local-playwright-report/
             test-results/
             artifacts/cms-live-baseline/
             artifacts/cms-local-baseline/
