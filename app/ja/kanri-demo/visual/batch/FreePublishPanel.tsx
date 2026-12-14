@@ -106,7 +106,8 @@ export default function FreePublishPanel({
     if (busy || dirty || !saved || !reviewMatches ||
       plan.errorMessages.length || !plan.changes.length || !sim) return;
     setBusy(true);
-    setSimProgress("178点の既存写真と追加作品のSHA-256を検証しています。");
+    setMessage(injectFailure ? "途中失敗の故障試験を実行中…" : "写真原本を検証してテスト公開を処理中…");
+    setSimProgress("既存写真と追加作品のSHA-256を検証しています。");
     try {
       await verify(catalog, library, (n, total) =>
         setSimProgress("写真原本を検証 " + n + " / " + total));
@@ -130,6 +131,7 @@ export default function FreePublishPanel({
   async function undoRehearsal() {
     if (busy || !sim?.pointer) return;
     setBusy(true);
+    setMessage("直前のテスト公開版へ復元しています…");
     try {
       const state = await restorePreviousSimulation(
         sim.pointer.rev, library);
