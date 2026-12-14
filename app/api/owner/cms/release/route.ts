@@ -128,7 +128,14 @@ export async function POST(request:Request) {
     return Response.json({error:"許可されていない公開操作です。"},
       {status:400,headers});
   } catch (error) {
-    const message=error instanceof Error?error.message:"公開処理を中止しました。";
+    // Sanity SDK/provider exceptions may contain internal request metadata.
+    // Only expose our own bounded, Japanese validation messages.
+    const raw=error instanceof Error?error.message:"";
+    const message=raw.length<=180 &&
+      /^(公開|復元|作品|写真|画像|別の|未承認|現在|元画像|Sanity上|既存|ページ|シリーズ|この版)/.test(raw)
+        ? raw
+        : "公開操作を中断しました。現在の公開版を再確認してください。";
+    console.error("[cms-release] publication rejected:",error instanceof Error?error.name:"Unknown");
     return Response.json({error:message},{status:409,headers});
   }
 }
