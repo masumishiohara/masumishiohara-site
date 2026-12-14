@@ -13,10 +13,11 @@ function explain(error: unknown) {
   return error instanceof Error ? error.message : "バックアップ処理に失敗しました。";
 }
 export default function BackupPanel({
-  state, library, dirty, busy, onRestored,
+  state, library, dirty, busy, onRestored, onExported,
 }: {
   state: State; library: Library; dirty: boolean; busy: boolean;
   onRestored: () => Promise<void>;
+  onExported?: (head: string) => void;
 }) {
   const [passphrase, setPassphrase] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -66,6 +67,7 @@ export default function BackupPanel({
       document.body.append(download);
       download.click();
       download.remove();
+      onExported?.(state.head);
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage("暗号化バックアップ（" + Math.round(archive.size / 1024 / 1024) +
         "MB）の書き出しを開始しました。ダウンロード完了後、別の保存先にもコピーしてください。");
