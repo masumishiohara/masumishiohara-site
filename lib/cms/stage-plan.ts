@@ -3,7 +3,10 @@
  * work / series schemas. Does not call Sanity or modify existing photographs.
  * Production publication must NEVER call these functions directly.
  */
-export type CmsImageAsset = { assetId: string; sha256?: string };
+export type CmsImageAsset = {
+  assetId: string; sha256?: string; sha1hash?: string;
+  size?: number; width?: number; height?: number;
+};
 export type CmsAssetMap = Record<string, CmsImageAsset>;
 export type CmsWork = {
   id: string; title: string; titleJa?: string; statement: string;
