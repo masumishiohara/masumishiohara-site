@@ -1,5 +1,12 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+### 追加セキュリティ修正：未認証の開発サーバーから管理画面を開けないよう制限
+
+- GitHub本人確認付きのWindowsランチャーは従来どおりOwner数値ID + HMAC Cookie必須。**開発リポジトリをcloneして単に `npm run dev` しただけでは管理画面を開けない**よう、`lib/require-editor.ts`の「未認証のローカル開発許可」を**明示的なCI専用フラグ`CI=true`＋`CMS_ISOLATED_QA_MODE=synthetic-ci`＋ループバック**に限定。
+- CI用Playwrightと既存のポート3047ポートフォリオレビューのみ、隔離された合成画像の自動試験に限りこの経路を使用。本番・Vercel Previewでの閲覧、Sanity productionへの書込みは引き続き不可能。
+- 対象コミット：`6a5e15712756d339bd5ff0730583a0d432267e0a`／`7b33816a94e683b9f94b91a3b8cc6f05d8156615`／`e2104bc57b37ed000cd3eb4cd4293a40fd952091`。変更後のActionsの成功状態をGitHubで確認すること。
+
+
 ## Issue #51 — 2026-12-14（Eternal作業セッション）：WindowsのChromeから本物のCMSへ入る安全な仕組み
 
 **解決した開発課題：** これまでの写真・全ページ比較のオフラインHTMLは閲覧専用であり、所有者本人が実際に写真や日英文章を保存する導線がなかった。既存の認証制限を維持したまま、**GitHub CLIのブラウザOAuth→本人の数値ID照合→同じPCだけのNext.js編集室**をワンクリックで起動するコードを追加。
