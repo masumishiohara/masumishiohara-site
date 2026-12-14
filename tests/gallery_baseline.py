@@ -43,8 +43,16 @@ with sync_playwright() as pw:
             )
             assert report[name][0] == report[name][1], (route, report[name])
             if route.startswith("/works/"):
-                assert page.locator(".featuredImage img,.workCard img").evaluate_all(
-                    "imgs=>imgs.length && imgs.every(i=>getComputedStyle(i).objectFit==='contain')"
+                # DOMContentLoaded and complete image decoding do not guarantee
+                # that Next's external CSS has finished loading on a cold CI run.
+                # Retry computed style, but fail with the route if it never matches.
+                page.wait_for_function(
+                    """() => {
+                      const imgs = [...document.querySelectorAll('.featuredImage img,.workCard img')];
+                      return imgs.length > 0 &&
+                        imgs.every(img => getComputedStyle(img).objectFit === 'contain');
+                    }""",
+                    timeout=15000,
                 )
             page.screenshot(path=out / (name + ".jpg"), full_page=True, quality=76)
             if route == "/" and width == 390:
