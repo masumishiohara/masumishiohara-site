@@ -1,3 +1,4 @@
+import { endLocalSession } from "../../../../lib/owner-local-session";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { requireEditor } from "../../../../lib/require-editor";
@@ -17,6 +18,7 @@ export async function POST(request: NextRequest) {
     request.headers.get("origin") !== "http://" + localOwnerHost())
     return new Response(null, { status: 404 });
   await requireEditor();
+  endLocalSession();
   const response = NextResponse.json({ signedOut: true },
     { headers: { "Cache-Control": "no-store" } });
   response.cookies.set(LOCAL_OWNER_COOKIE, "", {

@@ -16,7 +16,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev -- -p 3015",
+    command: "npm run dev -- -p 3015 -H 127.0.0.1",
     url: "http://127.0.0.1:3015/ja/kanri-demo/visual/batch",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

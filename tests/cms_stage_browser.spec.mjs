@@ -351,3 +351,63 @@ test("所有者の本番承認前は正式公開APIをすべて拒否し静的�
   await expect(page.locator(".thumb img")).toHaveCount(47);
   await expect(page.locator(".portfolioHero h1")).toContainText("Canvas Botanical Studies");
 });
+
+test("既存系列を横断して1・10・50・100点を逆順差替、全件照合、比較から1点だけ復元", async ({page}) => {
+  test.setTimeout(200_000);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const click = name => page.getByRole("button", { name, exact: true }).click();
+  await click("全系列の先頭100点を選択");
+  await click("一括差替");
+  const rows = page.locator("tr[data-id]");
+  await expect(rows).toHaveCount(100);
+  const ids = await rows.evaluateAll(rs => rs.map(r => r.dataset.id));
+  expect(new Set(ids.map(id => id.split("-")[1])).size).toBeGreaterThan(1);
+  const captions = await rows.evaluateAll(rs => rs.map(r => r.querySelector('[aria-label^="キャプション"]').value));
+  for (const count of [1,10,50,100]) {
+    const expected = await page.getByLabel("一括画像").evaluate(async (input, targets) => {
+      const files = new DataTransfer(), hashes = {};
+      const hex = async b => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await b.arrayBuffer())),
+        x => x.toString(16).padStart(2,"0")).join("");
+      for (let i = targets.length-1; i >= 0; i--) {
+        const canvas = document.createElement("canvas");
+        canvas.width=24; canvas.height=32;
+        const ctx=canvas.getContext("2d");
+        ctx.fillStyle="rgb("+i+","+targets.length+",100)";
+        ctx.fillRect(0,0,24,32);
+        const blob=await new Promise(ok=>canvas.toBlob(ok));
+        hashes[targets[i]]=await hex(blob);
+        files.items.add(new File([blob],targets[i]+".png",{type:"image/png"}));
+      }
+      input.parentElement.dispatchEvent(new DragEvent("drop",{dataTransfer:files,bubbles:true,cancelable:true}));
+      return hashes;
+    },ids.slice(0,count));
+    await expect(page.getByRole("status").first()).toContainText("差替 "+count+"点");
+    await page.getByLabel("作品検索").fill("*");
+    await expect(rows).toHaveCount(100);
+    const actual = await rows.evaluateAll(async (rs,n) => Promise.all(rs.slice(0,n).map(async r => {
+      const bytes=await (await fetch(r.querySelector("img").src)).arrayBuffer();
+      const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),
+        x=>x.toString(16).padStart(2,"0")).join("");
+      return [r.dataset.id,sha,r.querySelector('[aria-label^="キャプション"]').value];
+    })),count);
+    expect(actual).toEqual(ids.slice(0,count).map((id,i)=>[id,expected[id],captions[i]]));
+    if(count!==100) {
+      await click("取り消す");
+      await click("全系列の先頭100点を選択");
+    }
+  }
+  await click("一括保存");
+  await page.reload();
+  await expect(page.locator('tr[data-id="MS-CS-001"] img')).toHaveAttribute("src",/^blob:/);
+  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  await expect(page.getByRole("button",{name:"変更前後を比較"})).toBeInViewport();
+  await click("変更前後を比較");
+  const after=page.frameLocator('iframe[title="変更後"]');
+  const before=page.frameLocator('iframe[title="変更前"]');
+  const first='.featuredImage img';
+  await expect(before.locator(first)).toHaveAttribute("src",/gallery/);
+  await after.locator(first+"[data-changed]").click();
+  await click("この写真だけ元に戻す");
+  await expect(after.locator(first)).toHaveAttribute("src",/gallery/);
+  await expect(after.locator('.thumb img[data-work-id="MS-CS-002"][data-changed]')).toHaveAttribute("src",/^blob:/);
+});

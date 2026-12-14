@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const directory = process.env.CMS_TEST_DIR ??= mkdtempSync(join(tmpdir(), "owner-test-"));
 const secret = "8".repeat(64); // Synthetic TEST key: never a deployed credential.
 export default defineConfig({
   testDir: "./tests",
@@ -22,6 +26,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1",
+      CMS_LOCAL_SESSION_DIR: directory,
       CMS_LOCAL_OWNER_MODE: "github-cli-verified",
       CMS_LOCAL_OWNER_GITHUB_ID: "284662536",
       CMS_LOCAL_OWNER_SECRET: secret,

@@ -106,9 +106,9 @@ export default function Preview(props: Props) {
         ?.dataset.workId;
     doc.onclick = (e) => {
       e.preventDefault();
-      if (compare) return;
       const id = work(e);
       if (id) current.current.pick(id);
+      if (compare) return;
       const field = pages[index].fields.find(
         (f) => f.key === (e.target as HTMLElement).dataset.textKey,
       );

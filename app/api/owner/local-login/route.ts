@@ -1,3 +1,4 @@
+import { startLocalSession } from "../../../../lib/owner-local-session";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
   const expected = process.env.CMS_LOCAL_OWNER_SECRET!;
   if (!safeLocalOwnerMatch(submitted, expected)) return deny(403);
 
+  if (!startLocalSession()) return deny(403);
   const destination = new URL("/ja/kanri-demo/visual/batch",
     "http://" + localOwnerHost());
   const response = NextResponse.redirect(destination, {

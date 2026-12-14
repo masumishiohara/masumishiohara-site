@@ -14,7 +14,8 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { homedir } from "node:os";
+import { mkdtempSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 
 const OWNER_ID = "284662536";
 const HOST = "127.0.0.1", PORT = 3015;
@@ -78,15 +79,17 @@ function isPortUsed() {
   });
 }
 async function bootServer(secret) {
+  let served = false;
   const server = createServer((req, response) => {
     const isRoot = req.method === "GET" && req.url === "/";
     const correctHost = req.headers.host === HOST + ":" + server.address().port;
-    if (!isRoot || !correctHost) {
+    if (served || !isRoot || !correctHost) {
       response.writeHead(404, {"Cache-Control":"no-store"});
       response.end();
       return;
     }
     // No credential ever appears in a URL, browser history, or Next.js logs.
+    served = true;
     const form = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
       '<title>作品管理室へ安全に接続</title>' +
       '<style>body{font:18px/1.7 system-ui;max-width:660px;margin:10vh auto;color:#204c3c}</style>' +
@@ -176,8 +179,12 @@ async function main() {
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
   } catch {}
+  const sessionDir = mkdtempSync(join(tmpdir(), "masumi-session-"));
+  process.once("exit", () => rmSync(sessionDir, { recursive: true, force: true }));
+  writeFileSync(join(sessionDir, "pending"), "", { flag: "wx" });
   const env = {
     ...process.env,
+    CMS_LOCAL_SESSION_DIR: sessionDir,
     NODE_ENV: "development",
     NEXT_TELEMETRY_DISABLED: "1",
     CMS_LOCAL_OWNER_MODE: "github-cli-verified",

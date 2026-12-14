@@ -76,7 +76,7 @@ test("100 new works require content-hash verified, explicitly approved external 
     const id="MS-QA-"+String(n+1).padStart(3,"0");
     photos.push({id,title:"Synthetic "+id,statement:"QA only",
       image:key,captionFor:id});
-    uploads[key]={sha256:sha,assetId:"image-QA"+n+"hash-1200x900-jpg"};
+    uploads[key]={sha256:sha,assetId:"image-"+sha.slice(-40)+"-1200x900-jpg"};
   }
   c.projects.push({...c.projects[0],slug:"qa-test-new-series",
     code:"MS-QA",title:"Synthetic test",heroImage:photos[0].image,
@@ -87,7 +87,7 @@ test("100 new works require content-hash verified, explicitly approved external 
   const output=openVerifiedRelease(snapshot,inventory,originalIds);
   assert.equal(output.projects.at(-1).works.length,100);
   assert.equal(output.projects.at(-1).works[0].image,
-    "https://cdn.sanity.io/images/2jvxj72p/production/QA0hash.jpg");
+    "https://cdn.sanity.io/images/2jvxj72p/production/"+"0".repeat(40)+"-1200x900.jpg");
   assert.ok(!snapshot.catalogJson.includes("local:"));
 });
 test("a single publication pointer atomically switches the complete version and can restore initial static site",async()=>{
@@ -262,4 +262,49 @@ test("page-copy release distinguishes repeated phrases by DOM position and rejec
     "3":{from:"Nested text",to:"Cannot override descendants"},
   }),/元の公開内容/);
   assert.match(renderToStaticMarkup(original),/Same title/);
+});
+
+test("lost commit response, reload, failed rollback and retry preserve the last good originals", async () => {
+  const repo=new MemoryRepo(), c=baseline();
+  const a=release(c), b=release({...c,text:{"/contact":{"0":{from:"A",to:"B"}}}});
+  const publish=snapshot=>promoteRelease(repo,context,{
+    expectedRevision:repo.current?._rev??null, snapshot,
+    approvedSha256:snapshot.catalogSha256,ownerConfirmation:"publish-exact-revision",
+  });
+  await publish(a);
+  const commit=repo.commitAtomically.bind(repo);
+  repo.commitAtomically=async (...args)=>{
+    await commit(...args);
+    throw Error("network disconnected after commit");
+  };
+  await assert.rejects(publish(b),/disconnected/);
+  repo.commitAtomically=commit;
+  const observed=await repo.pointer();
+  assert.equal(observed.releaseId,b._id);
+  assert.equal(observed.previousReleaseId,a._id);
+  const restore=()=>rollbackRelease(repo,context,{
+    expectedRevision:observed._rev, targetReleaseId:a._id,ownerConfirmation:"restore-exact-revision",
+  });
+  repo.docs.set(a._id,b);
+  await assert.rejects(restore(),/一致しません/);
+  repo.docs.set(a._id,a);
+  repo.broken=true;
+  await assert.rejects(restore(),/transaction failure/);
+  assert.deepEqual(await repo.pointer(),observed);
+  await restore();
+  assert.equal(repo.current.releaseId,a._id);
+  assert.equal(repo.docs.size,2);
+  assert.deepEqual(await repo.snapshot(a._id),a);
+  await assert.rejects(restore(),/別の管理画面/);
+});
+
+test("an invalid rollback pointer blocks promotion before a transaction",async()=>{
+  const repo=new MemoryRepo(), a=release(baseline());
+  repo.current={_id:LIVE_POINTER_ID,_rev:"v1",_type:"cmsLivePointer",
+    releaseId:null,previousReleaseId:"not-a-release"};
+  await assert.rejects(promoteRelease(repo,context,{
+    expectedRevision:"v1",snapshot:a,approvedSha256:a.catalogSha256,
+    ownerConfirmation:"publish-exact-revision",
+  }),/不整合/);
+  assert.equal(repo.docs.size,0);
 });

@@ -24,7 +24,7 @@ export async function readReleaseOrBaseline(reader: PublicReader):
   if (!/^cms\.release\.v1\.[a-f0-9]{64}$/.test(pointer.releaseId))
     throw Error("Sanity公開版IDの形式が不正です。");
   const snapshot = await reader.getDocument<ReleaseSnapshot>(pointer.releaseId);
-  if (!snapshot) throw Error("公開版の写真・文章データが見つかりません。");
+  if (!snapshot || snapshot._id !== pointer.releaseId) throw Error("公開版の写真・文章データが見つかりません。");
   const data = openVerifiedRelease(snapshot, originals, originalIds);
   const series = data.projects.map((p): WorkSeries | null => {
     const works = p.works.filter((w) => !w.hidden).map((w) => ({

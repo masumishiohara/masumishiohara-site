@@ -11,8 +11,8 @@ export const MAX_RELEASE_BYTES = 2_000_000;
 export const MAX_RELEASE_WORKS = 2000;
 const SOURCE = /^\/gallery\/[a-z0-9-]+\/\d{3,5}\.(?:jpg|jpeg|png|webp)$/i;
 const LOCAL = /^local:[a-f0-9]{64}$/;
-const ASSET = /^image-([a-zA-Z0-9]+)-(\d+)x(\d+)-(jpg|jpeg|png|webp)$/;
-const CDN = /^https:\/\/cdn\.sanity\.io\/images\/2jvxj72p\/production\/[a-zA-Z0-9]+\.(?:jpg|jpeg|png|webp)$/;
+import { originalUrlPattern as CDN, publicAssetUrl } from "./original-url";
+export { publicAssetUrl };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9.-]{0,119}$/;
 
@@ -46,16 +46,6 @@ function text(value: unknown, max: number) {
 function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
-function validAssetId(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const matches = ASSET.exec(value);
-  return !!matches && Number(matches[2]) > 0 && Number(matches[3]) > 0;
-}
-export function publicAssetUrl(assetId: string): string {
-  if (!validAssetId(assetId)) throw Error("SanityアセットIDの形式が不正です。");
-  const m = assetId.match(ASSET)!;
-  return "https://cdn.sanity.io/images/2jvxj72p/production/" + m[1] + "." + m[4];
-}
 function validResolvedImage(key: unknown, staticImages: AllowedStaticImages) {
   return typeof key === "string" &&
     (SOURCE.test(key) && !!staticImages[key] || CDN.test(key));
@@ -76,7 +66,7 @@ function assetFor(
   if (LOCAL.test(key)) {
     const asset = assets[key];
     if (!asset || asset.sha256 !== key.slice(6) ||
-      !validAssetId(asset.assetId))
+      !asset.assetId)
       throw Error("未承認または未照合の新規写真アセットです: " + key.slice(0, 18));
     return publicAssetUrl(asset.assetId);
   }

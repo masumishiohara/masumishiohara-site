@@ -48,7 +48,7 @@ export function createOwnerApprovedSanityRepository(): ReleaseRepository {
         txn = txn.patch(LIVE_POINTER_ID, (p) =>
           p.ifRevisionId(expectedRevision).set(values));
       } else if (!current && expectedRevision === null) {
-        txn = txn.createIfNotExists({
+        txn = txn.create({
           _id: LIVE_POINTER_ID,
           _type: "cmsLivePointer",
           ...values,

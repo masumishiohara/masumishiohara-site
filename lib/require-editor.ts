@@ -1,3 +1,4 @@
+import { localExpiry } from "./owner-local-session";
 import { cookies, headers } from "next/headers";
 import {
   LOCAL_OWNER_COOKIE, localOwnerModeConfigured,
@@ -18,7 +19,7 @@ export async function requireEditor() {
     if (localOwnerModeConfigured()) {
       // A launcher-verified GitHub user, a localhost-only server, and a
       // short-lived HttpOnly cookie are ALL required for actual editing.
-      if (!localOwnerSessionAuthorized(process.env, host,
+      if (!localExpiry() || !localOwnerSessionAuthorized(process.env, host,
         cookies().get(LOCAL_OWNER_COOKIE)?.value))
         notFound();
       return;

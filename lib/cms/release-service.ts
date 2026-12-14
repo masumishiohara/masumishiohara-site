@@ -39,10 +39,19 @@ function comparePointer(
     throw Error("別の管理画面で公開版が更新されました。再監査してください。");
 }
 function checkState(pointer: LivePointer | null) {
+  const valid = (id: unknown) => id === null ||
+    (typeof id === "string" && /^cms\.release\.v1\.[a-f0-9]{64}$/.test(id));
   if (pointer && (pointer._id !== LIVE_POINTER_ID ||
-    pointer._type !== "cmsLivePointer" ||
-    (pointer.releaseId !== null && !/^cms\.release\.v1\.[a-f0-9]{64}$/.test(pointer.releaseId))))
+      pointer._type !== "cmsLivePointer" || !pointer._rev ||
+      !valid(pointer.releaseId) || !valid(pointer.previousReleaseId) ||
+      pointer.releaseId === pointer.previousReleaseId))
     throw Error("現在の公開ポインタに不整合があります。");
+}
+
+async function verifyTarget(repository: ReleaseRepository, context: ReleaseContext, id: string) {
+  const data = await repository.snapshot(id);
+  if (!data || data._id !== id) throw Error("復元先の公開データが欠けているか一致しません。");
+  openVerifiedRelease(data, context.staticImages, context.originalIds);
 }
 export async function promoteRelease(
   repository: ReleaseRepository, context: ReleaseContext,
@@ -58,6 +67,7 @@ export async function promoteRelease(
   const oldReleaseId = current?.releaseId ?? null;
   if (oldReleaseId === request.snapshot._id)
     throw Error("この版はすでに公開されています。");
+  if (oldReleaseId) await verifyTarget(repository, context, oldReleaseId);
   const existing = await repository.snapshot(request.snapshot._id);
   if (existing) {
     openVerifiedRelease(existing, context.staticImages, context.originalIds);
@@ -69,7 +79,8 @@ export async function promoteRelease(
     request.snapshot._id, oldReleaseId,
     request.at || new Date().toISOString(),
   );
-  if (newPointer.releaseId !== request.snapshot._id)
+  checkState(newPointer);
+  if (newPointer.releaseId !== request.snapshot._id || newPointer.previousReleaseId !== oldReleaseId)
     throw Error("公開先のポインタを確認できませんでした。");
   return {
     previousReleaseId: oldReleaseId,
@@ -94,17 +105,14 @@ export async function rollbackRelease(
   if (!current) throw Error("復元できる公開履歴がありません。");
   if (request.targetReleaseId !== current.previousReleaseId)
     throw Error("直前の公開版以外には復元できません。");
-  if (request.targetReleaseId) {
-    const previous = await repository.snapshot(request.targetReleaseId);
-    if (!previous) throw Error("復元先の公開データが欠けています。");
-    openVerifiedRelease(previous, context.staticImages, context.originalIds);
-  }
+  if (request.targetReleaseId) await verifyTarget(repository, context, request.targetReleaseId);
   const next = await repository.commitAtomically(
     null, request.expectedRevision,
     request.targetReleaseId, current.releaseId,
     request.at || new Date().toISOString(),
   );
-  if (next.releaseId !== request.targetReleaseId)
+  checkState(next);
+  if (next.releaseId !== request.targetReleaseId || next.previousReleaseId !== current.releaseId)
     throw Error("復元後の公開版が一致しません。");
   return {
     oldReleaseId: current.releaseId,

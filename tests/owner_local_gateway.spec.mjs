@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
+import { writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+test.beforeEach(() => {
+  const dir = process.env.CMS_TEST_DIR;
+  rmSync(join(dir, "active"), { force: true });
+  writeFileSync(join(dir, "pending"), "");
+});
 const secret = "8".repeat(64); // Synthetic CI-only key.
 const bootstrapOrigin = "http://127.0.0.1:39999";
 const editorOrigin = "http://127.0.0.1:3025";
@@ -52,6 +59,10 @@ test("verified local OAuth bootstrap unlocks editable CMS, persists a real capti
   expect(setCookie.toLowerCase()).toContain("samesite=strict");
   expect(setCookie.toLowerCase()).toContain("max-age=14400");
 
+  const duplicate = await page.request.post("/api/owner/local-login", {
+    headers: { Origin: bootstrapOrigin }, form: { ownerGrant: secret }, maxRedirects: 0,
+  });
+  expect(duplicate.status()).toBe(403);
   const saved = await context.cookies(editorOrigin);
   expect(saved.some(c => c.name === "ms_owner_local_v1" &&
     c.httpOnly && c.sameSite === "Strict")).toBe(true);
@@ -92,6 +103,8 @@ test("verified local OAuth bootstrap unlocks editable CMS, persists a real capti
   });
   expect(logout.status()).toBe(200);
   expect((await logout.json()).signedOut).toBe(true);
+  await context.addCookies(saved);
+  expect((await page.request.get("/api/owner/cms")).status()).toBe(404);
   expect((await page.request.get("/ja/kanri-demo/visual/batch")).status()).toBe(404);
 });
 
@@ -124,13 +137,31 @@ test("real browser automatically posts a localhost bootstrap form without puttin
     await expect(page.getByRole("heading",{name:"作品の一括管理"}))
       .toBeVisible();
     expect(page.url()).not.toContain(secret);
+    const second = await page.context().newPage();
+    await second.goto(editorOrigin + "/ja/kanri-demo/visual/batch");
+    await expect(second.getByRole("button", {name:"変更前後を比較"})).toBeEnabled();
     await page.getByRole("button",{
       name:"ローカル管理画面からログアウト",
     }).click();
+    await expect(second.getByText("管理室のセッションが終了しました")).toBeVisible();
     await page.waitForURL(editorOrigin+"/",{timeout:15000});
     expect((await page.request.get("/ja/kanri-demo/visual/batch")).status())
       .toBe(404);
   }finally{
     await new Promise(resolve=>bootstrap.close(resolve));
   }
+});
+
+test("session expiration locks open tabs and server rejects an unexpired browser cookie", async ({ page }) => {
+  const login = await page.request.post("/api/owner/local-login", {
+    headers: { Origin: bootstrapOrigin }, form: { ownerGrant: secret }, maxRedirects: 0,
+  });
+  expect(login.status()).toBe(303);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await expect(page.getByText("作品を選ぶか、写真をまとめて追加してください。", {exact:false})).toBeVisible();
+  writeFileSync(join(process.env.CMS_TEST_DIR, "active"), String(Date.now()-1));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("管理室のセッションが終了しました")).toBeVisible();
+  await expect(page.getByRole("button",{name:"変更前後を比較"})).toHaveCount(0);
+  expect((await page.request.get("/api/owner/cms")).status()).toBe(404);
 });

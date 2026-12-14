@@ -13,12 +13,7 @@ type Gate={
   currentReleaseId?:string|null;previousReleaseId?:string|null;
   revision?:string|null;
 };
-const CDN="https://cdn.sanity.io/images/2jvxj72p/production/";
-function publicUrl(id:string) {
-  const match=/^image-([a-f0-9]{40})-(\d+)x(\d+)-(jpg|jpeg|png|webp)$/.exec(id);
-  if(!match)throw Error("承認済み画像のSanity IDが不正です。");
-  return CDN+match[1]+"."+match[4];
-}
+import { publicAssetUrl as publicUrl } from "../../../../../lib/cms/original-url";
 async function approvedDigest(catalog:Catalog,map:CmsAssetMap) {
   // Must mirror the immutable server projection exactly.
   const projected=JSON.parse(JSON.stringify(catalog)) as Catalog;
@@ -76,7 +71,7 @@ export default function ProductionReleasePanel({
     return()=>{active=false;};
   },[]);
   useEffect(()=>{
-    setDigest("");setApprovedCatalog(null);setTyped("");setConsent(false);
+    setDigest("");setApprovedCatalog(null);setTyped("");setConsent(false);setBackupAcknowledged(false);
   },[catalog,backedUp]);
   async function refreshGate(){
     const response=await fetch("/api/owner/cms/release",{cache:"no-store",credentials:"same-origin"});

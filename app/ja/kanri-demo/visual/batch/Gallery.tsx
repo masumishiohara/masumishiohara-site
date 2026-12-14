@@ -5,6 +5,7 @@ import {
   applyJobs,
   assetKey,
   baseline,
+  baselineById,
   byId,
   cover,
   indexPath,
@@ -46,8 +47,41 @@ const guide = [
   "展示 JA",
 ];
 export default function Gallery({
-  commit, localMode = false,
-}: { commit: string; localMode?: boolean }) {
+  commit, expires,
+}: { commit: string; expires?: number }) {
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (!expires) return;
+    const channel = new BroadcastChannel("ms-local-owner");
+    const close = () => setLocked(true);
+    channel.onmessage = close;
+    const timer = window.setTimeout(close, Math.max(0, expires - Date.now()));
+    async function check() {
+      if (Date.now() >= expires) return close();
+      try {
+        const result = await fetch("/api/owner/cms", { cache: "no-store" });
+        if (!result.ok || result.redirected) close();
+      } catch { /* Offline drafts can continue until the local deadline. */ }
+    }
+    window.addEventListener("pageshow", check);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", check);
+      window.removeEventListener("focus", check);
+      channel.close();
+    };
+  }, [expires]);
+  if (locked) return <main lang="ja" className={styles.app}>
+    <h1>管理室のセッションが終了しました</h1>
+    <p>起動中の管理室の黒いウィンドウを閉じてください。</p>
+    <p>start-masumi-cms.cmd をもう一度開いてください。</p>
+    <p>同じ Chrome のプロフィールで保存済みの下書きを復元できます。</p>
+  </main>;
+  return <Editor commit={commit} localMode={!!expires} />;
+}
+
+function Editor({ commit, localMode }: { commit: string; localMode: boolean }) {
   const [db, setDb] = useState(firstState);
   const [lastBackupHead, setLastBackupHead] = useState<string | null>(null);
   const [session, setSession] = useState(start);
@@ -96,7 +130,7 @@ export default function Gallery({
     [catalog, library],
   );
   const problems = [...validation.errors, ...issues];
-  const rows = query.trim()
+  const rows = query === "*" ? works : query.trim()
     ? works.filter((w) =>
         [w.id, w.title, w.titleJa, w.filename, w.statement, w.commentJa]
           .join(" ")
@@ -527,6 +561,10 @@ export default function Gallery({
       lock(false);
     }
   }
+  const [inspected, inspectWork] = useState("");
+  useEffect(() => inspectWork(""), [path, compare]);
+  const original = baselineById.get(inspected);
+  const currentWork = lookup.get(inspected);
   const blocked = busy || !!failed.length;
   const published = db.history.find((r) => r.id === db.published);
   const selectedItems = works.filter((w) => selected.has(w.id));
@@ -562,11 +600,8 @@ export default function Gallery({
         >
           一括保存
         </button>
-        <button aria-pressed={compare} onClick={() => comparing(!compare)}>
-          {compare ? "編集に戻る" : "変更前後を比較"}
-        </button>
         {localMode && (
-          <button type="button" aria-label="ローカル管理画面からログアウト"
+          <button type="button" disabled={busy} aria-label="ローカル管理画面からログアウト"
             onClick={async () => {
               if (dirty && !window.confirm(
                 "未保存の変更があります。ログアウトしますか？")) return;
@@ -576,6 +611,9 @@ export default function Gallery({
                   headers: { "Cache-Control": "no-store" },
                 });
                 if (!result.ok) throw Error("認証の終了を確認できません。");
+                const channel = new BroadcastChannel("ms-local-owner");
+                channel.postMessage("logout");
+                channel.close();
                 window.location.replace("/");
               } catch {
                 tell("ログアウトに失敗しました。管理画面を閉じてください。");
@@ -585,6 +623,24 @@ export default function Gallery({
           </button>
         )}
       </header>
+      <div className={styles.compareBar}>
+        <button aria-pressed={compare} onClick={() => {
+          comparing(!compare);
+          requestAnimationFrame(() => document.querySelector("[data-pages]")?.scrollIntoView({block:"center"}));
+        }}>
+          {compare ? "編集に戻る" : "変更前後を比較"}
+        </button>
+        {compare && <>
+          <span aria-live="polite">{inspected || "変更後の枠は変更箇所です。写真を押すと作品IDを表示します。"}</span>
+          {original && currentWork && currentWork.image !== original.image &&
+            <button disabled={blocked} onClick={() => update("写真を元に戻す " + inspected, c => {
+              const item = byId(c).get(inspected)!;
+              item.image = original.image;
+              delete item.filename;
+              delete item.reuse;
+            })}>この写真だけ元に戻す</button>}
+        </>}
+      </div>
       <div className={styles.status} role="status">
         <b>{dirty ? "未保存" : "保存済み"}</b> {notice}
         {!!progress[1] && (
@@ -710,7 +766,7 @@ export default function Gallery({
             report,
             editText,
           }}
-          pick={toggle}
+          pick={compare ? inspectWork : toggle}
           drop={(files, id) => upload(files, id)}
         />
         {!compare && (
@@ -877,7 +933,7 @@ export default function Gallery({
             <input
               type="search"
               aria-label="作品検索"
-              placeholder="全系列のID・名前で検索"
+              placeholder="全系列のID・名前で検索（* で全件）"
               value={query}
               onChange={(e) => {
                 search(e.target.value);
@@ -897,6 +953,12 @@ export default function Gallery({
                 {n}点選択
               </button>
             ))}
+            <button onClick={() => {
+              search("*");
+              skip(0);
+              limit(100);
+              select(new Set(works.slice(0, 100).map(w => w.id)));
+            }}>全系列の先頭100点を選択</button>
             <button onClick={() => select(new Set(rows.map((w) => w.id)))}>
               全件選択
             </button>

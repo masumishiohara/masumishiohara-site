@@ -1,6 +1,7 @@
 import { snapshot } from "../compare/snapshot";
 import {
   baseline,
+  baselineById,
   cover,
   indexPath,
   infoPages,
@@ -50,12 +51,24 @@ export function render(
     if (!el) throw Error("公開テンプレートが変わりました " + selector);
     el.textContent = value;
   };
+  const comparing = !interactive && c !== baseline;
+  const changed = new Set<string>();
+  if (comparing) for (const p of c.projects) {
+    const before = baseline.projects.find(b => b.slug === p.slug);
+    visible(p).forEach((w, n) => {
+      const old = baselineById.get(w.id);
+      if (!old || before?.works[n]?.id !== w.id || old.image !== w.image ||
+          JSON.stringify(translated(old, ja)) !== JSON.stringify(translated(w, ja)))
+        changed.add(w.id);
+    });
+  }
   function setPhoto(parent: ParentNode, w: Item) {
     const img =
       parent instanceof HTMLImageElement
         ? parent
         : parent.querySelector("img")!;
     img.dataset.workId = w.id;
+    img.toggleAttribute("data-changed", changed.has(w.id));
     img.alt = translated(w, ja).alt;
     img.src = urls[w.image] ?? w.image;
     img.draggable = false;
@@ -77,6 +90,12 @@ export function render(
         ".portfolioHero p:last-child",
         ja ? p.descriptionJa || p.statement : p.statement,
       );
+      if (comparing) {
+        const before = baseline.projects.find(b => b.slug === p.slug);
+        if (before?.statement !== p.statement || before?.descriptionJa !== p.descriptionJa ||
+            before?.title !== p.title || before?.jp !== p.jp)
+          main.querySelector(".portfolioHero")?.setAttribute("data-changed", "");
+      }
       text(main, ".featuredText p", p.code);
       text(main, ".featuredText h2", labels.title);
       text(main, ".featuredText span", labels.statement);
@@ -232,6 +251,7 @@ export function render(
           edit = c.text[path]?.[key];
         if (edit && edit.from !== from) throw Error("本文の更新競合 " + path);
         if (edit) el.textContent = edit.to;
+        if (comparing && edit && edit.to !== from) el.dataset.changed = "";
         fields.push({ key, from, to: el.textContent });
         el.dataset.textKey = key;
       });
@@ -242,7 +262,7 @@ export function render(
     )
   )
     throw Error("本文の参照切れ " + path);
-  const css = `[data-work-id]{cursor:${interactive ? "pointer" : "default"}}[data-picked]{outline:4px solid #ef4438!important;outline-offset:-5px} [data-text-key]:hover{outline:${interactive ? "1px dashed #f5d389" : "0"}}`;
+  const css = `[data-work-id]{cursor:pointer}[data-changed]{outline:4px dashed #ffb948!important;outline-offset:-4px}[data-picked]{outline:4px solid #ef4438!important;outline-offset:-5px} [data-text-key]:hover{outline:${interactive ? "1px dashed #f5d389" : "0"}}`;
   return {
     html:
       head +
