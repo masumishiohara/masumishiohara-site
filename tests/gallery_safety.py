@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     first = open_editor()
     old = open_editor()
     first.get_by_label("キャプション MS-AT-002").fill("MS-AT-003")
-    expect(first.locator("summary").filter(has_text="エラー")).to_contain_text(
+    expect(first.locator("summary").filter(has_text="エラー").first).to_contain_text(
         "エラー 1 件"
     )
     first.get_by_label("キャプション MS-AT-002").fill("saved in first tab")
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     first.route("**/works/canvas-botanical-studies", crop)
     first.reload()
     expect(first.locator('[role="status"]').first).to_contain_text("前回の下書き")
-    expect(first.locator("summary").filter(has_text="エラー")).to_have_text(
+    expect(first.locator("summary").filter(has_text="エラー").first).to_have_text(
         re.compile("エラー [1-9]\\d* 件.*"), timeout=12000
     )
     expect(
