@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createServer } from "node:http";
 const secret = "8".repeat(64); // Synthetic CI-only key.
 const bootstrapOrigin = "http://127.0.0.1:39999";
 const editorOrigin = "http://127.0.0.1:3025";
@@ -34,7 +35,8 @@ test("local bootstrap rejects forged origins and incorrect secrets", async ({ re
   }
 });
 
-test("verified local OAuth bootstrap unlocks live CMS with HttpOnly cookie, then logout closes access", async ({ page, context }) => {
+test("verified local OAuth bootstrap unlocks editable CMS, persists a real caption and logout closes access", async ({ page, context }) => {
+  test.setTimeout(120_000);
   // This is a synthetic local CI authentication, not a real GitHub login.
   const grant = await page.request.post("/api/owner/local-login", {
     headers: { Origin: bootstrapOrigin },
@@ -61,6 +63,17 @@ test("verified local OAuth bootstrap unlocks live CMS with HttpOnly cookie, then
   await expect(page.getByText("12 系列 ／ 178 点")).toBeVisible();
   await expect(page.getByText("本番への送信なし")).toBeVisible();
 
+  // Actual edits and reload happen in this authenticated owner session.
+  const caption = page.getByRole("textbox", { name: "キャプション MS-CS-001" });
+  await caption.fill("GitHub本人確認済みローカル編集の試験");
+  await page.getByRole("button", { name: "一括保存", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
+    .toHaveValue("GitHub本人確認済みローカル編集の試験");
+  await page.getByRole("button", { name: "変更前後を比較" }).click();
+  await expect(page.locator('iframe[title="変更前"]')).toHaveCount(1);
+  await expect(page.locator('iframe[title="変更後"]')).toHaveCount(1);
+
   const safe = await page.request.get("/api/owner/cms");
   expect(safe.status()).toBe(200);
   expect((await safe.json()).productionWritesEnabled).toBe(false);
@@ -80,4 +93,45 @@ test("verified local OAuth bootstrap unlocks live CMS with HttpOnly cookie, then
   expect(logout.status()).toBe(200);
   expect((await logout.json()).signedOut).toBe(true);
   expect((await page.request.get("/ja/kanri-demo/visual/batch")).status()).toBe(404);
+});
+
+
+test("real browser automatically posts a localhost bootstrap form without putting the credential in its URL", async ({ page }) => {
+  test.setTimeout(120_000);
+  const bootstrap = createServer((req, res) => {
+    if(req.method!=="GET" || req.url!=="/"){
+      res.writeHead(404);res.end();return;
+    }
+    res.writeHead(200,{
+      "Content-Type":"text/html; charset=utf-8",
+      "Cache-Control":"no-store",
+      "Referrer-Policy":"no-referrer",
+    });
+    res.end('<!doctype html><html lang="ja"><meta charset="utf-8">' +
+      '<form id="grant" action="' + editorOrigin +
+      '/api/owner/local-login" method="post">' +
+      '<input type="hidden" name="ownerGrant" value="' + secret + '">' +
+      '</form><script>document.getElementById("grant").submit()</script></html>');
+  });
+  await new Promise((resolve,reject)=>{
+    bootstrap.once("error",reject);
+    bootstrap.listen(39999,"127.0.0.1",resolve);
+  });
+  try{
+    const response=await page.goto(bootstrapOrigin+"/");
+    expect(response?.status()).toBe(200);
+    await page.waitForURL(editorOrigin+"/ja/kanri-demo/visual/batch",
+      {timeout:45000});
+    await expect(page.getByRole("heading",{name:"作品の一括管理"}))
+      .toBeVisible();
+    expect(page.url()).not.toContain(secret);
+    await page.getByRole("button",{
+      name:"ローカル管理画面からログアウト",
+    }).click();
+    await page.waitForURL(editorOrigin+"/",{timeout:15000});
+    expect((await page.request.get("/ja/kanri-demo/visual/batch")).status())
+      .toBe(404);
+  }finally{
+    await new Promise(resolve=>bootstrap.close(resolve));
+  }
 });
