@@ -52,7 +52,7 @@ jobs:
         run: node --experimental-strip-types --test tests/cms_stage_plan.test.mjs
       - name: Immutable release integrity, 178 originals + 100 new works, atomic mock rollback
         run: |
-          npx esbuild tests/cms_release.test.mjs --bundle --platform=node --format=esm --outfile=tests/.cms-release-test-bundle.mjs
+          npx esbuild tests/cms_release.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=tests/.cms-release-test-bundle.mjs
           node --test tests/.cms-release-test-bundle.mjs
           rm tests/.cms-release-test-bundle.mjs
       - name: Existing GitHub owner authorization policy tests
