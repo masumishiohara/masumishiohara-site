@@ -30,7 +30,7 @@ export function applyPageCopyTree(tree:ReactNode,edits:PageCopyEdits):ReactNode{
   }
   const seen=new Map<string,number>();
   function walk(node:ReactNode,change:boolean):ReactNode{
-    if(Array.isArray(node))return node.map(n=>walk(n,change));
+    if(Array.isArray(node))return Children.map(node,n=>walk(n,change));
     if(!isValidElement(node))return node;
     const props=node.props as {children?:ReactNode};
     const tag=typeof node.type==="string"?node.type:"";
