@@ -154,3 +154,20 @@ GitHub Actionsの最新版が成功した際は、該当ランのartifactからP
 **この50画面一致は「まだ本番公開の切替をしていない現在のサイトを壊していない」ことの証拠であり、Sanityへの実際の公開・復元が完了した証拠ではありません。**
 
 **公開サイトに影響する変更を承認するまでは、PR #50をDraftのまま保持し、mainへのマージ、Vercel Productionデプロイ、Sanity production書き込みは行いません。**
+
+## ⑩ Sandbox Desktopを使わずに実画面を確認する
+
+**「Open sandbox desktop」を開けなかった場合も、確認画像を100枚から探し出す必要はありません。** GitHub Actionsの検証により生成した閲覧専用の`index.html`を使います。
+
+[**PC・スマホ管理画面とページ全体比較（閲覧用ZIP）**](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393536/artifacts/16718008164)
+
+このZIPの中の`artifacts/cms-review/index.html`をパソコンへ保存し、Chromeで開きます。画像はすべてHTMLに内蔵されているため、インターネット接続なしで閲覧できます。画面上の「① ページ全体を比較」「② 管理画面を見る」を押し、PC/スマホや対象ページを選択してください。「変更前後を比較した管理画面」も確認できます。
+
+**ただしこのHTMLは写真とUIの確認専用です。** 実際の写真の追加・交換・公開をこのHTMLから行うことはできません。管理画面への本物の認証付きアクセスは、現在のセキュリティ制限を維持したまま別工程で完成させます。
+
+旧Vercel Sandbox Desktopは一時的なセッションなので、停止した場合、同じURLが常に開けるとは限りません。新たな有料リソース契約や認証保護の解除によってこの問題を解決しないでください。
+
+最新の確認用ビルドでのGitHub Actions：
+- [CMS・画像バックアップ・公開リハーサル・全50画面比較：成功](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393536)
+- [100点一括登録・スマホ・差し替え・取り消し：成功](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393507)
+
