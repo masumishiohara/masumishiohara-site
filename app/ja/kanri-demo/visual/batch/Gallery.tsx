@@ -66,6 +66,7 @@ export default function Gallery({ commit }: { commit: string }) {
   const [busy, lock] = useState(true);
   const [notice, tell] = useState("下書きを確認中…");
   const [failed, fail] = useState<Job[]>([]);
+  const autoSaveAttemptedFor = useRef<Catalog | null>(null);
   const staged = useRef<Job[]>([]);
   const stagedSelection = useRef(new Set<string>());
   const [mode, setMode] = useState<"add" | "replace">("add");
@@ -150,6 +151,19 @@ export default function Gallery({ commit }: { commit: string }) {
       objects.current.clear();
     };
   }, []);
+  // Debounced local-only auto-save: no API requests. The attempt is
+  // remembered per in-memory catalog snapshot so quota/conflict errors cannot
+  // cause an infinite write loop. Manual "一括保存" remains available.
+  useEffect(() => {
+    if (!dirty || busy || failed.length > 0 ||
+      autoSaveAttemptedFor.current === catalog) return;
+    const timer = window.setTimeout(() => {
+      autoSaveAttemptedFor.current = catalog;
+      void save();
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [catalog, dirty, busy, failed.length]);
+
   useEffect(() => {
     function leave(e: BeforeUnloadEvent) {
       if (dirty || failed.length || busy) {
@@ -526,7 +540,7 @@ export default function Gallery({ commit }: { commit: string }) {
           <strong>
             {projects.length} 系列 ／ {works.length} 点
           </strong>
-          <p>端末内の下書き ・ 本番への送信なし</p>
+          <p>端末内の下書き・6.5秒後に自動保存・本番への送信なし</p>
         </div>
         <button disabled={blocked || !undo.length} onClick={() => revert(true)}>
           取り消す
