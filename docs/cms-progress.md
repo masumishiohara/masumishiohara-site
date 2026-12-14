@@ -1,5 +1,30 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-15：公開用日本語作品データ・画像説明の連携修正
+
+### 実装で発見した問題
+
+1. `lib/cms/public-release-reader.ts` は公開済みのCMS `WorkItem` を英語タイトル・説明・画像IDだけに縮約していた。所有者が編集した `titleJa` / `commentJa` / `alt` / `altJa` は署名済み公開スナップショットに存在しても表示側へ渡らず、画像代替文もページで無視されていた。
+2. `app/ja/works/page.tsx` は旧Sanityの独立した `work` 文書だけを読み、正式な `cmsLivePointer` / `cmsRelease` と連動していなかった。元の1件のSanity作品と、CMSで承認した178作品の公開状態が食い違う設計だった。
+3. トップページの `Portfolio overview` 件数は、CMS公開後でも静的 `workSeries.length`（12）を表示する仕組みだった。
+
+### 修正
+
+- `lib/cms/public-series-projection.ts` を追加。公開作品のみを抽出し、承認済み日英タイトル・キャプションと代替テキストを保持。ローカルファイル名・非公開作品・内部メモを除去。代表画像は表示対象の先頭作品から再計算。
+- `lib/cms/public-release-reader.ts` の公開作品変換でこの純粋関数を利用。既存の静的作品データ自体は変更なし。
+- `app/work-series-data.ts` の公開作品型に任意の日英メタデータを追加。`app/works/[slug]/page.tsx` は所有者承認済みaltを使い、未指定なら従来タイトルを使用（デザイン変更なし）。
+- `app/ja/works/page.tsx` は、`CMS_SITE_RELEASE_SOURCE=sanity-release-pointer` を**別途所有者が承認した本番デプロイで設定した場合のみ**、検証済み公開版または安全な静的フォールバックの全作品をシリーズ別に描画。それ以前は旧表示を維持。
+- `app/page.tsx` のシリーズ数を実際の公開済み系列数から表示。
+- `tests/cms_public_series.test.mjs` に公開基準12系列178作品の同一性・日英情報の引継ぎ・私的データ排除・非公開作品の除外を追加。`.github/workflows/cms-unified-stage.yml` にテスト登録。
+
+### 検証・残課題
+
+- 変更はすべてPR #50の開発ブランチ。main、Vercel Production、Sanity production、公開画像原本を変更していない。
+- **新しい公開用テストと全体Playwright / CIはGitHub Actionsの結果確認中。CI成功と実Productionの成功を混同しない。**
+- 本番OAuth、実Sanityへの資産アップロード、公開/復元、本番デプロイは所有者承認待ち。
+- 次セッションはPR #50の新しいHEADからCIを確認し、失敗テストがあれば修正、変更前後50画面の比較を再検証する。対象外のブラウザ型管理画面/サーバー下書きは未完成であり、引き続き実装が必要。
+
+
 ## 2026-12-14：追加QA — 新規プロジェクトIDと公開時検証の不整合を修正
 
 - **再現した不具合：** 管理画面で新規プロジェクトコード `AB-` / `AB--CD` が登録可能だった一方、正式公開の `release-manifest.ts` は対応するslugを拒否する。このため、編集と保存には成功しても公開直前で失敗する可能性があった。
