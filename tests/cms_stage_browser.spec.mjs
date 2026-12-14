@@ -188,3 +188,40 @@ test("手作業を減らすため変更を6.5秒後に自動保存して再起�
   await page.getByRole("button", { name: "日本語", exact:true }).click();
   await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue(value);
 });
+
+
+test("178原本を全点照合してローカルテスト公開、途中失敗後も元の状態を保持し復元",async({page})=>{
+  test.setTimeout(240_000);
+  const sends=[];
+  page.on("request",(req)=>{
+    if(req.method()!=="GET")sends.push(req.method()+" "+req.url());
+  });
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await page.getByRole("textbox",{name:"キャプション MS-CS-001"}).fill("isolated rehearsal 1");
+  await page.getByRole("button",{name:"一括保存",exact:true}).click();
+  await page.getByTestId("view-local-diff").click();
+  await page.getByTestId("review-confirmation").check();
+  const initial=await page.getByTestId("sim-publish-status").textContent();
+  expect(initial).toContain("静的サイト");
+  await page.getByTestId("sim-fail").click();
+  await expect(page.getByRole("status").last()).toContainText("意図的に途中失敗",{timeout:90000});
+  expect(await page.getByTestId("sim-publish-status").textContent()).toBe(initial);
+  await page.getByTestId("sim-publish").click();
+  await expect(page.getByRole("status").last()).toContainText("端末内のテスト公開に成功",{timeout:90000});
+  const one=await page.getByTestId("sim-publish-status").textContent();
+  expect(one).not.toEqual(initial);
+  await page.getByRole("textbox",{name:"キャプション MS-CS-001"}).fill("isolated rehearsal 2");
+  await page.getByRole("button",{name:"一括保存",exact:true}).click();
+  await page.getByTestId("review-confirmation").check();
+  await page.getByTestId("sim-publish").click();
+  await expect(page.getByRole("status").last()).toContainText("端末内のテスト公開に成功",{timeout:90000});
+  const two=await page.getByTestId("sim-publish-status").textContent();
+  expect(two).not.toEqual(one);
+  await page.getByTestId("sim-rollback").click();
+  await expect(page.getByRole("status").last()).toContainText("直前の正常な状態",{timeout:20000});
+  const back=await page.getByTestId("sim-publish-status").textContent();
+  expect(back).toContain(one.match(/テスト公開版：([a-f0-9]+)/)[1]);
+  await page.reload();
+  await expect(page.getByTestId("sim-publish-status")).toContainText(one.match(/テスト公開版：([a-f0-9]+)/)[1]);
+  expect(sends).toEqual([]);
+});
