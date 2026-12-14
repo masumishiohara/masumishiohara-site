@@ -10,6 +10,7 @@ on:
       - "tests/cms_release.test.mjs"
       - "scripts/capture_cms_production_baseline.mjs"
       - "scripts/compare_cms_baselines.mjs"
+      - "scripts/build_cms_visual_review.py"
       - "next.config.js"
       - "app/page.tsx"
       - "app/works/[slug]/page.tsx"
@@ -85,6 +86,8 @@ jobs:
           if [ "$ready" != 1 ]; then cat /tmp/cms-ssr-visual.log; exit 1; fi
           CMS_SCREENSHOT_BASE=http://127.0.0.1:3015 CMS_SCREENSHOT_DIRECTORY=artifacts/cms-local-baseline node --experimental-strip-types scripts/capture_cms_production_baseline.mjs
           node scripts/compare_cms_baselines.mjs
+      - name: Create one-click offline visual review of complete PC/mobile pages
+        run: python3 scripts/build_cms_visual_review.py
       - name: Keep screenshots and browser traces
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,5 +99,6 @@ jobs:
             artifacts/cms-live-baseline/
             artifacts/cms-local-baseline/
             artifacts/cms-comparison/
+            artifacts/cms-review/
           if-no-files-found: ignore
           retention-days: 14
