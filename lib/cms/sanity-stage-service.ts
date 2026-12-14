@@ -4,7 +4,7 @@ import { createClient } from "next-sanity";
 import { workSeries } from "../../app/work-series-data";
 import originalGalleryInventory from "../../app/ja/kanri-demo/visual/batch/inventory.json";
 import {
-  CMS_PROJECT_ID, CMS_STAGING_MANIFEST_ID, projectSanityDrafts,
+  CMS_PROJECT_ID, CMS_STAGING_MANIFEST_ID, isIsolatedDatasetName, projectSanityDrafts,
   type CmsCatalog, type CmsAssetMap,
 } from "./stage-plan";
 
@@ -35,8 +35,7 @@ export function getStageCapability() {
   const configured = !!process.env.SANITY_CMS_STAGE_TOKEN?.trim();
   // Explicit naming policy prevents accidentally targeting any existing live
   // dataset even if an overly privileged token is supplied.
-  const safe = /^cms-stage-[a-z0-9-]{3,48}$/.test(dataset) &&
-    dataset !== "production";
+  const safe = isIsolatedDatasetName(dataset);
   return {
     configured: configured && safe,
     dataset: safe ? dataset : null,
