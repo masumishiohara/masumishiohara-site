@@ -159,7 +159,7 @@ export default async function Home() {
 
       <section className={styles.portfolioMetrics} aria-label="Portfolio overview">
         <div>
-          <span>{workSeries.length}</span>
+          <span>{publishedSeries.length}</span>
           <p>public series paths</p>
         </div>
         <div>
