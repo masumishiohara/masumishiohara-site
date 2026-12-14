@@ -136,4 +136,21 @@ node --experimental-strip-types scripts/capture_cms_production_baseline.mjs
 
 公開中の25ルートをPC/スマートフォンの50フルページとして記録し、画像読み込み失敗・表示幅・高さ・画像のSHA-256とスクリーンショットをmanifestへ保存します。
 
+## ⑨ 全ページの実写表示とデザインの検証結果
+
+2026年12月14日、開発チームは**現在の公開サイト25ページと開発ブランチのproductionビルドを、PC・スマートフォン各25画面の計50フルページ**で撮影・比較しました。
+
+結果：**全50画面で有意な表示差分0件。ページ全体の表示高さはすべて一致し、画像の読み込み失敗もありません。**
+
+検証対象はホーム、Works、全12シリーズ、About、Exhibitions、Contact、主要資料ページとそれぞれの日本語ページです。写真単体の画像差し替えの安全性と、サイト全体のレイアウト維持を別々に検証しています。
+
+- 公開サイト原本のフルページ：`artifacts/cms-live-baseline/`
+- ローカルproductionビルドのフルページ：`artifacts/cms-local-baseline/`
+- 差分検査：`artifacts/cms-comparison/report.json`
+- 再検証スクリプト：`scripts/compare_cms_baselines.mjs`
+
+GitHub Actionsの最新版が成功した際は、該当ランのartifactからPC・スマートフォンのフルページ全体を確認できます。
+
+**この50画面一致は「まだ本番公開の切替をしていない現在のサイトを壊していない」ことの証拠であり、Sanityへの実際の公開・復元が完了した証拠ではありません。**
+
 **公開サイトに影響する変更を承認するまでは、PR #50をDraftのまま保持し、mainへのマージ、Vercel Productionデプロイ、Sanity production書き込みは行いません。**
