@@ -118,14 +118,36 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByRole("button", { name: "一括保存", exact:true }).click();
 
   await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
-  await page.getByTestId("restore-encrypted-backup").isDisabled();
-  await page.getByTestId("review-confirmation").count();
   await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
   await page.getByLabel("バックアップ用パスフレーズ").fill("this-is-the-wrong-passphrase");
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
   await expect(text).toHaveValue("保存版Bのキャプション");
 
+  // Flip a byte in the first encrypted segment. The full archive stays on
+  // disk and is never uploaded. Authentication must reject it before writes.
+  const damaged = fullPath + ".tampered.mscms";
+  await fs.copyFile(fullPath, damaged);
+  const handle = await fs.open(damaged, "r+");
+  try {
+    const header = Buffer.alloc(4);
+    await handle.read(header, 0, 4, 8);
+    const encryptedStart = 12 + header.readUInt32BE(0);
+    const byte = Buffer.alloc(1);
+    await handle.read(byte, 0, 1, encryptedStart);
+    byte[0] ^= 1;
+    await handle.write(byte, 0, 1, encryptedStart);
+  } finally { await handle.close(); }
+
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(damaged);
+  await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("復号");
+  await expect(text).toHaveValue("保存版Bのキャプション");
+
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
+  await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
   await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復元しました", { timeout:480_000 });
@@ -133,4 +155,17 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.reload();
   await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
     .toHaveValue("保存版Aのキャプション");
+});
+
+test("手作業を減らすため変更を6.5秒後に自動保存して再起動後も残す", async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const value = "自動保存の検証済み日本語キャプション";
+  await page.getByRole("button", { name: "日本語", exact:true }).click();
+  await page.getByRole("textbox", { name: "キャプション MS-CS-001" }).fill(value);
+  await expect(page.getByText("未保存", { exact:true })).toBeVisible();
+  await expect(page.getByText("保存済み", { exact:true })).toBeVisible({ timeout: 20000 });
+  await page.reload();
+  await page.getByRole("button", { name: "日本語", exact:true }).click();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue(value);
 });
