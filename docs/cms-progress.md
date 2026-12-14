@@ -1,5 +1,22 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## Issue #51 — 2026-12-14（Eternal作業セッション）：WindowsのChromeから本物のCMSへ入る安全な仕組み
+
+**解決した開発課題：** これまでの写真・全ページ比較のオフラインHTMLは閲覧専用であり、所有者本人が実際に写真や日英文章を保存する導線がなかった。既存の認証制限を維持したまま、**GitHub CLIのブラウザOAuth→本人の数値ID照合→同じPCだけのNext.js編集室**をワンクリックで起動するコードを追加。
+
+- 起動ファイル：`start-masumi-cms.cmd`。WindowsのGit、Node.js LTS、GitHub CLIがない場合は**無料の各公式インストールページを開き処理中断**。ログインが必要な場合は`gh auth login -h github.com -p https -w`でGitHub正規認証。本人認証後に開発ブランチを`%LOCALAPPDATA%\MasumiShioharaCMS\site`へ安全にclone/fast-forwardし、コード編集なしでChromeを起動。
+- ローカル起動：`scripts/start-owner-cms.mjs`はGitHubの**数値ID `284662536` をOAuthで照合**し、Next.jsを`127.0.0.1:3015`だけにバインド。Sanity productionの書込環境変数・認証情報をプロセスへ持ち込まず、公開操作のスイッチも無効。PC版の編集画面`/ja/kanri-demo/visual/batch`を開く。
+- ローカル認証：`lib/owner-local-policy.ts`、`lib/require-editor.ts`、`app/api/owner/local-login/route.ts`、`app/api/owner/local-logout/route.ts`。ランチャーが生成する256-bit乱数を**URLやブラウザ履歴に含めず、一時的な同一サイトのPOSTフォーム**で送信。本人確認済みのローカル起動時に限り4時間のHttpOnly/SameSite=Strict署名Cookieを発行。無権限アクセス・Vercel Preview・Productionでのローカル経路は拒否。ログアウトでCookieを無効化。**Production側のGitHub OAuthとPreview 404は維持**。
+- **発見して修正した重大な実ブラウザ不具合：** 初版のブートストラップ画面は`Referrer-Policy: no-referrer`により、実Chromiumのフォーム送信時`Origin: null`になり、厳格なOrigin照合で403ではなく404として拒否された（CI`49221241056`に実記録）。ブートストラップURLには秘密が含まれないため、起動側の不要なReferrer-Policyだけを外し、**サーバー側の厳格なOrigin照合は一切緩めず再テストで修正を確認**。
+- **最新のコード検証：** commit `4ff8e938a04351d112002c9e39d0e26aa890f2ce`で[無料CMS/HMAC/ローカル実ブラウザ認証・10 CMSブラウザ・50画面一致 — SUCCESS](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49222025656)と[100点一括登録・PC/スマホ編集回帰 — SUCCESS](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49222025643)。ローカル認証の**Playwright 4件成功**（未認証404、偽Origin/鍵拒否、本人Cookie発行と実際のキャプション編集・保存・再読み込み、実ブラウザでの自動POSTとログアウト）。サーバー認可ユニット3件成功。従来CMSブラウザ10件成功、公開版ユニット10件成功、既存ギャラリー/認証ユニット9件成功。PC/スマホ各25ルートの**全50画面で有意差分0**。ソースコードのProductionへの反映は一切なし。
+- **表示・テスト証拠：** [最新GitHub Actions ZIP](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49222025656/artifacts/16721282271)。`test-results/local-owner-real-cms.png`は認証Cookieがある隔離ブラウザで**実際のキャプションを保存・再読み込み・全ページ比較して撮影**した証拠。Windows実機GitHubログインそのものはまだ未実行。
+- **オーナー向け手順：** `docs/owner-local-access-windows.md`。Windows用CMDを一度ダウンロードし、ダブルクリック。全操作がPC内のローカルIndexedDBであり、本番公開はしない。元画像の色・構図・解像度は変更しない。暗号化バックアップを外部へ保存することは引き続き推奨。
+
+**未完／最終承認待ち：** ご本人のWindows Chromeでの実際のGitHub CLI OAuthログインと編集画面起動、実機Safari/iPhoneからの編集（ローカル専用方式ではアクセス不可）、Sanity productionへの実画像アップロード・本番公開・復元およびProductionデプロイ。**これらを完成済みと報告しない。main/Production/Sanity productionは未変更でDraft PR #50を維持。**
+
+**次セッションの開始操作：** Issue #51・PR #50・本ファイルを再読。最新のテスト結果を確認した後、所有者に`start-masumi-cms.cmd`のダウンロードだけを1操作として示し、実機ログインの状態に応じて1画面1操作ずつ検証する。本人承認なしにmainへマージ・本番へデプロイしない。
+
+
 ## Issue #51 — 2026-12-14：開けないSandbox Desktopに依存しない実画面確認
 
 - **見つかった不具合：** 以前の管理画面PC・スマホ画像は内部プレビューが「ページを取得中…」の状態で撮影され、全ページ視覚確認の証拠になっていなかった。
