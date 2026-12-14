@@ -96,7 +96,7 @@ test("パスフレーズが短い場合やバックアップ未作成の状態�
 });
 
 test("暗号化した写真原本・履歴をバックアップ、誤った鍵と改ざんを拒否して復元", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(240_000);
   await page.goto("/ja/kanri-demo/visual/batch");
   const text = page.getByRole("textbox", { name: "キャプション MS-CS-001" });
   await text.fill("保存版Aのキャプション");
@@ -120,6 +120,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
   await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
   await page.getByLabel("バックアップ用パスフレーズ").fill("this-is-the-wrong-passphrase");
+  await expect(page.getByTestId("restore-encrypted-backup")).toBeEnabled();
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
   await expect(page.getByTestId("encrypted-backup-panel")).toHaveAttribute("aria-busy", "false");
@@ -143,6 +144,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByLabel("暗号化バックアップファイル").setInputFiles(damaged);
   await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
   await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await expect(page.getByTestId("restore-encrypted-backup")).toBeEnabled();
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復号");
   await expect(page.getByTestId("encrypted-backup-panel")).toHaveAttribute("aria-busy", "false");
@@ -151,6 +153,7 @@ test("暗号化した写真原本・履歴をバックアップ、誤った鍵�
   await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
   await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
   await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await expect(page.getByTestId("restore-encrypted-backup")).toBeEnabled();
   await page.getByTestId("restore-encrypted-backup").click();
   await expect(page.getByTestId("backup-result")).toContainText("復元しました", { timeout:480_000 });
   await expect(text).toHaveValue("保存版Aのキャプション");
