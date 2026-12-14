@@ -10,8 +10,41 @@ test("既存作品管理室に無料プランの暗号化バックアップと�
   await expect(page.getByTestId("free-release-panel")).toBeVisible();
   await expect(page.getByTestId("free-release-summary")).toContainText("178作品");
   await expect(page.getByTestId("free-release-panel")).toContainText("未発表作品");
+
+  // A premature screenshot had shown only "ページを取得中…" instead of the
+  // actual work. A complete visual artifact MUST contain the real rendered
+  // whole-page photo preview, not an empty loading placeholder.
+  const loadedWork = async (titles) => {
+    for (const title of titles) {
+      const frame = page.frameLocator('iframe[title="' + title + '"]');
+      await expect(frame.locator(".portfolioHero h1"))
+        .toHaveText("Canvas Botanical Studies", { timeout: 45_000 });
+      await expect(frame.locator(".featuredImage img")).toHaveJSProperty("complete", true);
+    }
+    await page.waitForFunction((wanted) => {
+      const frames = Array.from(document.querySelectorAll("iframe"))
+        .filter(frame => wanted.includes(frame.title));
+      return frames.length === wanted.length && frames.every(frame => {
+        const image = frame.contentDocument?.querySelector(".featuredImage img");
+        return image?.complete && image.naturalWidth > 100;
+      });
+    }, titles, { timeout: 45_000 });
+  };
+  await loadedWork(["ページ全体"]);
   await page.screenshot({ path: "test-results/free-cms-pc.png", fullPage: true });
+
+  await page.getByRole("button", { name: "変更前後を比較" }).click();
+  await loadedWork(["変更前", "変更後"]);
+  await page.screenshot({
+    path: "test-results/cms-pc-whole-page-comparison.png", fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
+  await loadedWork(["変更前", "変更後"]);
+  await page.screenshot({
+    path: "test-results/cms-mobile-whole-page-comparison.png", fullPage: true,
+  });
+  await page.getByRole("button", { name: "編集に戻る" }).click();
+  await loadedWork(["ページ全体"]);
   await expect(page.getByTestId("encrypted-backup-panel")).toBeVisible();
   await page.screenshot({ path: "test-results/free-cms-mobile.png", fullPage: true });
 });
