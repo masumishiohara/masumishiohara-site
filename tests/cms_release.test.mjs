@@ -308,3 +308,11 @@ test("an invalid rollback pointer blocks promotion before a transaction",async()
   }),/不整合/);
   assert.equal(repo.docs.size,0);
 });
+
+test("local filenames, draft metadata and unrelated receipts stay on the owner device",()=>{
+  const c=baseline(), original=release(c);
+  c.projects[0].works[0].filename="PRIVATE-never-send.jpg";
+  c.projects[0].works[0].internalNotes="PRIVATE-never-send";
+  c.projects[0].works.push({id:"PRIVATE-NEW",hidden:true,image:"local:"+"8".repeat(64)});
+  assert.deepEqual(release(c),original);
+});

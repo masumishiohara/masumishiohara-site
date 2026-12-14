@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +30,8 @@ export default defineConfig({
       CMS_LOCAL_SESSION_DIR: directory,
       CMS_LOCAL_OWNER_MODE: "github-cli-verified",
       CMS_LOCAL_OWNER_GITHUB_ID: "284662536",
-      CMS_LOCAL_OWNER_SECRET: secret,
+      CMS_LOCAL_OWNER_SECRET: "9".repeat(64),
+      CMS_LOCAL_GRANT_HASH: createHash("sha256").update(secret).digest("hex"),
       CMS_LOCAL_OWNER_PORT: "3025",
       CMS_LOCAL_BOOT_ORIGIN: "http://127.0.0.1:39999",
       CMS_SANITY_RELEASE_WRITES: "disabled",

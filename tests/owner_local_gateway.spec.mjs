@@ -30,6 +30,7 @@ test("local bootstrap rejects forged origins and incorrect secrets", async ({ re
   for (const attempt of [
     { origin: "https://www.masumishiohara.com", grant: secret, status: 404 },
     { origin: bootstrapOrigin, grant: "a".repeat(64), status: 403 },
+    { origin: bootstrapOrigin, grant: "9".repeat(64), status: 403 },
     { origin: bootstrapOrigin, grant: "invalid", status: 403 },
   ]) {
     const response = await request.post("/api/owner/local-login", {

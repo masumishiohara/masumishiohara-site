@@ -135,7 +135,7 @@ export default function Preview(props: Props) {
             other !== frame &&
             Math.abs(target.scrollY - range(target) * progress.current) > 1
           )
-            target.scrollTo(0, progress.current * range(target));
+            target.scrollTo({top: progress.current * range(target), behavior: "instant"});
         }
     };
     if (index === pages.length - 1) {

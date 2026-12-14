@@ -1,5 +1,24 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-14　Issue #51 の継続記録（PR #50 は Draft）
+
+### 基準と復旧
+
+- 開始時の開発 HEAD は `26f46f6f08d10f82e906a41ca7c2171c170881e9`。main は `8522d471bb9b12fc6b97dcbce7ad66f13f5f0b94`。Vercel Production `dpl_8Put4ioqMt7XwxSAfU7JRu3yb63F` は同じ main の READY。認証関連5変数の対象は Production のみ。値は記録しない。Preview は閉鎖のまま。
+- main の画像274ファイルを Git オブジェクトから取得し、作業ツリーの各ファイルと SHA-256 を比較。全件一致。うち公開原本178ファイルは inventory.json とも一致。public と app/work-series-data.ts は main と差分なし。掲載は静的12系列178作品。Sanity 2jvxj72p/production は public、published の series 1、work 1、imageAsset 2、cmsLivePointer 0。公開ドメインは資格情報付き CORS 登録済み。実セッションの可否は未確認。
+- 本番は変更していない。開発版の不具合時は先に暗号化バックアップを確保し、当該開発コミットだけを revert する。ブラウザーのサイトデータは消さない。本番復旧は別途承認後に上記デプロイと main を照合。将来の Sanity 切替後はポインタを再読込し、直前版の ID とハッシュを確認してから該当リビジョン条件付きで復元する。応答喪失時は再送前に読取。旧原本は残す。
+
+### 実装・検証
+
+- `46241d2` から起動1回につき1回のログイン、サーバー側4時間期限、失効済み Cookie の拒否、別タブの終了通知を追加。引き続き Windows の GitHub CLI OAuth と数値 ID 一致が必要。開発版の認証を開放していない。
+- 全系列先頭100点の選択と「*」検索、常時見つけられる比較バー、変更後の破線、比較中のID表示と1点だけ画像を戻す操作を追加。公開サイト用の overflow による固定失敗を再現し、管理室限定で修正。
+- 逆順1/10/50/100点の全件 SHA-256・ID・キャプション照合、保存、再読み込み、単独復元。日英ステートメント・トップ/About/Exhibitions/Contact 各2言語、双方向スクロールを隔離 Chromium で操作。テスト用画像のみ。新規100点追加と278点暗号化保存・復元に成功。
+- 画像URLで欠落していた原寸を補完。承認対象フィールドだけを送る処理を共有し、非掲載作品、原本ファイル名、対象外受領記録を除外。画像送信前の全件照合とモックでの拒否・容量超過・通信断・再開・不一致検出。初回公開競合時にポインタ作成を失敗させ、直前版不整合と復元失敗の再試行をテスト。
+- 開発環境からの公開サイト直接取得はネットワーク制限、Sanity 直接読取のブラウザ試験もローカルでは失敗。実データは接続済み Sanity と Actions で照合。Windows ご本人の OAuth、実スマホ接続、実 Sanity 書込・公開・復元は未実施。Windows 専用の localhost は他の端末から使えない。実公開用スイッチは無効。継続時も無承認で変更しない。
+
+- 中間版 `46241d2` の [Actions 認証・CMS・本番比較](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49226553843) は認証5件、CMS 11件とビルドに成功。PC/スマホ50画面で有意差分0。[一括操作の回帰](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49226553916) も成功。後続変更では起動フォーム用の乱数と Cookie 署名鍵を分離し、送信モックと日英8ページのテストを追加。再開時は PR #50 の最新 HEAD の両 Actions を確認すること。
+
+
 ### 追加セキュリティ修正：未認証の開発サーバーから管理画面を開けないよう制限
 
 - GitHub本人確認付きのWindowsランチャーは従来どおりOwner数値ID + HMAC Cookie必須。**開発リポジトリをcloneして単に `npm run dev` しただけでは管理画面を開けない**よう、`lib/require-editor.ts`の「未認証のローカル開発許可」を**明示的なCI専用フラグ`CI=true`＋`CMS_ISOLATED_QA_MODE=synthetic-ci`＋ループバック**に限定。

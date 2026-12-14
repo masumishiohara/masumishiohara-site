@@ -64,7 +64,8 @@ export default function FreePublishPanel({
       if (!response.ok) throw Error("公開済みSanity情報を取得できません。");
       const result = await response.json() as PublicAudit;
       setAudit(result);
-      setMessage("公開済みSanityデータを読み取っただけです。");
+      setMessage(result.available ? "公開済みSanityデータを読み取っただけです。" :
+        "Sanityの登録件数を確認できませんでした。接続後に再試行してください。");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "読取に失敗しました。");
     } finally { setBusy(false); }
@@ -167,7 +168,7 @@ export default function FreePublishPanel({
           ? "GitHub静的掲載 " + audit.staticSeries + "系列・" + audit.staticWorks +
             "点 ／ 公開Sanity " + audit.sanitySeries + "系列・" + audit.sanityWorks +
             "点 （作品ID一致 " + audit.matchedWorkIds + "点）"
-          : "公開Sanityの読取に失敗: " + audit.error}
+          : audit.error}
       </p>}
       <p data-testid="free-release-summary">
         既存 {plan.originalProjectCount}系列・{plan.originalWorkCount}作品 ／

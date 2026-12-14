@@ -112,9 +112,9 @@ export async function uploadApprovedOriginals({
     .map(w=>w.image).filter(k=>k.startsWith("local:")))];
   if(keys.length>2000)throw Error("アップロード対象が多すぎます。");
   const stored=await readApprovedAssetReceipts();
-  let index=0;
+  // A late corrupt file must block the entire batch before any public bytes leave.
+  const checked = new Map<string, {file:Blob;width:number;height:number;hash:string}>();
   for(const key of keys){
-    index++;
     const a=library[key];
     if(!a?.file||!Number.isInteger(a.width)||!Number.isInteger(a.height))
       throw Error("この端末に元画像がありません: "+key.slice(0,18));
@@ -122,13 +122,22 @@ export async function uploadApprovedOriginals({
       throw Error("元画像のサイズが安全上限を超えています。画像は勝手に縮小しません。");
     if(await digest(a.file)!==key.slice(6))
       throw Error("写真原本のSHA-256が一致しません: "+key.slice(0,18));
+    if(a.width<1 || a.height<1 || !/^image\/(jpeg|png|webp)$/.test(a.file.type))
+      throw Error("画像の形式か寸法が不正です。");
+    checked.set(key,{file:a.file,width:a.width,height:a.height,hash:await sha1(a.file)});
+  }
+  let index=0;
+  for(const [key,a] of checked){
+    index++;
     // Already uploaded originals may be reused, not reuploaded.
     const existing=stored[key];
     if(existing && existing.sha256===key.slice(6) &&
       existing.size===a.file.size &&
       existing.width===a.width &&
       existing.height===a.height &&
-      existing.sha1hash===existing.assetId.match(/^image-([a-f0-9]{40})-/)?.[1]) {
+      existing.sha1hash===a.hash &&
+      existing.assetId==="image-"+a.hash+"-"+a.width+"x"+a.height+"-"+
+        (a.file.type==="image/jpeg"?"jpg":a.file.type.slice(6))) {
       progress?.(index,keys.length,"検証済み画像を再利用");
       continue;
     }
@@ -138,7 +147,7 @@ export async function uploadApprovedOriginals({
         (a.file.type==="image/png"?".png":
           a.file.type==="image/webp"?".webp":".jpg"),
     });
-    const receipt=verifyReturned(a.file,key,await sha1(a.file),
+    const receipt=verifyReturned(a.file,key,a.hash,
       result,a.width,a.height);
     await saveReceipt(key,receipt);
     stored[key]=receipt;

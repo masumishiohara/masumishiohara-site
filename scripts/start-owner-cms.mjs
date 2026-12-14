@@ -171,7 +171,9 @@ async function main() {
     fatal("ポート3015が使用中です。別の管理画面を閉じてください。");
   const nextBin = installPackagesIfNeeded();
   const secret = randomBytes(32).toString("hex");
-  const boot = await bootServer(secret);
+  // The one-time form credential is independent of the HttpOnly cookie key.
+  const grant = randomBytes(32).toString("hex");
+  const boot = await bootServer(grant);
   let commit = "local-development";
   try {
     commit = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -190,6 +192,7 @@ async function main() {
     CMS_LOCAL_OWNER_MODE: "github-cli-verified",
     CMS_LOCAL_OWNER_GITHUB_ID: OWNER_ID,
     CMS_LOCAL_OWNER_SECRET: secret,
+    CMS_LOCAL_GRANT_HASH: createHash("sha256").update(grant).digest("hex"),
     CMS_LOCAL_OWNER_PORT: String(PORT),
     CMS_LOCAL_BOOT_ORIGIN: boot.origin,
     CMS_SANITY_RELEASE_WRITES: "disabled",

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { startLocalSession } from "../../../../lib/owner-local-session";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -49,8 +50,10 @@ export async function POST(request: NextRequest) {
   } catch {
     return deny(400);
   }
-  const expected = process.env.CMS_LOCAL_OWNER_SECRET!;
-  if (!safeLocalOwnerMatch(submitted, expected)) return deny(403);
+  const expected = process.env.CMS_LOCAL_GRANT_HASH;
+  if (!expected || !/^[a-f0-9]{64}$/.test(expected) ||
+      !safeLocalOwnerMatch(createHash("sha256").update(submitted).digest("hex"), expected))
+    return deny(403);
 
   if (!startLocalSession()) return deny(403);
   const destination = new URL("/ja/kanri-demo/visual/batch",
@@ -59,7 +62,7 @@ export async function POST(request: NextRequest) {
     status: 303, headers,
   });
   response.cookies.set(LOCAL_OWNER_COOKIE,
-    localOwnerCookieValue(expected), {
+    localOwnerCookieValue(process.env.CMS_LOCAL_OWNER_SECRET!), {
       path: "/", httpOnly: true, sameSite: "strict",
       secure: false, maxAge: LOCAL_OWNER_MAX_AGE,
     });

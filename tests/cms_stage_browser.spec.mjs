@@ -397,6 +397,7 @@ test("既存系列を横断して1・10・50・100点を逆順差替、全件照
     }
   }
   await click("一括保存");
+  await expect(page.getByRole("status").first()).toContainText("一括保存しました");
   await page.reload();
   await expect(page.locator('tr[data-id="MS-CS-001"] img')).toHaveAttribute("src",/^blob:/);
   await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
@@ -410,4 +411,118 @@ test("既存系列を横断して1・10・50・100点を逆順差替、全件照
   await click("この写真だけ元に戻す");
   await expect(after.locator(first)).toHaveAttribute("src",/gallery/);
   await expect(after.locator('.thumb img[data-work-id="MS-CS-002"][data-changed]')).toHaveAttribute("src",/^blob:/);
+});
+
+test("隔離した画像送信で全件事前検査・権限拒否・通信切断・再開・原本照合", async ({page}) => {
+  const {build}=await import("esbuild");
+  const bundle=await build({
+    entryPoints:["app/ja/kanri-demo/visual/batch/owner-approved-assets.ts"],
+    define:{"process.env.NEXT_PUBLIC_CMS_SANITY_DIRECT_ASSETS":"undefined"}, bundle:true, write:false, format:"iife", globalName:"isolatedAssets",
+    plugins:[{name:"no-sanity-network",setup(b){
+      b.onResolve({filter:/^next-sanity$/},()=>({path:"stub",namespace:"blocked"}));
+      b.onLoad({filter:/.*/,namespace:"blocked"},()=>({
+        contents:'export function createClient(){ throw Error("Network forbidden"); }',
+      }));
+    }}],
+  });
+  await page.route("**/isolated-assets",route=>route.fulfill({contentType:"text/html",body:"<html></html>"}));
+  await page.goto("/isolated-assets");
+  await page.addScriptTag({content:bundle.outputFiles[0].text});
+  const results=await page.evaluate(async()=>{
+    const hash=async (algo,file)=>Array.from(new Uint8Array(await crypto.subtle.digest(algo,await file.arrayBuffer())),
+      n=>n.toString(16).padStart(2,"0")).join("");
+    const library={}, works=[], calls=[];
+    for(let i=0;i<3;i++){
+      const canvas=document.createElement("canvas");
+      canvas.width=12;canvas.height=16;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="rgb("+i+",10,15)";ctx.fillRect(0,0,12,16);
+      const file=await new Promise(ok=>canvas.toBlob(ok));
+      const image="local:"+await hash("SHA-256",file);
+      works.push({image,hidden:i===2});
+      library[image]={file,width:12,height:16};
+    }
+    const catalog={projects:[{works}]};
+    let fault="";
+    const testClient={assets:{async upload(type,file){
+      const i=works.findIndex(w=>library[w.image].file===file);
+      calls.push(i);
+      if(fault==="403" || (fault==="offline" && i===1)) throw Error(fault);
+      const sha1hash=await hash("SHA-1",file);
+      return {_id:"image-"+sha1hash+"-12x16-png",_type:"sanity.imageAsset",
+        mimeType:file.type,size:file.size+(fault==="mismatch"?1:0),sha1hash,
+        metadata:{dimensions:{width:12,height:16}}};
+    }}};
+    async function attempt(approval=true){
+      try{
+        return Object.keys(await isolatedAssets.uploadApprovedOriginals({catalog,library,approval,testClient})).length;
+      }catch(e){return e.message;}
+    }
+    const denied=await attempt(false);
+    const last=library[works[1].image], original=last.file;
+    last.file=library[works[0].image].file;
+    const corrupt=await attempt();
+    last.file=new Blob([new Uint8Array(32*1024*1024+1)],{type:"image/png"});
+    const oversized=await attempt();
+    last.file=original;
+    const preflightCalls=calls.length;
+    fault="403";const forbidden=await attempt();
+    fault="mismatch";const wrong=await attempt();
+    fault="offline";const interrupted=await attempt();
+    fault="";const retry=await attempt();
+    return {denied,corrupt,oversized,preflightCalls,forbidden,wrong,interrupted,retry,calls};
+  });
+  expect(results).toMatchObject({denied:expect.stringContaining("承認"),
+    corrupt:expect.stringContaining("SHA-256"),oversized:expect.stringContaining("上限"),
+    preflightCalls:0,forbidden:"403",wrong:expect.stringContaining("一致しません"),
+    interrupted:"offline",retry:2,calls:[0,0,0,1,1]});
+});
+
+test("日英ステートメント、トップ・About・展示・Contactの本文を保存し、左右スクロールを同期",async({page})=>{
+  test.setTimeout(180_000);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const click=name=>page.getByRole("button",{name,exact:true}).click();
+  await page.getByText("系列情報・ステートメント",{exact:true}).click();
+  await page.getByLabel("系列説明").fill("Local statement");
+  await click("日本語");
+  await page.getByLabel("系列説明").fill("端末内のステートメント");
+  await click("変更前後を比較");
+  const after=page.frameLocator('iframe[title="変更後"]');
+  const before=page.frameLocator('iframe[title="変更前"]');
+  await expect(after.locator(".portfolioHero")).toContainText("端末内のステートメント");
+  await expect(before.locator(".portfolioHero")).not.toContainText("端末内のステートメント");
+  await click("EN");
+  await expect(after.locator(".portfolioHero")).toContainText("Local statement");
+  const scroll=async(frame,ratio)=>frame.locator("html").evaluate((el,r)=>{
+    const w=el.ownerDocument.defaultView;
+    w.scrollTo({top:r*(el.scrollHeight-w.innerHeight),behavior:"instant"});
+  },ratio);
+  const progress=frame=>frame.locator("html").evaluate(el=>{
+    const w=el.ownerDocument.defaultView;
+    return w.scrollY/(el.scrollHeight-w.innerHeight);
+  });
+  await scroll(before,0.2);
+  await expect.poll(()=>progress(after)).toBeCloseTo(0.2,1);
+  await scroll(after,0.05);
+  await expect.poll(()=>progress(before)).toBeCloseTo(0.05,1);
+  await click("編集に戻る");
+  await page.getByLabel("比較範囲").selectOption("site");
+  for(const path of ["/","/ja","/about","/ja/about","/exhibitions","/ja/exhibitions","/contact","/ja/contact"]){
+    const f=page.frameLocator('iframe[title="ページ全体"]');
+    await page.getByLabel("表示ページ").selectOption(path);
+    const field=f.locator("main [data-text-key]:visible").first();
+    await field.click();
+    const text=path.startsWith("/ja")?"端末内の本文 "+path:"Local page "+path;
+    await page.getByLabel("ページ本文").fill(text);
+    await expect(field).toHaveText(text);
+  }
+  await click("一括保存");
+  await expect(page.getByRole("status").first()).toContainText("一括保存しました");
+  await page.reload();
+  await expect(page.getByRole("status").first()).toContainText("前回の下書き");
+  await page.getByLabel("比較範囲").selectOption("site");
+  await page.getByLabel("表示ページ").selectOption("/ja/contact");
+  await click("変更前後を比較");
+  await expect(after.locator("[data-text-key][data-changed]").first()).toHaveText("端末内の本文 /ja/contact");
+  await expect(before.locator("main")).not.toContainText("端末内の本文");
 });

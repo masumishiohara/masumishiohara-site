@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect,useMemo,useState } from "react";
+import { approvedInput } from "../../../../../lib/cms/approved-input";
+import { publicAssetUrl } from "../../../../../lib/cms/original-url";
 import { all,validate,type Catalog,type Library } from "./catalog";
 import {
   directUploadsPossible,readApprovedAssetReceipts,uploadApprovedOriginals,
@@ -13,24 +15,19 @@ type Gate={
   currentReleaseId?:string|null;previousReleaseId?:string|null;
   revision?:string|null;
 };
-import { publicAssetUrl as publicUrl } from "../../../../../lib/cms/original-url";
 async function approvedDigest(catalog:Catalog,map:CmsAssetMap) {
   // Must mirror the immutable server projection exactly.
-  const projected=JSON.parse(JSON.stringify(catalog)) as Catalog;
-  projected.projects=projected.projects.map((project)=>{
-    const visible=project.works.filter((work)=>!work.hidden);
-    if(!visible.length)return null;
-    const p={...project,works:visible};
-    for(const work of p.works) {
-      if(work.image.startsWith("local:")) {
-        if(map[work.image]?.sha256!==work.image.slice(6))
+  const {catalog:projected} = approvedInput(catalog,map);
+  for (const p of projected.projects) {
+    for (const work of p.works) {
+      if (work.image.startsWith("local:")) {
+        if (map[work.image]?.sha256!==work.image.slice(6))
           throw Error("未照合の写真があります。先に承認済みの原本をアップロードしてください。");
-        work.image=publicUrl(map[work.image].assetId);
+        work.image=publicAssetUrl(map[work.image].assetId);
       }
     }
     p.heroImage=p.works[0].image;
-    return p;
-  }).filter((p):p is NonNullable<typeof p>=>p!==null);
+  }
   const json=JSON.stringify(projected);
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(json));
   return [...new Uint8Array(digest)].map((n)=>n.toString(16).padStart(2,"0")).join("");
@@ -91,6 +88,9 @@ export default function ProductionReleasePanel({
     await run(async()=>{
       if(!gate?.productionWritesEnabled||!directUploadsPossible||!safeToReview||!consent)
         throw Error("所有者の本番公開承認を確認できません。");
+      const current=await refreshGate();
+      if(!current.productionWritesEnabled || current.revision!==gate.revision)
+        throw Error("公開状態が変わりました。画像の送信前に再確認してください。");
       // Never transmit draft/asset bytes from unapproved editing sessions.
       const result=await uploadApprovedOriginals({
         catalog,library,approval:consent,
@@ -124,7 +124,7 @@ export default function ProductionReleasePanel({
         headers:{"Content-Type":"application/json",
           "x-cms-owner-approval":"I-approved-this-exact-release"},
         body:JSON.stringify({
-          action:"publish",catalog,assetMap:map,
+          action:"publish",...approvedInput(catalog,map),
           expectedRevision:current.revision??null,
           approvedSha256:digest,ownerConfirmation:"publish-exact-revision",
           backupConfirmed:true,siteCommit:commit,
@@ -176,8 +176,8 @@ export default function ProductionReleasePanel({
       </p>
       {gate?.productionWritesEnabled && (
         <>
-          <p>注意：Sanity Freeは公開データセットです。**画像アップロード時点で、
-            公開用画像URLは第三者から参照可能になります。**</p>
+          <p>注意：Sanity Freeは公開データセットです。<strong>画像アップロード時点で、
+            公開用画像URLは第三者から参照可能になります。</strong></p>
           <p>未アップロードの新しい画像：{missing.length}点</p>
           <label>
             <input type="checkbox" checked={backupAcknowledged}

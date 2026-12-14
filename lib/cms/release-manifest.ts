@@ -2,6 +2,8 @@
  * Immutable, optional publication snapshot. This module has NO Sanity network
  * side effects. Only a separate pointer selects the published version.
  */
+import { originalUrlPattern as CDN, publicAssetUrl } from "./original-url";
+import { approvedInput } from "./approved-input";
 import { createHash } from "node:crypto";
 import type { CmsAssetMap, CmsCatalog } from "./stage-plan";
 
@@ -11,7 +13,6 @@ export const MAX_RELEASE_BYTES = 2_000_000;
 export const MAX_RELEASE_WORKS = 2000;
 const SOURCE = /^\/gallery\/[a-z0-9-]+\/\d{3,5}\.(?:jpg|jpeg|png|webp)$/i;
 const LOCAL = /^local:[a-f0-9]{64}$/;
-import { originalUrlPattern as CDN, publicAssetUrl } from "./original-url";
 export { publicAssetUrl };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9.-]{0,119}$/;
@@ -42,9 +43,6 @@ export function sha256(value: string) {
 }
 function text(value: unknown, max: number) {
   return typeof value === "string" && value.length <= max;
-}
-function copy<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
 }
 function validResolvedImage(key: unknown, staticImages: AllowedStaticImages) {
   return typeof key === "string" &&
@@ -156,28 +154,22 @@ export function prepareImmutableRelease({
   // IMPORTANT: Never serialize private/hidden work metadata to a public
   // Sanity document. Also derive the series cover from the current visible
   // first work, not a stale original heroImage path.
-  const result = copy(catalog);
-  result.projects = result.projects.map((project) => {
-    if (!Array.isArray(project.works))
-      throw Error("シリーズの画像一覧が不正です。");
-    const visibleWorks = project.works.filter((work) => !work.hidden);
-    if (!visibleWorks.length) return null;
-    const publicProject = { ...project, works: visibleWorks };
-    for (const work of publicProject.works) {
+  const { catalog: result } = approvedInput(catalog, assetMap);
+  const sourceSha256 = sha256(JSON.stringify(result));
+  for (const project of result.projects) {
+    for (const work of project.works) {
       work.image = assetFor(work.image, assetMap, staticImages);
       if (!work.title?.trim())
         throw Error("公開対象作品のタイトルが未入力です: " + work.id);
     }
-    publicProject.heroImage = publicProject.works[0].image;
-    return publicProject;
-  }).filter((p): p is NonNullable<typeof p> => p !== null);
+    project.heroImage = project.works[0].image;
+  }
   const errors = inspectReleaseCatalog(result, staticImages, originalIds);
   if (errors.length) throw Error(errors[0]);
   const catalogJson = JSON.stringify(result);
   if (new TextEncoder().encode(catalogJson).length > MAX_RELEASE_BYTES)
     throw Error("公開データが2MBの上限を超えています。");
   const catalogSha256 = sha256(catalogJson);
-  const sourceSha256 = sha256(JSON.stringify(catalog));
   return {
     _id: RELEASE_PREFIX + catalogSha256,
     _type: "cmsRelease",
