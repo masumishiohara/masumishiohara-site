@@ -8,6 +8,8 @@
 
 ## Windows で開く
 
+旧版で LTS や level などのエラーが出た場合も、コードページの変更は不要です。修正版の起動時には [CMS] Windows launcher v2 と表示されます。
+
 管理室は所有者の PC 内で動作します。Git for Windows、Node.js LTS（20 以上）、GitHub CLI、Chrome を使います。別端末のスマートフォンからは接続できません。
 
 1. [GitHub の起動ファイル](https://github.com/masumishiohara/masumishiohara-site/blob/feat/issue47-unified-sanity-stage-20261214/start-masumi-cms.cmd)を開きます。
@@ -208,7 +210,7 @@ GitHub Actionsの最新版が成功した際は、該当ランのartifactからP
 
 **[管理画面を起動するファイル：start-masumi-cms.cmd](https://github.com/masumishiohara/masumishiohara-site/blob/feat/issue47-unified-sanity-stage-20261214/start-masumi-cms.cmd)**
 
-ダウンロードしたCMDファイルをダブルクリックすると、GitHubの本人認証を確認し、本人のWindowsパソコン内で作品管理室を起動する方式です。Git・Node.js LTS・GitHub CLIという無料ソフトが未導入の場合は公式インストールページを開き、安全のためそこでいったん終了します。導入済みの場合は、GitHub認証・最新版の開発ブランチ取得・Chromeで実際の編集画面を開く処理を行います。
+ダウンロードしたCMDファイルをダブルクリックすると、GitHubの本人認証を確認し、本人のWindowsパソコン内で作品管理室を起動する方式です。Git・Node.js LTS・GitHub CLIという無料ソフトが未導入の場合は不足しているソフトの名前と公式サイトのURLを表示し、キー入力を待ちます。導入済みの場合は、GitHub認証・最新版の開発ブランチ取得・Chromeで実際の編集画面を開く処理を行います。
 
 **起動後のURL：`http://127.0.0.1:3015/ja/kanri-demo/visual/batch`**。このアドレスはそのパソコンでCMDを起動した場合だけ利用できます。Sandbox Desktopの期限やZIP内の画像には依存しません。ログアウトすると4時間以内の署名付きローカル認証が無効になります。
 

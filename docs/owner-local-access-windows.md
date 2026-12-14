@@ -14,9 +14,14 @@ GitHubの所有者アカウントを公式GitHub CLIのOAuth認証で照合し�
 
 **[Windows用・管理画面起動ファイル（start-masumi-cms.cmd）](https://github.com/masumishiohara/masumishiohara-site/blob/feat/issue47-unified-sanity-stage-20261214/start-masumi-cms.cmd)**
 
-この`.cmd`ファイルをWindows PCにダウンロードし、ダブルクリックします。既存の開発ブランチを必要に応じて更新し、Chromeで本物の編集画面を起動します。ユーザー自身がコードを編集したりターミナルのコマンドを入力する必要はありません。
+1. GitHub の「Download raw file」を押します。
+2. 保存した新しい `start-masumi-cms.cmd` をダブルクリックします。
 
-最初の起動には以下の**無料**ソフトが必要です。どれかが不足している場合、起動ファイルがそのソフトの**公式インストールページを開いて中止**します。インストール完了後にもう一度同じ起動ファイルを開いてください。
+画面の先頭に `[CMS] Windows launcher v2` が表示されます。コードページの変更は不要です。エラー時は `[ERROR] Failed step` で停止した工程を確認できます。キーを押すまで画面は閉じません。
+
+既存の開発ブランチを必要に応じて更新し、Chromeで本物の編集画面を起動します。ユーザー自身がコードを編集したりターミナルのコマンドを入力する必要はありません。
+
+最初の起動には以下の**無料**ソフトが必要です。どれかが不足している場合、起動ファイルがそのソフトの**公式サイトのURLを表示してキー入力を待ちます**。インストール完了後にもう一度同じ起動ファイルを開いてください。
 
 - [Git for Windows](https://git-scm.com/downloads/win)
 - [Node.js LTS（20以上）](https://nodejs.org/en/download)
