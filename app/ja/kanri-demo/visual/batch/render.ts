@@ -169,7 +169,7 @@ export function render(
       )!;
       const proto = compact.querySelector("a")!;
       compact.replaceChildren(
-        ...projects.slice(6, 12).map((p) => {
+        ...projects.slice(6).map((p) => {
           const row = proto.cloneNode(true) as HTMLElement;
           row.dataset.link = pathOf(p.slug);
           row.replaceChildren(row.querySelector("span")!, p.title);
