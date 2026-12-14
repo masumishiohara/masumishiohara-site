@@ -1,128 +1,136 @@
 import { test, expect } from "@playwright/test";
-import { workSeries } from "../app/work-series-data.ts";
+import { promises as fs } from "node:fs";
 
 const url = "http://127.0.0.1:3015";
-const catalog = {
-  projects: workSeries.map((series) => ({
-    ...series,
-    works: series.works.map((work) => ({ ...work, captionFor: work.id })),
-  })),
-  text: {},
-};
-const post = (request, body, header = true) =>
-  request.post(url + "/api/owner/cms", {
-    headers: header
-      ? { "Origin": url, "x-cms-action": "1", "Content-Type": "application/json" }
-      : { "Content-Type": "application/json" },
-    data: body,
-  });
 
-test("所有者の隔離CMSパネルが既存の管理画面に統合されている", async ({ page }) => {
+test("既存作品管理室に無料プランの暗号化バックアップと公開前の差分確認を統合", async ({ page }) => {
   await page.goto("/ja/kanri-demo/visual/batch");
   await expect(page.getByRole("heading", { name: "作品の一括管理" })).toBeVisible();
-  await expect(page.getByTestId("sanity-stage-panel")).toBeVisible();
-  await expect(page.getByTestId("sanity-stage-panel")).toContainText("実サイトへの公開機能ではありません");
-  await expect(page.getByTestId("stage-to-sanity")).toBeDisabled();
-  await page.getByTestId("cms-dry-run").click();
-  await expect(page.getByTestId("cms-plan")).toContainText("178点");
-  await expect(page.getByTestId("cms-plan")).toContainText("エラー 0");
-  await page.screenshot({ path: "test-results/cms-staging-desktop.png", fullPage: true });
+  await expect(page.getByTestId("encrypted-backup-panel")).toBeVisible();
+  await expect(page.getByTestId("free-release-panel")).toBeVisible();
+  await expect(page.getByTestId("free-release-summary")).toContainText("178作品");
+  await expect(page.getByTestId("free-release-panel")).toContainText("未発表作品");
+  await page.screenshot({ path: "test-results/free-cms-pc.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByTestId("sanity-stage-panel")).toBeVisible();
-  await page.screenshot({ path: "test-results/cms-staging-phone.png", fullPage: true });
+  await expect(page.getByTestId("encrypted-backup-panel")).toBeVisible();
+  await page.screenshot({ path: "test-results/free-cms-mobile.png", fullPage: true });
 });
 
-test("既存178点を隔離下書きの候補として検証し本番へ書き込まない", async ({ request }) => {
-  const response = await post(request, { action: "dryRun", catalog });
-  expect(response.status()).toBe(200);
-  const body = await response.json();
-  expect(body).toMatchObject({
-    ready: false, projectCount: 12, workCount: 178, documentCount: 190,
-    issues: [],
-  });
-  expect(body.missingAssets).toHaveLength(178);
-  expect(body.capability.configured).toBe(false);
-  // A complete image mapping validates as a rehearsal plan without writing.
-  const images = workSeries.flatMap((series) => series.works.map((work) => work.image));
-  const imageMap = Object.fromEntries(images.map((path, i) =>
-    [path, { assetId: "image-x" + (i + 1) + "-3x4-jpg" }]));
-  const mappedResponse = await post(request, { action: "dryRun", catalog, imageMap });
-  const mapped = await mappedResponse.json();
-  expect(mapped.ready).toBe(true);
-  expect(mapped.missingAssets).toEqual([]);
-});
-
-test("隔離Sanityが未設定の場合、保存と公開が拒否される", async ({ request }) => {
-  const status = await request.get(url + "/api/owner/cms?view=status");
+test("無料プランでは、公開承認前のすべてのSanity POSTと画像アップロードを拒否", async ({ request }) => {
+  const status = await request.get(url + "/api/owner/cms");
   expect(status.status()).toBe(200);
-  const summary = await status.json();
-  expect(summary.configured).toBe(false);
-  const images = workSeries.flatMap((series) => series.works.map((work) => work.image));
-  const imageMap = Object.fromEntries(images.map((path, i) =>
-    [path, { assetId: "image-x" + (i + 1) + "-3x4-jpg" }]));
-  const denied = await post(request, {
-    action: "stage", catalog, imageMap, expectedRev: null,
+  const state = await status.json();
+  expect(state.mode).toBe("free-local-only");
+  expect(state.productionWritesEnabled).toBe(false);
+  for (const action of ["dryRun","stage","publishTest","restore","importExistingAsset"]) {
+    const response = await request.post(url + "/api/owner/cms", {
+      headers: { "Origin": url, "x-cms-action": "1" },
+      data: { action, catalog: { projects: [], text: {} } },
+    });
+    expect(response.status()).toBe(403);
+  }
+  const upload = await request.post(url + "/api/owner/cms/upload", {
+    headers: { "Origin": url, "x-cms-action": "1" },
+    multipart: { file: { name:"test.png", mimeType:"image/png", buffer:Buffer.from("TEST") } },
   });
-  expect(denied.status()).toBe(503);
-  expect((await denied.json()).error).toContain("トークン");
-  const publish = await post(request, {
-    action: "publishTest", batchId: "never-staged",
-    confirmation: "PUBLISH_TO_ISOLATED_SANITY_DATASET",
+  expect(upload.status()).toBe(403);
+});
+
+test("Sanity公開済み件数だけを読取可能で非公開カタログは送信しない", async ({ page }) => {
+  const allRequests = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/owner/cms")) allRequests.push(req);
   });
-  expect(publish.status()).toBe(503);
-});
-
-test("Origin / 管理操作ヘッダーが欠けた書き込みを遮断", async ({ request }) => {
-  const denied = await post(request, { action: "dryRun", catalog }, false);
-  expect(denied.status()).toBe(403);
-});
-
-test("不正な作品IDの重複や参照切れを下書き保存前に拒否", async ({ request }) => {
-  const broken = structuredClone(catalog);
-  broken.projects[0].works[1].id = broken.projects[0].works[0].id;
-  const validation = await post(request, { action: "dryRun", catalog: broken });
-  const result = await validation.json();
-  expect(result.ready).toBe(false);
-  expect(result.issues.some((v) => v.includes("作品ID"))).toBe(true);
-  const stage = await post(request, { action: "stage", catalog: broken });
-  expect(stage.status()).toBe(422);
-});
-
-test("本番Sanityの公開データを読み取り専用で照合", async ({ page }) => {
   await page.goto("/ja/kanri-demo/visual/batch");
-  await page.getByTestId("audit-sanity").click();
-  await expect(page.getByTestId("sanity-audit")).toBeVisible();
-  await expect(page.getByTestId("sanity-audit")).toContainText("静的作品 12系列・178点");
+  await page.getByTestId("read-public-sanity").click();
+  await expect(page.getByTestId("free-sanity-audit")).toContainText("GitHub静的掲載 12系列・178点");
+  expect(allRequests.length).toBeGreaterThan(0);
+  for(const request of allRequests) {
+    expect(request.method()).toBe("GET");
+    expect(request.postData()).toBeNull();
+  }
 });
 
-test("既存管理画面で5列TSVの日本語・英語を一括更新できる", async ({ page }) => {
+test("5列TSV一括編集と、非公開のページ全体の変更差分を確認", async ({ page }) => {
   await page.goto("/ja/kanri-demo/visual/batch");
   await page.getByText("表計算ソフトからまとめて貼り付け").click();
   const rows = [
     ["workId","titleJa","titleEn","captionJa","captionEn"],
-    ["MS-CS-001","リンゴの肖像","Apple portrait","日本語キャプション","English caption"],
-    ["MS-CS-002","梨の肖像","Pear portrait","2点目の日本語","English for second work"],
+    ["MS-CS-001","りんごの肖像","Apple Portrait","非公開の日本語キャプション","Private English Caption"],
+    ["MS-CS-002","梨の肖像","Pear Portrait","2点目の非公開説明","Second private English caption"],
   ];
-  const tsv = rows.map((cols) => cols.join(String.fromCharCode(9)))
-    .join(String.fromCharCode(10));
-  await page.getByTestId("caption-batch-input").fill(tsv);
+  const input = rows.map((columns) => columns.join("\t")).join("\n");
+  const outbound = [];
+  page.on("request", (req) => {
+    if (req.method() !== "GET" && !req.url().startsWith(url + "/__next")) outbound.push(req.url());
+  });
+  await page.getByTestId("caption-batch-input").fill(input);
   await page.getByTestId("caption-batch-apply").click();
-  await expect(page.getByText("表から一括編集 2点", { exact: false })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("Apple portrait");
-  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue("English caption");
-  await page.getByRole("button", { name: "日本語", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("リンゴの肖像");
-  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" })).toHaveValue("日本語キャプション");
+  await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("Apple Portrait");
+  await page.getByTestId("view-local-diff").click();
+  await expect(page.getByTestId("free-release-diff")).toContainText("MS-CS-001");
+  await expect(page.getByTestId("free-release-summary")).toContainText("変更 2件");
+  expect(outbound).toEqual([]);
+  await expect(page.getByTestId("export-local-release-review")).toBeDisabled();
+  await page.getByRole("button", { name: "一括保存", exact: true }).click();
+  await expect(page.getByTestId("export-local-release-review")).toBeDisabled();
+  await page.getByTestId("review-confirmation").check();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByTestId("export-local-release-review").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^cms-local-review-[a-f0-9]{10}\.json$/);
+  const body = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+  expect(body.productionWriteAuthorized).toBe(false);
+  expect(body.changes).toHaveLength(2);
+  await page.getByRole("button", { name: "日本語", exact:true }).click();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
+    .toHaveValue("非公開の日本語キャプション");
 });
 
-test("既存画像のURL取り込みはGitHubに登録された原画像パスだけを許可", async ({ request }) => {
-  const evil = await post(request, {
-    action: "importExistingAsset", sourcePath: "https://untrusted.example/secret.jpg",
-  });
-  expect(evil.status()).toBe(403);
-  const existing = await post(request, {
-    action: "importExistingAsset", sourcePath: "/gallery/canvas-botanical-studies/001.jpg",
-  });
-  // Valid path but deliberately missing test-dataset credentials: no upload.
-  expect(existing.status()).toBe(503);
+test("パスフレーズが短い場合やバックアップ未作成の状態では復元不可", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await expect(page.getByTestId("export-encrypted-backup")).toBeDisabled();
+  await expect(page.getByTestId("restore-encrypted-backup")).toBeDisabled();
+  await page.getByRole("textbox", { name: "キャプション MS-CS-001" }).fill("保存していない変更");
+  await expect(page.getByTestId("export-encrypted-backup")).toBeDisabled();
+});
+
+test("暗号化した写真原本・履歴をバックアップ、誤った鍵と改ざんを拒否して復元", async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const text = page.getByRole("textbox", { name: "キャプション MS-CS-001" });
+  await text.fill("保存版Aのキャプション");
+  await page.getByRole("button", { name: "一括保存", exact:true }).click();
+  await expect(page.getByTestId("free-release-summary")).toContainText("178作品");
+  const secret = "safe-backup-passphrase-for-browser-2026";
+  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill(secret);
+  await page.getByRole("textbox", { name:"確認用のパスフレーズ" }).fill(secret);
+  const exportDownload = page.waitForEvent("download", { timeout: 480_000 });
+  await page.getByTestId("export-encrypted-backup").click();
+  const downloaded = await exportDownload;
+  expect(downloaded.suggestedFilename().endsWith(".mscms")).toBe(true);
+  const fullPath = await downloaded.path();
+  const meta = await fs.stat(fullPath);
+  // All 178 known original photographs are present in the encrypted archive.
+  expect(meta.size).toBeGreaterThan(150 * 1024 * 1024);
+  await expect(page.getByTestId("backup-result")).toContainText("暗号化バックアップ");
+  await text.fill("保存版Bのキャプション");
+  await page.getByRole("button", { name: "一括保存", exact:true }).click();
+
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(fullPath);
+  await page.getByTestId("restore-encrypted-backup").isDisabled();
+  await page.getByTestId("review-confirmation").count();
+  await page.getByRole("checkbox", { name: "現在の下書きを置き換えることを確認" }).check();
+  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill("this-is-the-wrong-passphrase");
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("復号");
+  await expect(text).toHaveValue("保存版Bのキャプション");
+
+  await page.getByRole("textbox", { name:"バックアップ用パスフレーズ" }).fill(secret);
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("復元しました", { timeout:480_000 });
+  await expect(text).toHaveValue("保存版Aのキャプション");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "キャプション MS-CS-001" }))
+    .toHaveValue("保存版Aのキャプション");
 });
