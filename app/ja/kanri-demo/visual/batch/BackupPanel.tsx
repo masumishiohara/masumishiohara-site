@@ -102,7 +102,7 @@ export default function BackupPanel({
 
   return (
     <section className={styles.library} data-testid="encrypted-backup-panel"
-      aria-label="暗号化バックアップと復元">
+      aria-label="暗号化バックアップと復元" aria-busy={running}>
       <h2>非公開の暗号化バックアップと復元（無料・ローカル保存）</h2>
       <p>
         既存178点の原本と追加作品、キャプション、プロジェクト、下書き履歴を
