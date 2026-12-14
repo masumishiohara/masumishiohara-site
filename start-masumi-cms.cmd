@@ -42,6 +42,8 @@ if errorlevel 1 (
 
 set "OWNER_BRANCH=feat/issue47-unified-sanity-stage-20261214"
 set "CMS_ROOT=%LOCALAPPDATA%\MasumiShioharaCMS\site"
+if not exist "%LOCALAPPDATA%\MasumiShioharaCMS" mkdir "%LOCALAPPDATA%\MasumiShioharaCMS"
+if errorlevel 1 goto fail
 if exist "%CMS_ROOT%\.git" goto existing_checkout
 
 echo 管理画面の開発版を本人のPCに取得しています。
