@@ -1,5 +1,18 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## Issue #51 — 2026-12-14：開けないSandbox Desktopに依存しない実画面確認
+
+- **見つかった不具合：** 以前の管理画面PC・スマホ画像は内部プレビューが「ページを取得中…」の状態で撮影され、全ページ視覚確認の証拠になっていなかった。
+- **実装修正：** `tests/cms_stage_browser.spec.mjs`でiframe内のタイトル・作品画像の自然幅・読み込み完了を確認したあとに撮影。「変更前後を比較」ボタンを実際に押し、PC/スマホの2画面比較も撮影。commit `928175ee7f69381fa31617cb231c295aa6942a26`。
+- **本人のための代替確認画面：** `scripts/build_cms_visual_review.py`で本番25ページ×PC/スマホ＝50フルページと開発版の同じ50ページ、さらに管理画面の通常・比較PC/スマホ4画像を、**1つのオフライン`artifacts/cms-review/index.html`** に統合。各ページ・PC/スマホ・管理画面/比較を選択して閲覧できる。ZIP内の100枚を個別に探す必要はない。**これは閲覧専用で、実編集用の管理画面にはならない。**
+- **CI結果：** [無料CMS・暗号化バックアップ・10ブラウザテスト・50ページ比較・HTML生成 SUCCESS](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393536) ／ [100点一括変更・モバイル回帰 SUCCESS](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393507)。テスト対象コードcommit `7340d5c243a00a75362db9a858594b52eb3c2077`。
+- **実画面のZIP：** [GitHub Actions artifact](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49214393536/artifacts/16718008164)。中の`artifacts/cms-review/index.html`をChromeで開いて確認する。ChatGPTからは同じHTMLを添付ファイルの直接ダウンロードリンクとして提供できる。
+- **旧Sandbox状況：** `mcp-desktop-81295007d570ed8b-s1`は読み取り専用の照会で`stopped`。セッション型Sandboxを恒久管理画面アドレスとして案内しない。本人が開けなかった唯一の原因と断定しない。新しい有料資源の起動や認証緩和は行っていない。
+- **安全性：** `main`、Vercel Production、Sanity production、公開178画像原本は未変更。PR #50はDraft継続。
+- **未達成：** 所有者本人がChromeで**本当のCMSを認証付きで直接開き、その場で作品を編集する恒久的導線**。オフラインHTMLはその代替ではない。実Sanity公開/復元・Owner OAuth/CORSは承認待ち。
+- **次に行う作業：** Issue #51/PR #50と本チェックポイントを確認後、認証を維持したまま本人が直接管理画面を操作できる非公開のアクセス経路を設計・検証する。本人の承認なしにProductionを書き換えない。
+
+
 最終更新：2026年12月14日 JST  
 作業ブランチ：`feat/issue47-unified-sanity-stage-20261214`  
 Draft PR：[#50](https://github.com/masumishiohara/masumishiohara-site/pull/50)  
