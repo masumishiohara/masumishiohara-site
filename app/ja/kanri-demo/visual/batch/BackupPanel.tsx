@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Library } from "./catalog";
 import type { State } from "./storage";
 import {
   BACKUP_EXTENSION, commitRestoredBackup, decryptEncryptedBackup,
-  exportEncryptedBackup,
+  exportEncryptedBackup, hasImportRecovery, rollbackImportedDraft,
 } from "./encrypted-backup";
 import styles from "./batch.module.css";
 
@@ -21,11 +21,20 @@ export default function BackupPanel({
   const [passphrase, setPassphrase] = useState("");
   const [repeat, setRepeat] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [hasRecovery, setHasRecovery] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState("");
   const [message, setMessage] = useState("まだこの画面からバックアップを書き出していません。");
   const locked = running || dirty || busy;
+  useEffect(() => {
+    let active = true;
+    hasImportRecovery().then((available) => {
+      if (active) setHasRecovery(available);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
 
   async function execute(operation: () => Promise<void>) {
     if (locked) return;
@@ -74,10 +83,20 @@ export default function BackupPanel({
       // A full integrity check must finish before any database write happens.
       await commitRestoredBackup(inspected, state.head);
       await onRestored();
+      setHasRecovery(true);
       setConfirmReplace(false);
       setSelectedFile(null);
       setMessage("暗号化バックアップから" + inspected.photoCount +
         "点の写真原本と下書き履歴を復元しました。公開サイトは変更していません。");
+    });
+  }
+
+  async function undoImport() {
+    await execute(async () => {
+      await rollbackImportedDraft(state.head);
+      await onRestored();
+      setHasRecovery(true);
+      setMessage("バックアップを読み込む直前の下書きへ戻しました。すべてこの端末内だけの操作です。");
     });
   }
 
@@ -132,6 +151,8 @@ export default function BackupPanel({
         <button data-testid="restore-encrypted-backup"
           disabled={locked || !selectedFile || !confirmReplace || passphrase.length < 12}
           onClick={restoreFromFile}>ファイルを検証して復元</button>
+        <button data-testid="undo-imported-backup" disabled={locked || !hasRecovery}
+          onClick={undoImport}>バックアップ取込前の下書きに戻す</button>
       </div>
       {progress && <p role="status">{progress}</p>}
       <p role="status" data-testid="backup-result">{message}</p>
