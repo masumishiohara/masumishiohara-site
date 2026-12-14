@@ -327,7 +327,7 @@ export async function commitRestoredBackup(
           return;
         }
         if (current?.history?.length) {
-          snapshots.put(current, "recovery-" + crypto.randomUUID());
+          snapshots.put(current, "recovery-last");
         }
         for (const [key, asset] of Object.entries(backup.recovered)) {
           if (key.startsWith("local:")) assets.put(asset, key);
@@ -344,6 +344,61 @@ export async function commitRestoredBackup(
       tx.onerror = () => {
         // Abort also fires, and provides the user-facing reason.
       };
+    };
+  });
+}
+
+
+/**
+ * Recover the draft that was active immediately before importing an encrypted
+ * backup. Only the local IndexedDB is touched; this also swaps the two states
+ * so an accidental rollback can be reversed without losing image assets.
+ */
+export async function hasImportRecovery(): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("ms-gallery-v1", 1);
+    open.onerror = () => reject(Error("保存領域を開けません。"));
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains("state")) db.createObjectStore("state");
+      if (!db.objectStoreNames.contains("assets")) db.createObjectStore("assets");
+    };
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("state", "readonly");
+      const check = tx.objectStore("state").get("recovery-last");
+      check.onsuccess = () => { db.close(); resolve(!!check.result); };
+      check.onerror = () => { db.close(); reject(Error("復元履歴を取得できません。")); };
+    };
+  });
+}
+export async function rollbackImportedDraft(expectedHead: string): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open("ms-gallery-v1", 1);
+    req.onerror = () => reject(Error("保存領域を開けません。"));
+    req.onblocked = () => reject(Error("ほかのタブを閉じてください。"));
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction("state", "readwrite");
+      const store = tx.objectStore("state");
+      let reason = "復元前の下書きがありません。";
+      const current = store.get("current");
+      current.onsuccess = () => {
+        const active = current.result as State | undefined;
+        if ((active?.head ?? "") !== expectedHead) {
+          reason = "別タブで保存済みです。再読込してください。";
+          tx.abort(); return;
+        }
+        const recovery = store.get("recovery-last");
+        recovery.onsuccess = () => {
+          if (!recovery.result) { tx.abort(); return; }
+          store.put(recovery.result, "current");
+          if (active?.history?.length) store.put(active, "recovery-last");
+          else store.delete("recovery-last");
+        };
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(Error(reason)); };
     };
   });
 }
