@@ -36,7 +36,7 @@ export async function assertOwnerApprovedAssets(
       const match=typeof signed?.assetId==="string" && ASSET.exec(signed.assetId);
       if(!match||signed.sha256!==key.slice(6)||
         signed.sha1hash!==match[1]||
-        !Number.isInteger(signed.size)||signed.size!<=0||signed.size!>32*1024*1024||
+        !Number.isInteger(signed.size)||(signed.size??0)<=0||(signed.size??0)>32*1024*1024||
         !Number.isInteger(signed.width)||signed.width!==Number(match[2])||
         !Number.isInteger(signed.height)||signed.height!==Number(match[3]))
         throw Error("元画像とSanityアセットの照合情報が不足しています: "+key.slice(0,18));
