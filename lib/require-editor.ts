@@ -32,7 +32,9 @@ export async function requireEditor() {
     // Preserve the isolated Playwright development test harness only on
     // loopback. Never treat a reachable LAN interface as an owner machine.
     const loopback = /^(127[.]0[.]0[.]1|localhost):([1-9][0-9]{1,4})$/.exec(host ?? "");
-    if (!loopback || Number(loopback[2]) > 65535)
+    if (!loopback || Number(loopback[2]) > 65535 ||
+      process.env.CI !== "true" ||
+      process.env.CMS_ISOLATED_QA_MODE !== "synthetic-ci")
       notFound();
     return;
   }
