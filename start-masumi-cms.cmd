@@ -42,30 +42,33 @@ if errorlevel 1 (
 
 set "OWNER_BRANCH=feat/issue47-unified-sanity-stage-20261214"
 set "CMS_ROOT=%LOCALAPPDATA%\MasumiShioharaCMS\site"
-if not exist "%CMS_ROOT%\.git" (
-  echo 管理画面の開発版を本人のPCに取得しています。
-  gh repo clone masumishiohara/masumishiohara-site "%CMS_ROOT%" -- --single-branch --branch "%OWNER_BRANCH%" --depth 1
-  if errorlevel 1 goto fail
-) else (
-  set "HAS_CHANGES="
-  for /f "delims=" %%A in ('git -C "%CMS_ROOT%" status --porcelain 2^>nul') do set "HAS_CHANGES=1"
-  if defined HAS_CHANGES (
-    echo 安全のため、前回のローカルプログラム変更を上書きしません。
-    echo 保存先: %CMS_ROOT%
-    echo 作業ブランチはそのまま維持しました。
-    goto fail
-  )
-  set "BRANCH="
-  for /f "delims=" %%A in ('git -C "%CMS_ROOT%" branch --show-current') do set "BRANCH=%%A"
-  if not "%BRANCH%"=="%OWNER_BRANCH%" (
-    echo 管理用フォルダーが予定外のGitHubブランチです。
-    goto fail
-  )
-  echo 管理画面の更新を安全に確認しています。
-  git -C "%CMS_ROOT%" pull --ff-only origin "%OWNER_BRANCH%"
-  if errorlevel 1 goto fail
-)
+if exist "%CMS_ROOT%\.git" goto existing_checkout
 
+echo 管理画面の開発版を本人のPCに取得しています。
+gh repo clone masumishiohara/masumishiohara-site "%CMS_ROOT%" -- --single-branch --branch "%OWNER_BRANCH%" --depth 1
+if errorlevel 1 goto fail
+goto checkout_ready
+
+:existing_checkout
+set "HAS_CHANGES="
+for /f "delims=" %%A in ('git -C "%CMS_ROOT%" status --porcelain 2^>nul') do set "HAS_CHANGES=1"
+if defined HAS_CHANGES (
+  echo 安全のため、前回のローカルプログラム変更を上書きしません。
+  echo 保存先: %CMS_ROOT%
+  echo 作業ブランチはそのまま維持しました。
+  goto fail
+)
+set "BRANCH="
+for /f "delims=" %%A in ('git -C "%CMS_ROOT%" branch --show-current') do set "BRANCH=%%A"
+if not "%BRANCH%"=="%OWNER_BRANCH%" (
+  echo 管理用フォルダーが予定外のGitHubブランチです。
+  goto fail
+)
+echo 管理画面の更新を安全に確認しています。
+git -C "%CMS_ROOT%" pull --ff-only origin "%OWNER_BRANCH%"
+if errorlevel 1 goto fail
+
+:checkout_ready
 if not exist "%CMS_ROOT%\scripts\start-owner-cms.mjs" (
   echo 管理画面の起動ファイルがありません。
   goto fail
