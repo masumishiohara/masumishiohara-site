@@ -60,7 +60,7 @@ const routingNotes = [
 export const dynamic = "force-dynamic";
 export default async function ContactPage() {
   return await applyApprovedPageCopy("/ja/contact", (
-    <main className={styles.contactPage}>
+    <main lang="ja" translate="no" className={styles.contactPage}>
       <section className={styles.intro} aria-labelledby="contact-title">
         <p className={styles.eyebrow}>お問い合わせ / MASUMI SHIOHARA</p>
         <h1 id="contact-title">編集・展示・出版・プロジェクトに関するお問い合わせ。</h1>

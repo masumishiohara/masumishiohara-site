@@ -2,6 +2,24 @@ import { notFound } from "next/navigation";
 import { getApprovedWorkSeries } from "../../lib/cms/public-release-reader";
 import type { WorkItem } from "../work-series-data";
 import entries from "./botanica.json";
+import { workSeries } from "../work-series-data";
+
+const canvas = workSeries.find(s => s.slug === "canvas-botanical-studies")!;
+const originals = new Map(canvas.works.map(w => [w.id, w]));
+
+function displayTitle(work: WorkItem, ja: boolean) {
+  if (!ja) return work.title;
+  if (work.titleJa) return work.titleJa;
+  return work.title === originals.get(work.id)?.title
+    ? work.title.replace(canvas.title, canvas.jp)
+    : work.title;
+}
+
+function description(work: WorkItem, ja: boolean) {
+  if (ja && work.commentJa) return work.commentJa;
+  // The common canvas description is printed once in the introduction.
+  return work.statement === originals.get(work.id)?.statement ? "" : work.statement;
+}
 
 function Botanica({ work, ja }: { work: WorkItem; ja: boolean }) {
   const record = entries[work.id as keyof typeof entries];
@@ -36,11 +54,12 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
   const nextSeries =
     currentIndex < publishedSeries.length - 1 ? publishedSeries[currentIndex + 1] : publishedSeries[0];
 
+  const isCanvas = series.slug === canvas.slug;
   const heroWork = series.works[0];
   const otherWorks = series.works.slice(1);
 
   return (
-    <main className="portfolioPage" lang={ja ? "ja" : "en"}>
+    <main className="portfolioPage" translate={isCanvas ? "no" : undefined} lang={ja ? "ja" : "en"}>
       <style>{`
         .portfolioPage{min-height:100vh;padding:150px 0 140px;overflow-x:hidden;background:radial-gradient(circle at 72% 14%,rgba(201,168,106,.032),transparent 28%),linear-gradient(180deg,#060504 0%,#020202 100%);color:rgba(239,231,216,.92)}
         .portfolioHero{width:min(1120px,84%);margin:0 auto 92px}
@@ -74,6 +93,17 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
         .bookInfo .latinName{display:block;margin:3px 0 10px;white-space:pre-wrap;font-style:normal}
         .bookInfo .latinName em{font-style:italic}
         .bookInfo .bookCaption{margin-top:0}
+        .portfolioPage:has(.bookInfo) .workCard h2{font-size:clamp(17px,1.35vw,21px);line-height:1.5;letter-spacing:0;color:#c2b8a8}
+        .portfolioPage:has(.bookInfo) .featuredText h2{font-size:clamp(20px,2vw,28px);line-height:1.4;letter-spacing:0}
+        .portfolioPage:has(.bookInfo) .bookInfo strong{display:block;font-size:clamp(21px,1.8vw,28px);line-height:1.5}
+        .portfolioPage .bookInfo .latinName{margin:6px 0 12px;font-size:16px;line-height:1.5}
+        .portfolioPage .bookInfo .bookCaption{font-size:16px;line-height:1.8}
+        .portfolioPage:has(.bookInfo) .workCard span:empty,.featuredText span:empty,.featuredText small:empty{display:none}
+        .portfolioPage:lang(ja) .portfolioHero h1{font-size:clamp(24px,6.4vw,72px);line-height:1.4;letter-spacing:0}
+        .portfolioPage:lang(ja) .overviewHead h2{font-size:clamp(19px,4.6vw,40px);line-height:1.5;letter-spacing:0}
+        .portfolioPage:has(.bookInfo) .portfolioHero{margin-bottom:56px}
+        .portfolioPage:has(.bookInfo){padding-top:clamp(52px,7vw,100px)}
+        @media(max-width:700px){.portfolioPage:has(.bookInfo) .workGrid{grid-template-columns:1fr}.portfolioPage:has(.bookInfo) .workCard img{aspect-ratio:auto;max-height:66svh}}
         .bookInfo:lang(ja){line-height:1.85}
         .portfolioPage:has(.bookInfo) .workCard{min-width:0;scroll-margin-top:145px}
         .seriesNav{width:min(1120px,84%);margin:0 auto 160px;padding-top:42px;border-top:1px solid rgba(201,168,106,.08);display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px}
@@ -85,20 +115,22 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
       `}</style>
 
       <section className="portfolioHero">
-        <p>WORKS / MASUMI SHIOHARA</p>
+        <p>{ja ? "作品 / 塩原真澄" : "WORKS / MASUMI SHIOHARA"}</p>
         <h1>{ja ? series.jp : series.title}</h1>
-        <p>{ja ? series.descriptionJa || series.statement : series.statement}</p>
+        <p>{ja ? series.descriptionJa || "果実や植物をキャンバスシートにプリントしたシリーズです。" : series.statement}
+          {isCanvas && !ja && <> {canvas.works[0].statement}</>}
+        </p>
       </section>
 
       <section className="featured">
         <div className="featuredImage">
-          <img src={heroWork.image} alt={heroWork.alt || heroWork.title} />
+          <img src={heroWork.image} alt={(ja && heroWork.altJa) || heroWork.alt || displayTitle(heroWork, ja)} />
         </div>
         <div className="featuredText">
           <p>{series.code}</p>
-          <h2>{heroWork.title}</h2>
-          <span>{heroWork.statement}</span>
-          <small>{ja ? series.title : series.jp}</small>
+          <h2>{displayTitle(heroWork, ja)}</h2>
+          <span>{description(heroWork, ja)}</span>
+          <small>{isCanvas ? null : series.jp}</small>
           <Botanica work={heroWork} ja={ja} />
         </div>
       </section>
@@ -111,7 +143,7 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
         <div className="thumbGrid">
           {series.works.map((work) => (
             <a href={work.image} target="_blank" rel="noreferrer" key={work.id} className="thumb">
-              <img src={work.image} alt={work.alt || work.title} loading="lazy" />
+              <img src={work.image} alt={(ja && work.altJa) || work.alt || displayTitle(work, ja)} loading="lazy" />
               <span>{work.id}</span>
             </a>
           ))}
@@ -121,11 +153,11 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
       <section className="workGrid">
         {otherWorks.map((work) => (
           <article className="workCard" key={work.id} id={`work-${work.id.toLowerCase()}`}>
-            <img src={work.image} alt={work.alt || work.title} loading="lazy" />
+            <img src={work.image} alt={(ja && work.altJa) || work.alt || displayTitle(work, ja)} loading="lazy" />
             <div>
               <p>{work.id}</p>
-              <h2>{work.title}</h2>
-              <span>{work.statement}</span>
+              <h2>{displayTitle(work, ja)}</h2>
+              <span>{description(work, ja)}</span>
               <Botanica work={work} ja={ja} />
             </div>
           </article>
@@ -134,16 +166,16 @@ export default async function SeriesPage({ slug, ja }: { slug: string; ja: boole
 
       <section className="seriesNav">
         <a href={`/works/${previousSeries.slug}`}>
-          <span>PREVIOUS</span>
-          {previousSeries.title}
+          <span>{ja ? "前のシリーズ（英語）" : "PREVIOUS"}</span>
+          {ja ? previousSeries.jp : previousSeries.title}
         </a>
         <a href={ja ? "/ja/works" : "/projects/botanical-portraits"}>
-          <span>INDEX</span>
+          <span>{ja ? "一覧" : "INDEX"}</span>
           {ja ? "作品" : "Works"}
         </a>
         <a href={`/works/${nextSeries.slug}`}>
-          <span>NEXT</span>
-          {nextSeries.title}
+          <span>{ja ? "次のシリーズ（英語）" : "NEXT"}</span>
+          {ja ? nextSeries.jp : nextSeries.title}
         </a>
       </section>
     </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 export default function GlobalHeader() {
@@ -8,7 +9,14 @@ export default function GlobalHeader() {
 
   const collection = "/works/canvas-botanical-studies";
   const isCollection = pathname === collection || pathname === "/ja" + collection;
-  let languageHref = pathname === collection ? "/ja" + collection : "/ja";
+  // The root layout is shared across client navigations.
+  useEffect(() => {
+    document.documentElement.lang = isJapanese ? "ja" : "en";
+  }, [isJapanese]);
+
+  const paired = [collection, "/about", "/contact", "/exhibitions"];
+  let languageHref = paired.includes(pathname) ? "/ja" + pathname :
+    pathname === "/projects/botanical-portraits" ? "/ja/works" : "/ja";
 
   function keepWork(event: React.MouseEvent<HTMLAnchorElement>) {
     if (!isCollection) return;
@@ -34,7 +42,7 @@ export default function GlobalHeader() {
     <header className={isCollection ? "museuGlobalHeader collectionHeader" : "museuGlobalHeader"} lang={isJapanese ? "ja" : "en"}>
       <a
         href={isJapanese ? "/ja" : "/"}
-        className="museuGlobalLogo"
+        className="museuGlobalLogo" translate="no"
       >
         MASUMI SHIOHARA
       </a>
@@ -46,7 +54,7 @@ export default function GlobalHeader() {
             <a href="/ja/about">プロフィール</a>
             <a href="/ja/exhibitions">展示・掲載</a>
             <a href="/ja/contact">お問い合わせ</a>
-            <a href={languageHref} className="languageSwitch" onClick={keepWork}>
+            <a href={languageHref} className="languageSwitch" translate="no" lang={isJapanese ? "en" : "ja"} onClick={keepWork}>
               English
             </a>
           </>
@@ -56,7 +64,7 @@ export default function GlobalHeader() {
             <a href="/about">About</a>
             <a href="/exhibitions">Exhibitions</a>
             <a href="/contact">Contact</a>
-            <a href={languageHref} className="languageSwitch" onClick={keepWork}>
+            <a href={languageHref} className="languageSwitch" translate="no" lang={isJapanese ? "en" : "ja"} onClick={keepWork}>
               日本語サイト
             </a>
           </>
