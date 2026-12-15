@@ -1,10 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import GlobalHeader from "./GlobalHeader";
-import SiteDocument from "./SiteDocument";
 import SiteAnalytics from "./SiteAnalytics";
 export const metadata: Metadata = {
-  other: { google: "notranslate" },
   title: "Masumi Shiohara | Cultivated Fruit Works",
   description:
     "Masumi Shiohara is a Japanese fruit grower, breeder, and artist creating photographic works from cultivated fruit, orchard time, selection, and intervention.",
@@ -45,11 +43,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <SiteDocument>
-      <GlobalHeader />
+    <html lang="en">
+      <body>
+       <GlobalHeader />
 
-      {children}
-      <SiteAnalytics />
-    </SiteDocument>
+        {children}
+        <SiteAnalytics />
+      </body>
+    </html>
   );
 }

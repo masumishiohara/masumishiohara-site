@@ -10,10 +10,10 @@ export default function JapaneseHomePage() {
           color: rgb(239, 231, 216);
           padding: 96px 7vw 120px;
           font-family:
-            Hiragino Mincho ProN,
-            Yu Mincho,
-            YuMincho,
-            Noto Serif JP,
+            "Hiragino Mincho ProN",
+            "Yu Mincho",
+            "YuMincho",
+            "Noto Serif JP",
             serif;
         }
 
