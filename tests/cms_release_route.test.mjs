@@ -56,6 +56,7 @@ async function isolatedApp(client, env) {
       export * from "./lib/cms/release-manifest.ts";
       export * from "./app/ja/kanri-demo/visual/batch/catalog.ts";
       export {default as seriesPage} from "./app/works/[slug]/page.tsx";
+      export {default as japaneseCanvas} from "./app/ja/works/canvas-botanical-studies/page.tsx";
       export {default as indexPage} from "./app/projects/botanical-portraits/page.tsx";
       export {default as japaneseWorks} from "./app/ja/works/page.tsx";
     `},
@@ -150,4 +151,25 @@ test("publication and rollback round-trip the API, repository, public reader and
   await assert.rejects(api.seriesPage({params:{slug}}),/404/);
   assert.equal((await submit(rollback)).status,409);
   assert.equal(client.writes,2);
+});
+
+test("Canvas Studies serves only the approved bilingual text and preserves scientific typography", async () => {
+  const client = memoryClient();
+  const api = await isolatedApp(client, {CMS_SITE_RELEASE_SOURCE:"static"});
+  const en = renderToStaticMarkup(await api.seriesPage({params:{slug:"canvas-botanical-studies"}}));
+  const ja = renderToStaticMarkup(await api.japaneseCanvas());
+  const names = html => [...html.matchAll(/<div class="latinName" lang="la">(.+?)<\/div>/g)].map(m=>m[1]);
+  assert.equal(names(en).length,22);
+  assert.deepEqual(names(ja),names(en));
+  for (const html of [en,ja]) {
+    assert.equal(html.match(/class="bookCaption"/g).length,22);
+    assert.match(html,/<em>Prunus<\/em> <em>salicina<\/em> Lindl\./);
+    assert.doesNotMatch(html,/IMG_\d+|metadataReviewStatus|bookImage/);
+  }
+  assert.match(ja,/すもも · ハニーハート/);
+  assert.match(en,/Japanese plum · Honey Heart/);
+  assert.doesNotMatch(en,/ハニーハート/);
+  assert.deepEqual([...ja.matchAll(/<img src="([^"]+)"/g)].map(m=>m[1]),
+                   [...en.matchAll(/<img src="([^"]+)"/g)].map(m=>m[1]));
+  assert.equal(client.writes,0);
 });

@@ -1,3 +1,4 @@
+import entries from "../../../../works/botanica.json";
 import { snapshot } from "../compare/snapshot";
 import {
   baseline,
@@ -74,6 +75,30 @@ export function render(
     img.draggable = false;
     if (img.closest(".thumb,.workCard")) img.loading = "lazy";
   }
+  // The first card is a template for every work. Never copy its book text.
+  main.querySelectorAll(".bookInfo").forEach(node => node.remove());
+  function publishedBook(parent: Element, work: Item) {
+    const record = entries[work.id as keyof typeof entries];
+    if (!record || record.image !== work.image) return;
+    const block = document.createElement("div");
+    block.className = "bookInfo";
+    block.lang = ja ? "ja" : "en";
+    const name = document.createElement("strong");
+    name.textContent = (ja ? [record.plantNameJa, record.cultivarNameJa] :
+      [record.plantNameEn, record.cultivarNameEn]).filter(Boolean).join(" · ");
+    const scientific = document.createElement("div");
+    scientific.className = "latinName";
+    record.scientific.forEach((part, i) => {
+      const node = i % 2 ? document.createElement("em") : document.createTextNode("");
+      node.textContent = part;
+      scientific.append(node);
+    });
+    const caption = document.createElement("div");
+    caption.className = "bookCaption";
+    caption.textContent = ja ? record.captionJa : record.captionEn;
+    block.append(name, scientific, caption);
+    parent.append(block);
+  }
   const projects = c.projects.filter((p) => visible(p).length > 0);
   if (path.startsWith("/works/")) {
     const i = projects.findIndex((p) => pathOf(p.slug) === path);
@@ -107,6 +132,7 @@ export function render(
           ? `このシリーズの作品 ${works.length} 点`
           : `${works.length} works in this series.`,
       );
+      publishedBook(main.querySelector(".featuredText")!, first);
       setPhoto(main.querySelector(".featured")!, first);
       const thumb = main.querySelector(".thumb")!,
         card = main.querySelector(".workCard")!;
@@ -128,6 +154,7 @@ export function render(
         const label = translated(w, ja);
         text(article, "h2", label.title);
         text(article, "span", label.statement);
+        publishedBook(article.querySelector("span")!.parentElement!, w);
         grid.append(article);
       });
       const links = main.querySelectorAll(".seriesNav a");
