@@ -88,8 +88,8 @@ button[aria-pressed="true"]{background:#20553e;color:white}select{min-width:min(
 .status{background:#dfeee4;padding:8px 16px}.tip{margin:12px;padding:13px;border-left:4px solid #226e4b;background:#fff}
 .compare{display:flex;gap:13px;margin:12px;align-items:flex-start}.column{width:calc(50% - 7px);min-width:0}
 h2{margin:0;text-align:center;padding:9px;background:#d6e6d9;font-size:15px}
-.imagepane{background:#101312;overflow-x:auto}.imagepane img{max-width:none;display:block;width:100%;height:auto}
-#managerArea{max-width:1440px;margin:12px auto 50px;padding:12px;background:#fff}#managerArea img{width:100%;height:auto;display:block}
+.imagepane{background:#101312;overflow-x:auto}.imagepane img{max-width:none;display:block;width:100%;height:auto;margin:0 auto}
+#managerArea{max-width:1440px;margin:12px auto 50px;padding:12px;background:#fff;overflow-x:auto}#managerArea img{width:100%;max-width:none;height:auto;display:block;margin:0 auto}
 [hidden]{display:none!important}
 @media(max-width:680px){header{position:relative}nav select{width:100%}.compare{display:block}.column{width:100%;margin-bottom:15px}}
 </style></head><body>
@@ -134,11 +134,17 @@ function render(){
  if(mode==="pages"){
   const pick=DATA.pages[byId("route").value]?.[device];if(!pick)return;
   byId("before").src=DATA.images[pick.before];byId("after").src=DATA.images[pick.after];
-  byId("before").style.width=byId("after").style.width=(100*zoom)+"%";
+  // Mobile captures are 390px wide. Do not enlarge them to desktop columns:
+  // upscaling the bitmap obscures text and falsely resembles a broken CMS.
+  byId("before").style.width=byId("after").style.width=
+   device==="mobile"?(390*zoom)+"px":(100*zoom)+"%";
   byId("tip").textContent="左右に、写真1点ではなくページ全体を表示しています。下にスクロールして最後まで閲覧できます。どの場所の写真が変更されるか確認してください。";
  }else{
   byId("managerImage").src=DATA.images[(compare?DATA.comparisons:DATA.manager)[device]];
-  byId("managerImage").style.width=(100*zoom)+"%";
+  // Display mobile management screenshots at native CSS width by default.
+  // The adjacent +/- controls deliberately scale only on owner request.
+  byId("managerImage").style.width=
+   device==="mobile"?(390*zoom)+"px":(100*zoom)+"%";
   byId("tip").textContent="実際の管理画面のPC・スマホ全体です。プレビュー画像の読み込みが完了してから撮影しました。ここで本番を変更することはできません。";
  }
 }

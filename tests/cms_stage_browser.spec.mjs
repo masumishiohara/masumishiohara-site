@@ -48,6 +48,9 @@ test("既存作品管理室に無料プランの暗号化バックアップと�
     path: "test-results/cms-pc-whole-page-comparison.png", fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "スマホ", exact: true }).click();
+  await expect(page.getByRole("button", { name: "スマホ", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
   await loadedWork(["変更前", "変更後"]);
   await page.screenshot({
     path: "test-results/cms-mobile-whole-page-comparison.png", fullPage: true,
