@@ -120,7 +120,7 @@ export function validate(c: Catalog, library: Library) {
       errors.push("画像の重複 " + other + " / " + w.id);
     if (!other || !w.reuse) seen.set(current.hash, w.id);
     if (w.reuse) warnings.push("明示的な再利用 " + w.id);
-    for (const value of [w.title, w.statement, w.titleJa, w.commentJa]) {
+    for (const value of [w.title, w.statement, w.titleJa, w.commentJa, w.captionJa, w.captionEn]) {
       if (!value) continue;
       const embedded: string[] = value.match(/\bMS-[A-Z0-9]+-\d{3,}\b/gi) ?? [];
       if (embedded.some((id) => id.toUpperCase() !== w.id))

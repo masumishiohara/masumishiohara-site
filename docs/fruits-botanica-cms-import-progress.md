@@ -1,3 +1,5 @@
+> これはPR #52時点の記録です。最新の手順と検証状況は [統合版](fruits-botanica-cms-entry-roadmap.md) を参照してください。
+
 # 第1便の再開記録
 
 開始時の main と www.masumishiohara.com のProductionは 15504c81273a3fbe08146d30e438c73f2b7e8db6。Sanity 2jvxj72p / production はpublic。公開操作なし。

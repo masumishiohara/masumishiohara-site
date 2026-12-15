@@ -1,3 +1,4 @@
+import "./book_metadata_import.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { workSeries } from "../app/work-series-data.ts";

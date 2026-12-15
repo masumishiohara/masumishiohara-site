@@ -1,6 +1,8 @@
 // Scientific names are never normalized. Explicit emphasis is separate from
 // the verbatim transcription and can be used for unusual book typography.
 export type Botanical = {
+  captionJa?: string;
+  captionEn?: string;
   plantNameJa?: string;
   plantNameEn?: string;
   cultivarNameJa?: string;
@@ -18,13 +20,16 @@ export const botanicalFields = [
   "scientificName",
   "scientificStyle",
 ] as const;
+export const privateFields = [...botanicalFields, "captionJa", "captionEn"] as const;
 export const fieldLabels: Record<string, string> = {
+  captionJa: "写真集キャプション JA",
+  captionEn: "写真集キャプション EN",
   title: "タイトル EN",
   titleJa: "タイトル JA",
   statement: "キャプション EN",
   commentJa: "キャプション JA",
-  plantNameJa: "植物名 JA",
-  plantNameEn: "植物名 EN",
+  plantNameJa: "果物名 JA",
+  plantNameEn: "果物名 EN",
   cultivarNameJa: "品種名 JA",
   cultivarNameEn: "品種名 EN",
   scientificName: "学名原文",

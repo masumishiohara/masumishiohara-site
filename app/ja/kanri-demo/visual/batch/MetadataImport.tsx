@@ -58,7 +58,7 @@ export function BotanicalEditor({
 }) {
   return (
     <details>
-      <summary>植物名・品種・学名</summary>
+      <summary>果物名・品種・学名・写真集キャプション</summary>
       <div className={styles.botany}>
         {work.bookImage && (
           <p>
@@ -66,6 +66,17 @@ export function BotanicalEditor({
             {work.metadataReviewStatus === "approved" ? "校正済み" : "要再確認"}
           </p>
         )}
+        {(["captionJa", "captionEn"] as const).map((key) => (
+          <label key={key}>
+            {fieldLabels[key]}
+            <textarea
+              rows={6}
+              aria-label={fieldLabels[key] + " " + work.id}
+              value={work[key] ?? ""}
+              onChange={(e) => patch({ [key]: e.target.value })}
+            />
+          </label>
+        ))}
         {botanicalFields.map((field) => (
           <label key={field}>
             {fieldLabels[field]}

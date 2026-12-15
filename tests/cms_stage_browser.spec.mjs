@@ -925,3 +925,47 @@ test("写真集の隔離試験 26行の照合・全件取消・復元と日英�
   await page.getByTestId("undo-imported-backup").click();
   await expect.poll(read, { timeout: 90000 }).toEqual(saved);
 });
+
+test("写真集JSONの候補・競合・書体と独立キャプションの自動保存",async({page})=>{
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await page.getByText("写真集の一括登録（非公開）").click();
+  const load = (rows) => page.getByLabel("写真集の照合資料").setInputFiles({
+    name:"synthetic.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({
+      format:"fruits-botanica-cms-metadata-v2",record_count:rows.length,
+      mapping_confirmation_received:false,public_release_approved:false,records:rows,
+    }))
+  });
+  const rows=Array.from({length:26},(_,i)=>({
+    book_image:"IMG_"+(9000+i),
+    cms_work_id_candidate:i<22?"MS-CS-"+String(i+1).padStart(3,"0"):null,
+    fruit_name_ja:"試験",fruit_name_en:"Test",cultivar_name_ja:"",cultivar_name_en:"",
+    scientific_name_exactly_as_book:"Exemplum sp.",
+    scientific_name_typographic_runs:[{text:"Exemplum",italic:true},{text:" sp.",italic:false}],
+    caption_ja:"説明",caption_en:"Example",no_image_changes:true,allow_publication:false,
+    owner_mapping_confirmed:false,import_requires_owner_confirmation:true
+  }));
+  const choose=page.getByRole("button",{name:"候補をまとめて選択"});
+  for(const count of [1,10,22,26]){
+    await load(rows.slice(0,count));
+    await expect(page.getByText(count+"件中、登録対象 0件",{exact:true})).toBeVisible();
+    await choose.click();
+    await expect(page.getByRole("button",{name:"選択した"+Math.min(22,count)+"件を一括登録"})).toBeDisabled();
+  }
+  const invalid=structuredClone(rows[0]);
+  invalid.scientific_name_typographic_runs[0].italic=false;
+  await load([invalid]);
+  await expect(page.getByText(/学名の書体を確認/)).toBeVisible();
+  await page.getByText("果物名・品種・学名・写真集キャプション",{exact:true}).first().click();
+  const caption=page.getByLabel("写真集キャプション JA MS-CS-001");
+  await caption.fill("手入力を保護");
+  await expect(page.getByText("未保存",{exact:true})).toBeVisible();
+  await expect(page.getByText("保存済み",{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(caption).toHaveValue("手入力を保護");
+  await page.getByText("写真集の一括登録（非公開）").click();
+  await load(rows);
+  await choose.click();
+  await expect(page.getByText(/競合・既存値を保護/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"選択した21件を一括登録"})).toBeDisabled();
+});

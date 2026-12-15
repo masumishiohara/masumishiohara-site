@@ -67,6 +67,12 @@ export default function BackupPanel({
         latestOnly ? { head: state.head, history: state.history.slice(0,1) } : state,
         library, passphrase, progressFor,
       );
+      if (!latestOnly) {
+        setProgress("全履歴の復号・照合中");
+        const check = await decryptEncryptedBackup(archive, passphrase);
+        if (JSON.stringify(check.state) !== JSON.stringify(state.history.length ? state : initial))
+          throw Error("バックアップの履歴が元の下書きと一致しません。");
+      }
       const download = document.createElement("a");
       const url = URL.createObjectURL(archive);
       download.href = url;

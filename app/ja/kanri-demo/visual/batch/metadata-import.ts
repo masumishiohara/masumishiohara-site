@@ -25,6 +25,7 @@ const bilingual = ["titleJa", "title", "commentJa", "statement"] as const;
 type Field =
   | (typeof bilingual)[number]
   | (typeof botanicalFields)[number]
+  | "captionJa" | "captionEn"
   | "bookImage"
   | "metadataReviewStatus";
 type Change = { field: Field; before: string; after: string };

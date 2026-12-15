@@ -1,3 +1,5 @@
+> これはPR #52時点の記録です。最新の手順と検証状況は [統合版](fruits-botanica-cms-entry-roadmap.md) を参照してください。
+
 # Fruits & Botanica 第1便の作業表
 
 対象は main 15504c8 から分岐した feat/fruits-botanica-cms-metadata-batch01。非公開下書きだけを扱う。原稿、照合資料、実データの対応表、バックアップをリポジトリに含めない。

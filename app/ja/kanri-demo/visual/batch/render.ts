@@ -1,4 +1,4 @@
-import { botanicalFields, scientificParts } from "./botanical";
+import { privateFields, scientificParts } from "./botanical";
 import { snapshot } from "../compare/snapshot";
 import {
   baseline,
@@ -55,7 +55,8 @@ export function render(
   function appendBotanical(parent: Element, work: Item) {
     const names = (ja ? [work.plantNameJa, work.cultivarNameJa] :
       [work.plantNameEn, work.cultivarNameEn]).filter(Boolean);
-    if (!names.length && !work.scientificName) return;
+    const caption = ja ? work.captionJa : work.captionEn;
+    if (!names.length && !work.scientificName && !caption) return;
     const block = document.createElement("div");
     block.dataset.botanical = work.id;
     block.textContent = names.join(" · ");
@@ -73,6 +74,12 @@ export function render(
       }
       block.append(line);
     }
+    if (caption) {
+      const copy = document.createElement("div");
+      copy.dataset.bookCaption = "";
+      copy.textContent = caption;
+      block.append(copy);
+    }
     parent.append(block);
   }
   const comparing = !interactive && c !== baseline;
@@ -82,7 +89,7 @@ export function render(
     visible(p).forEach((w, n) => {
       const old = baselineById.get(w.id);
       if (!old || before?.works[n]?.id !== w.id || old.image !== w.image ||
-          botanicalFields.some(key => old[key] !== w[key]) ||
+          privateFields.some(key => old[key] !== w[key]) ||
           JSON.stringify(translated(old, ja)) !== JSON.stringify(translated(w, ja)))
         changed.add(w.id);
     });

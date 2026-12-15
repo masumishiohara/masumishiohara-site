@@ -1,4 +1,5 @@
 "use client";
+import BookReview from "./BookReview";
 import MetadataImport, {BotanicalEditor} from "./MetadataImport";
 import type {Plan} from "./metadata-import";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -905,6 +906,7 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
           <h2>
             画像ライブラリ　{rows.length} 点 ／ {translateHeading}を編集
           </h2>
+          <BookReview catalog={catalog} dirty={dirty} backedUp={lastBackupHead===db.head} apply={applyMetadata} />
           <MetadataImport catalog={catalog} ja={ja} dirty={dirty}
             backedUp={lastBackupHead===db.head} apply={applyMetadata} />
           <div className={styles.toolbar}>

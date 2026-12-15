@@ -1,6 +1,6 @@
 "use client";
 
-import { botanicalFields } from "./botanical";
+import { privateFields } from "./botanical";
 import { useEffect,useMemo,useRef,useState } from "react";
 import { approvedInput } from "../../../../../lib/cms/approved-input";
 import { publicAssetUrl } from "../../../../../lib/cms/original-url";
@@ -59,7 +59,7 @@ export default function ProductionReleasePanel({
     ].filter(k=>k.startsWith("local:")));
     return [...local].filter(k=>!map[k]||map[k].sha256!==k.slice(6));
   },[catalog,map]);
-  const privateMetadata=all(catalog).some(w=>w.bookImage||w.metadataReviewStatus||botanicalFields.some(key=>w[key]));
+  const privateMetadata=all(catalog).some(w=>w.bookImage||w.metadataReviewStatus||privateFields.some(key=>w[key]));
   const safeToReview=!privateMetadata&&!dirty&&saved&&reviewed&&backedUp&&
     backupAcknowledged&&!validate(catalog,library).errors.length;
   useEffect(()=>{
