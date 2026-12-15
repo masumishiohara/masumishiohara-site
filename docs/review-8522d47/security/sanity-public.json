@@ -1,0 +1,39 @@
+{
+  "projectId": "2jvxj72p",
+  "dataset": "production",
+  "total": 16,
+  "public": [
+    {
+      "_id": "2baa267d-d648-4e9a-9fa0-37198ce17cc4",
+      "_rev": "aq7AUICLogGimJulQGHH5k",
+      "_type": "series",
+      "cover": null,
+      "image": null,
+      "series": null
+    },
+    {
+      "_id": "af45b5b5-da62-4120-a2d2-956eba82f8e3",
+      "_rev": "dU43vQdV60ZjDXfD4WD4ZK",
+      "_type": "work",
+      "cover": null,
+      "image": "image-eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665-jpg",
+      "series": "2baa267d-d648-4e9a-9fa0-37198ce17cc4"
+    },
+    {
+      "_id": "image-eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665-jpg",
+      "_rev": "x4IhIh6n4J6As9mI7WbOlq",
+      "_type": "sanity.imageAsset",
+      "cover": null,
+      "image": null,
+      "series": null
+    },
+    {
+      "_id": "image-ef51b610ca4a895723c06c0c87fe359d144f0d65-1321x1877-jpg",
+      "_rev": "aq7AUICLogGimJulQGHRq6",
+      "_type": "sanity.imageAsset",
+      "cover": null,
+      "image": null,
+      "series": null
+    }
+  ]
+}
