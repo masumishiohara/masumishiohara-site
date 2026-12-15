@@ -6,7 +6,6 @@ import styles from "./contact.module.css";
 const siteUrl = siteConfig.siteUrl;
 
 export const metadata: Metadata = {
-  other: { google: "notranslate" },
   title: "Contact | Masumi Shiohara",
   description:
     "Contact Masumi Shiohara for editorial, curatorial, exhibition, publication, acquisition, maison, press, and project enquiries.",
@@ -61,7 +60,7 @@ const routingNotes = [
 export const dynamic = "force-dynamic";
 export default async function ContactPage() {
   return await applyApprovedPageCopy("/contact", (
-    <main translate="no" lang="en" className={styles.contactPage}>
+    <main className={styles.contactPage}>
       <section className={styles.intro} aria-labelledby="contact-title">
         <p className={styles.eyebrow}>CONTACT / MASUMI SHIOHARA</p>
         <h1 id="contact-title">Editorial, curatorial, maison, and project enquiries.</h1>

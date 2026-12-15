@@ -60,10 +60,7 @@ try {
         await document.fonts.ready;
         const imgs=[...document.images];
         await Promise.all(imgs.map(img=>img.decode()));
-        const paths = ["/works/canvas-botanical-studies", "/about", "/contact", "/exhibitions"];
-        const expected = paths.includes(location.pathname) ? "/ja" + location.pathname :
-          location.pathname === "/projects/botanical-portraits" ? "/ja/works" : "/ja";
-        const language = document.querySelector(`a.languageSwitch[href="${expected}"]`);
+        const language = document.querySelector('a.languageSwitch[href="/ja"]');
         const bounds = language?.getBoundingClientRect();
         const japaneseLink = bounds && {
           text:language.textContent.trim(),
