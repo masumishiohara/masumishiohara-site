@@ -1,5 +1,12 @@
 # Issue #47 — Sanity Free 統合作品管理室 / 継続作業チェックポイント
 
+## 2026-12-15　追加の公開・復元検査
+
+- 526d679の[CMS CI](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49425566277)で通常ビルド・隔離JWT・管理室14件・ローカル認証5件・本番対ビルド50画面差分0件を確認。[Portfolio](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49425566299)も成功。Previewの管理室・CMS API・公開API・Authセッションは全て404。
+- 4d19ba6で日本語作品ページがポインタ切替前に変わる問題を修正。実API・リポジトリ・公開読取・React出力を通す隔離試験を追加。Sanityの通信と本人認証のみ置換し、100点目の不足、278点の反映、静的版への復元を確認した。
+- 6fc4252で承認とデプロイを画像ごとに再照合。未保存表示、並べ替え後の代表画像、公開画像を含むプレビューの参照制限を修正。追加した管理室試験、暗号化復元と100点のPC・スマホ表示が成功。最新HEADの通常ビルドと全体CI判定はPR #50とIssue #51の同一SHAのコメントを確認。
+- Vercel確認時、Productionはmainの8522d47。認証4変数のProduction登録を確認。秘密値とOAuthコールバックの成否は未確認。承認A・Bは別途必要。次の確認項目は[工程表](cms-production-launch-roadmap.md)参照。
+
 ## 2026-12-15　公開工程のチェックポイント（PR #50 / Issue #51）
 
 - [公開工程表](cms-production-launch-roadmap.md)と[操作ガイド](cms-owner-guide.md)を更新。開始時にGitHubと照合した731f06dはActions 3件成功。開発は既存ブランチのみで実施。

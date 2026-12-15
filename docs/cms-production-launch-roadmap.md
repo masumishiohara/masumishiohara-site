@@ -4,14 +4,22 @@
 
 |Phase|Requirement|Current State|Blocker|Files|Implementation|Tests|Evidence|Status|Commit|Next Action|
 |---|---|---|---|---|---|---|---|---|---|---|
-|1|回帰・SHA|開始時CI 3件成功|新HEADのCI照合|tests/cms_release*.mjs|公開と復元でSHAなし・不一致拒否を再検証|型検査・単体34件|49421664541 / 49421664405 / 49421664310|検証中|731f06d / 0ff60e7|下記CI判定|
+|1|回帰・SHA|526d679でCI 3件成功|最終HEAD照合|tests/cms_release*.mjs|SHAなし・不一致を両APIで拒否|型検査・単体と統合35件|49421664541 / 49421664405 / 49421664310|完了|731f06d / 4d19ba6|下記CI判定|
 |2|所有者認証|ブラウザから一括管理へ復帰|本番OAuthは導入後|lib/owner-auth.ts、require-editor.ts、batch/page.tsx、Gallery.tsx|JWT期限・CSRF付きログアウト・他タブロック|ローカル5件、隔離JWT・別ID・期限・API|scripts/check-owner-oauth.mjs|完了|28a0cb6|本番設定のみ別確認|
-|3|100点編集|既存UIを維持|再読込で表示が50件に戻る|tests/cms_stage_browser.spec.mjs|100件の再選択・全IDと原本SHA比較を追加|1・10・50・100点、日英8ページ・新規100点|再試験5件成功|完了|8f2be86|CIで復元後の照合を確認|
+|3|100点編集|既存UIを維持|再選択で100件確認済み|tests/cms_stage_browser.spec.mjs|100件の再選択・全IDと原本SHA比較を追加|1・10・50・100点、日英8ページ・新規100点|再試験5件成功|完了|8f2be86 / 6fc4252|CIで復元後の照合を確認|
 |4|非公開保存|IndexedDBと暗号化ファイル|自動同期なし|BackupPanel.tsx、encrypted-backup.ts、Gallery.tsx|処理中ロック、履歴上限と復号条件の統一、最新版のみの救出|300世代、99点目で復元中断、再試行、競合、改ざん|scripts/measure-cms.mjs|完了|28a0cb6 / 8f2be86|全履歴バックアップの結果確認|
-|5|原子的公開と復旧|実書込無効|実CORSと公開後の照合は未実施|release-service.ts、ProductionReleasePanel.tsx、owner-approved-assets.ts|再読込と旧版照合、承認失効、アップロード時間制限|同時要求、古い版、通信断、99点送信後の中断、再開、読戻し・復旧失敗|tests/cms_release.test.mjs、Chromium|検証中|0ff60e7 / 8f2be86|実アセット送信前に承認Bが必要|
-|6|画面・性能|端末内50画面、合成最大1000点|本番比較はActions|scripts/capture_cms_production_baseline.mjs、compare_cms_baselines.mjs、measure-cms.mjs|画像デコード、枚数確認、スマホ日本語リンク、計測追加|下表・12系列178原本検証|cms-free-private-backup-evidence|検証中|28a0cb6 / 8f2be86|CI比較と証跡を確認|
+|5|原子的公開と復旧|実書込無効|実CORSと公開後の照合は未実施|release-service.ts、ProductionReleasePanel.tsx、owner-approved-assets.ts|再読込と旧版照合、承認失効、アップロード時間制限|同時要求、古い版、通信断、99点送信後の中断、再開、読戻し・復旧失敗|tests/cms_release.test.mjs、ChromiumとSSR|完了|0ff60e7 / 4d19ba6 / 6fc4252|実アセット送信前に承認Bが必要|
+|6|画面・性能|端末内50画面、合成最大1000点|最終版の再比較|scripts/capture_cms_production_baseline.mjs、compare_cms_baselines.mjs、measure-cms.mjs|画像デコード、枚数確認、スマホ日本語リンク、計測追加|下表・12系列178原本検証|cms-free-private-backup-evidence|完了|28a0cb6 / 6fc4252|CI比較と証跡を確認|
 |7|導入A|未導入|1–6と個別承認|Vercel|なし|未実施|—|未着手|—|書込無効を維持|
 |8|作品公開B|停止|個別内容の承認|Sanity|なし|未実施|—|未着手|—|送信禁止|
+
+## 検証履歴と承認の範囲
+
+[526d679の通常ビルドと50画面比較](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49425566277)は差分判定0件。同じ版の[Windows両コードページ](https://github.com/masumishiohara/masumishiohara-site/actions/runs/49425566264)も成功。工程1・6は検証済み版の結果とし、追加修正後の導入判定には必ず最新SHAの全CI成功が必要。工程2～5の完了は隔離試験範囲のみ。実運用の承認と本番試験は含まない。
+
+- 4d19ba6の tests/cms_release_route.test.mjs で公開前と復元後の /ja/works と英語作品一覧の出力が一致。新規100作品の掲載順、原本登録が99件の場合の拒否、新規URLの復元後404も対象。
+- 6fc4252のCMSブラウザ試験で先頭作品と一覧の代表画像を一致させ、保存中断と公開画像の参照制限を確認。転送済みアセットはポインタの復旧では非公開に戻せない。
+- 導入候補の変更には既存PRの認証・編集画面・公開API・公開データ読取・ページ本文と代表画像の反映・解析除外が含まれる。public/ に原本差分なし。本番は確認時点で8522d47。導入直前に実ドメインの割り当てを再取得する。
 
 ## 端末内の実測
 
