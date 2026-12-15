@@ -99,10 +99,9 @@ const worksQuery =
 export const dynamic = 'force-dynamic';
 export default async function JapaneseSanityWorksPage() {
   const approved = await getApprovedPublicCatalog();
-  // Once the owner explicitly enables the release reader, also use its
-  // verified static fallback if the pointer is absent or damaged.
-  // Before that deployment, preserve the current Japanese page exactly.
-  if (process.env.CMS_SITE_RELEASE_SOURCE === 'sanity-release-pointer') {
+  // A reader deployment alone must not publish a different Japanese page.
+  // Null pointers (including a rollback) preserve the original query and UI.
+  if (approved.source === 'sanity') {
     return <ApprovedJapaneseWorks series={approved.series} />;
   }
   // Until the explicit owner-approved release, retain the existing page.
