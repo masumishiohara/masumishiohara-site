@@ -16,6 +16,11 @@ function ApprovedJapaneseWorks({ series }: { series: WorkSeries[] }) {
       <p style={{ color: 'rgba(239,231,216,.72)', lineHeight: 1.9 }}>
         公開中の作品をシリーズごとにご覧いただけます。
       </p>
+      <p style={{ marginTop: 24 }}>
+        <a href="/ja/works/canvas-botanical-studies" style={{ color: '#e4cb9d' }}>
+          キャンバスシート作品を見る
+        </a>
+      </p>
       <p style={{ color: '#c9a86a', marginTop: 32 }}>
         {series.length}シリーズ・{total}作品
       </p>
@@ -125,6 +130,11 @@ export default async function JapaneseSanityWorksPage() {
         このページは、Sanityの管理画面に登録した作品データを読み込んで表示しています。
       </p>
 
+      <p style={{ marginTop: 24 }}>
+        <a href="/ja/works/canvas-botanical-studies" style={{ color: '#e4cb9d' }}>
+          キャンバスシート作品を見る
+        </a>
+      </p>
       <p style={{ color: '#c9a86a', marginTop: 32 }}>
         登録作品数：{works.length}
       </p>
