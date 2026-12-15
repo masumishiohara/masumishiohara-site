@@ -1,0 +1,21 @@
+{
+  "browser": "156.0.8078.79",
+  "passed": [
+    "register and select 1, total 179",
+    "register and select 10, total 188",
+    "register and select 50, total 228",
+    "register and select 100, total 278",
+    "spreadsheet paste by work ID",
+    "reverse filename mapping, replacement pixels, captions, EN/JA",
+    "visibility, duplication, series move, undo and redo",
+    "save / reload, duplicate rollback and retry failed only",
+    "direct selection, reorder, full comparison at 1280",
+    "direct selection, reorder, full comparison at 390",
+    "project index and 31 managed pages",
+    "edit and revert real About page",
+    "offline draft mapping, corrupt release rejected",
+    "transaction abort, offline publish blocked, retry + 278 asset manifest",
+    "baseline and saved release restoration"
+  ],
+  "errors": []
+}

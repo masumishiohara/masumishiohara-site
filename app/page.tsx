@@ -1,6 +1,8 @@
+import { applyApprovedPageCopy } from "../lib/cms/approved-page-copy";
 import { approvedHomeHero as approved, frameStyle, photoStyle } from "./home-hero";
 import type { Metadata } from "next";
 import { workSeries } from "./work-series-data";
+import { getApprovedWorkSeries } from "../lib/cms/public-release-reader";
 import { mailtoHref, siteConfig } from "./site-config";
 import styles from "./page.module.css";
 
@@ -63,8 +65,15 @@ const jsonLd = {
   },
 };
 
-export default function Home() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function Home() {
+  const publishedSeries = await getApprovedWorkSeries();
+  const primarySeries = publishedSeries.find((s) => s.slug === "black-ground-botanical-works") ?? publishedSeries[0];
+  const canvasSeries = publishedSeries.find((s) => s.slug === "canvas-botanical-studies") ?? publishedSeries[1] ?? publishedSeries[0];
+  const vellumSeries = publishedSeries.find((s) => s.slug === "vellum-fruit-studies") ?? publishedSeries[2] ?? publishedSeries[0];
+  const featuredSeries = publishedSeries.slice(0, 6);
+  const quietSeries = publishedSeries.slice(6);
+  return await applyApprovedPageCopy("/", (
     <main className={styles.homePage}>
       <script
         type="application/ld+json"
@@ -150,7 +159,7 @@ export default function Home() {
 
       <section className={styles.portfolioMetrics} aria-label="Portfolio overview">
         <div>
-          <span>{workSeries.length}</span>
+          <span>{publishedSeries.length}</span>
           <p>public series paths</p>
         </div>
         <div>
@@ -310,5 +319,5 @@ export default function Home() {
         </a>
       </section>
     </main>
-  );
+  ));
 }

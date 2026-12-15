@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import styles from "./about.module.css";
@@ -71,8 +72,9 @@ const jsonLd = {
     "Artist working with cultivated fruit, botanical forms, photography, object making, and material memory.",
 };
 
-export default function AboutPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function AboutPage() {
+  return await applyApprovedPageCopy("/about", (
     <main className={styles.aboutPage}>
       <script
         type="application/ld+json"
@@ -173,5 +175,5 @@ export default function AboutPage() {
         </div>
       </section>
     </main>
-  );
+  ));
 }

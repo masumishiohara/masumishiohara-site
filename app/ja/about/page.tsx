@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../../work-series-data";
 import styles from "./about.module.css";
@@ -71,8 +72,9 @@ const jsonLd = {
   "栽培された果実、植物の造形、写真表現、オブジェ制作、素材の記憶を軸に活動する作家。",
 };
 
-export default function AboutPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function AboutPage() {
+  return await applyApprovedPageCopy("/ja/about", (
     <main className={styles.aboutPage}>
       <script
         type="application/ld+json"
@@ -170,5 +172,5 @@ export default function AboutPage() {
         </div>
       </section>
     </main>
-  );
+  ));
 }

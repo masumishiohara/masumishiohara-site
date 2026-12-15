@@ -1,28 +1,32 @@
 import { notFound } from "next/navigation";
 import { workSeries } from "../../work-series-data";
+import { getApprovedWorkSeries } from "../../../lib/cms/public-release-reader";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return workSeries.map((series) => ({ slug: series.slug }));
 }
 
-export default function WorkSeriesPage({
+export default async function WorkSeriesPage({
   params,
 }: {
   params: {
     slug: string;
   };
 }) {
-  const series = workSeries.find((item) => item.slug === params.slug);
+  const publishedSeries = await getApprovedWorkSeries();
+  const series = publishedSeries.find((item) => item.slug === params.slug);
 
   if (!series) {
     notFound();
   }
 
-  const currentIndex = workSeries.findIndex((item) => item.slug === series.slug);
+  const currentIndex = publishedSeries.findIndex((item) => item.slug === series.slug);
   const previousSeries =
-    currentIndex > 0 ? workSeries[currentIndex - 1] : workSeries[workSeries.length - 1];
+    currentIndex > 0 ? publishedSeries[currentIndex - 1] : publishedSeries[publishedSeries.length - 1];
   const nextSeries =
-    currentIndex < workSeries.length - 1 ? workSeries[currentIndex + 1] : workSeries[0];
+    currentIndex < publishedSeries.length - 1 ? publishedSeries[currentIndex + 1] : publishedSeries[0];
 
   const heroWork = series.works[0];
   const otherWorks = series.works.slice(1);
@@ -73,7 +77,7 @@ export default function WorkSeriesPage({
 
       <section className="featured">
         <div className="featuredImage">
-          <img src={heroWork.image} alt={heroWork.title} />
+          <img src={heroWork.image} alt={heroWork.alt || heroWork.title} />
         </div>
         <div className="featuredText">
           <p>{series.code}</p>
@@ -91,7 +95,7 @@ export default function WorkSeriesPage({
         <div className="thumbGrid">
           {series.works.map((work) => (
             <a href={work.image} target="_blank" rel="noreferrer" key={work.id} className="thumb">
-              <img src={work.image} alt={work.title} loading="lazy" />
+              <img src={work.image} alt={work.alt || work.title} loading="lazy" />
               <span>{work.id}</span>
             </a>
           ))}
@@ -101,7 +105,7 @@ export default function WorkSeriesPage({
       <section className="workGrid">
         {otherWorks.map((work) => (
           <article className="workCard" key={work.id} id={`work-${work.id.toLowerCase()}`}>
-            <img src={work.image} alt={work.title} loading="lazy" />
+            <img src={work.image} alt={work.alt || work.title} loading="lazy" />
             <div>
               <p>{work.id}</p>
               <h2>{work.title}</h2>

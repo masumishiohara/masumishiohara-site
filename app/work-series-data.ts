@@ -3,6 +3,10 @@ export type WorkItem = {
   title: string;
   image: string;
   statement: string;
+  titleJa?: string;
+  commentJa?: string;
+  alt?: string;
+  altJa?: string;
 };
 
 export type WorkSeries = {
@@ -12,6 +16,7 @@ export type WorkSeries = {
   jp: string;
   heroImage: string;
   statement: string;
+  descriptionJa?: string;
   works: WorkItem[];
 };
 

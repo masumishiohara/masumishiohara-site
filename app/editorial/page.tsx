@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -69,8 +70,9 @@ const requestDetails = [
   "Contact person and preferred response timing",
 ];
 
-export default function EditorialPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function EditorialPage() {
+  return await applyApprovedPageCopy("/editorial", (
     <main className={styles.editorialPage}>
       <section className={styles.hero} aria-labelledby="editorial-title">
         <div>
@@ -155,5 +157,5 @@ export default function EditorialPage() {
         </a>
       </section>
     </main>
-  );
+  ));
 }

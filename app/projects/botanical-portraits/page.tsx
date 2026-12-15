@@ -1,6 +1,9 @@
-import { workSeries } from "../../work-series-data";
+import { getApprovedWorkSeries } from "../../../lib/cms/public-release-reader";
 
-export default function WorksPage() {
+export const dynamic = "force-dynamic";
+
+export default async function WorksPage() {
+  const workSeries = await getApprovedWorkSeries();
   return (
     <main className="worksIndexPage">
       <style>{`
@@ -29,7 +32,7 @@ export default function WorksPage() {
           Shiohara Works
         </h1>
         <span>
-          Twelve bodies of work formed through cultivation, breeding, orchard
+          {workSeries.length === 12 ? "Twelve" : String(workSeries.length)} bodies of work formed through cultivation, breeding, orchard
           time, photography, object making, and fruit as artistic material.
         </span>
       </section>

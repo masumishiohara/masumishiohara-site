@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import styles from "./process.module.css";
@@ -69,8 +70,9 @@ const materialNotes = [
   "Objects and photographs keep the practice close to handling, record, and material evidence.",
 ];
 
-export default function ProcessPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function ProcessPage() {
+  return await applyApprovedPageCopy("/process", (
     <main className={styles.processPage}>
       <section className={styles.hero} aria-labelledby="process-title">
         <div>
@@ -135,5 +137,5 @@ export default function ProcessPage() {
         </a>
       </section>
     </main>
-  );
+  ));
 }

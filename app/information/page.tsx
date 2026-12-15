@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./information.module.css";
@@ -59,8 +60,9 @@ const quickLinks = [
   { label: "Contact guide", href: "/contact" },
 ];
 
-export default function InformationPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function InformationPage() {
+  return await applyApprovedPageCopy("/information", (
     <main className={styles.informationPage}>
       <section className={styles.intro} aria-labelledby="information-title">
         <p className={styles.eyebrow}>INFORMATION</p>
@@ -125,5 +127,5 @@ export default function InformationPage() {
         </div>
       </section>
     </main>
-  );
+  ));
 }

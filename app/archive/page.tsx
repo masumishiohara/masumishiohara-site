@@ -1,3 +1,5 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
+import { getApprovedWorkSeries } from "../../lib/cms/public-release-reader";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { siteConfig } from "../site-config";
@@ -38,8 +40,11 @@ const archiveNotes = [
   "For external requests, include the series title, code, and URL in the first message.",
 ];
 
-export default function ArchivePage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function ArchivePage() {
+  const workSeries = await getApprovedWorkSeries();
+  const heroSeries = workSeries.find((series)=>series.slug==="canvas-botanical-studies") ?? workSeries[0];
+  return await applyApprovedPageCopy("/archive", (
     <main className={styles.archivePage}>
       <section className={styles.hero} aria-labelledby="archive-title">
         <div>
@@ -86,5 +91,5 @@ export default function ArchivePage() {
         <a href="/projects/botanical-portraits">Visual works index</a>
       </section>
     </main>
-  );
+  ));
 }

@@ -1,3 +1,4 @@
+import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -55,8 +56,9 @@ const messageItems = [
   "Any presentation, framing, publication, or installation needs",
 ];
 
-export default function AcquisitionsPage() {
-  return (
+export const dynamic = "force-dynamic";
+export default async function AcquisitionsPage() {
+  return await applyApprovedPageCopy("/acquisitions", (
     <main className={styles.acquisitionsPage}>
       <section className={styles.hero} aria-labelledby="acquisitions-title">
         <div>
@@ -124,5 +126,5 @@ export default function AcquisitionsPage() {
         <a className={styles.primaryCta} href={mailtoHref("Acquisition enquiry for Masumi Shiohara")}>Send enquiry</a>
       </section>
     </main>
-  );
+  ));
 }
