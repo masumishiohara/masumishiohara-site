@@ -60,6 +60,7 @@ export async function persist(
   library: Library,
   label: string,
   publish = false,
+  verifyWrite = false,
 ) {
   const db = await open();
   const id = crypto.randomUUID();
@@ -106,6 +107,15 @@ export async function persist(
             };
           }
           store.put(next, "current");
+          if (verifyWrite) {
+            // Read our own write before commit. Any mismatch aborts both stores.
+            const readback = store.get("current");
+            readback.onsuccess = () => {
+              if (readback.result?.head !== id ||
+                JSON.stringify(readback.result.history?.[0]?.catalog) !== JSON.stringify(c))
+                tx.abort();
+            };
+          }
         } catch {
           tx.abort();
         }

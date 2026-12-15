@@ -1,4 +1,7 @@
 "use client";
+import BookReview from "./BookReview";
+import MetadataImport, {BotanicalEditor} from "./MetadataImport";
+import type {Plan} from "./metadata-import";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   all,
@@ -110,7 +113,7 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
   const [selected, select] = useState(new Set<string>());
   const [slug, go] = useState(baseline.projects[0].slug);
   const [dest, to] = useState(baseline.projects[1].slug);
-  const [tableInput, paste] = useState("");
+
   const [query, search] = useState("");
   const [scope, setScope] = useState("page");
   const [path, view] = useState(pathOf(slug));
@@ -295,64 +298,32 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
     if (p) tell(id + " ・ " + p.title + " ・ " + lookup.get(id)?.title);
   }
   function patch(id: string, values: Partial<Item>) {
-    update("作品情報 " + id, (c) => Object.assign(byId(c).get(id)!, values));
-  }
-  function pasteRows() {
-    const entries = tableInput
-      .replace(/\r/g, "")
-      .split("\n")
-      .filter((line) => line.trim())
-      .map((line) => line.split("\t"));
-    if (!entries.length) return;
-    const data = entries[0][0].toLowerCase() === "workid"
-      ? entries.slice(1) : entries;
-    const formats = new Set(data.map((row) => row.length));
-    const valid = formats.size === 1 && (formats.has(3) || formats.has(5));
-    if (!valid || !data.length) {
-      tell("作品IDを含む3列または5列のタブ区切りデータを確認してください。");
-      return;
-    }
-    const columns = data[0].length;
-    const seen = new Set<string>();
-    for (const row of data) {
-      const id = row[0]?.trim();
-      if (!id || !lookup.has(id) || seen.has(id)) {
-        tell("作品IDが不明または重複しています。全件反映を中止: " + (id || "空欄"));
-        return;
-      }
-      const fields = row.slice(1);
-      if (columns === 3 && !fields[0]?.trim()) {
-        tell("3列形式では作品タイトルが必要です: " + id);
-        return;
-      }
-      if (columns === 5 && !fields.some((v) => v.trim())) {
-        tell("5列形式では更新する列を1つ以上入力してください: " + id);
-        return;
-      }
-      seen.add(id);
-    }
-    update("表から一括編集 " + data.length + "点", (c) => {
-      const targets = byId(c);
-      for (const row of data) {
-        const target = targets.get(row[0])!;
-        if (columns === 3) {
-          Object.assign(target, ja
-            ? { titleJa: row[1], commentJa: row[2] }
-            : { title: row[1], statement: row[2] });
-        } else {
-          // workId, titleJa, titleEn, captionJa, captionEn.
-          // Blank cells retain existing values rather than erasing content.
-          const fields = [
-            ["titleJa", row[1]], ["title", row[2]],
-            ["commentJa", row[3]], ["statement", row[4]],
-          ] as const;
-          for (const [key, value] of fields) {
-            if (value.trim()) target[key] = value.trim();
-          }
-        }
-      }
+    update("作品情報 " + id, (c) => {
+      const work = byId(c).get(id)!;
+      Object.assign(work, values);
+      if (work.bookImage) work.metadataReviewStatus = "pending";
     });
-    paste("");
+  }
+  async function applyMetadata(plan: Plan) {
+    const count = plan.rows.filter(r=>!r.reason).length;
+    if (busy || failed.length || plan.errors.length || !count) throw Error("取込条件を再確認してください。");
+    const label="表から一括編集 "+count+"点";
+    if (!plan.book) {
+      commitEdit(label,plan.next);
+      return "";
+    }
+    if (dirty || db.head !== lastBackupHead) throw Error("取込前のバックアップが必要です。");
+    const errors = validate(plan.next,library).errors;
+    if(errors.length)throw Error(errors[0]);
+    lock(true);
+    try {
+      const saved=await persist(db, plan.next, library, label, false, true);
+      setDb(saved);
+      commitEdit(label,plan.next);
+      tell("写真集の作品情報を非公開下書きに保存しました。");
+      setLastBackupHead(null);
+      return saved.head;
+    } finally {lock(false);}
   }
   function projectPatch(values: Partial<Project>) {
     update("系列情報", (c) =>
@@ -419,6 +390,10 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
           while (taken.has(w.id + "-COPY" + n)) n++;
           const id = w.id + "-COPY" + n;
           const copy = { ...w, id, captionFor: id, reuse: true };
+          if (copy.bookImage) {
+            delete copy.bookImage;
+            copy.metadataReviewStatus = "pending";
+          }
           taken.set(id, copy);
           p.works.push(copy);
         }
@@ -931,21 +906,9 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
           <h2>
             画像ライブラリ　{rows.length} 点 ／ {translateHeading}を編集
           </h2>
-          <details>
-            <summary>表計算ソフトからまとめて貼り付け</summary>
-            <label>
-              作品ID・タイトル・キャプションの3列、または workId / titleJa / titleEn / captionJa / captionEn の5列（タブ区切り）
-              <textarea
-                aria-label="一括編集データ"
-                data-testid="caption-batch-input"
-                value={tableInput}
-                onChange={(e) => paste(e.target.value)}
-              />
-            </label>
-            <button data-testid="caption-batch-apply" disabled={!tableInput} onClick={pasteRows}>
-              {translateHeading}の表を反映
-            </button>
-          </details>
+          <BookReview catalog={catalog} dirty={dirty} backedUp={lastBackupHead===db.head} apply={applyMetadata} />
+          <MetadataImport catalog={catalog} ja={ja} dirty={dirty}
+            backedUp={lastBackupHead===db.head} apply={applyMetadata} />
           <div className={styles.toolbar}>
             <input
               type="search"
@@ -1089,6 +1052,7 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
                             <p>作品一覧の代表画像</p>
                           )}
                         </details>
+                        <BotanicalEditor work={w} patch={values=>patch(w.id,values)} />
                       </td>
                       {(
                         [

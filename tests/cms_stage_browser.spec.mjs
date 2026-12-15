@@ -110,6 +110,8 @@ test("5列TSV一括編集と、非公開のページ全体の変更差分を確�
     if (req.method() !== "GET" && !req.url().startsWith(url + "/__next")) outbound.push(req.url());
   });
   await page.getByTestId("caption-batch-input").fill(input);
+  await expect(page.getByTestId("caption-batch-apply")).toBeDisabled();
+  await page.getByTestId("confirm-overwrites").check();
   await page.getByTestId("caption-batch-apply").click();
   await expect(page.getByRole("textbox", { name: "タイトル MS-CS-001" })).toHaveValue("Apple Portrait");
   await page.getByTestId("view-local-diff").click();
@@ -668,4 +670,302 @@ test("公開後のプレビューは対象プロジェクトの原本だけを�
       accepted("https://example.org/gallery/x.jpg"),accepted("/gallery/x.jpg")];
   });
   expect(outcomes).toEqual([true,false,false,false,false,false,true]);
+});
+
+test("写真集の隔離試験 26行の照合・全件取消・復元と日英の全ページ比較", async ({
+  page,
+}) => {
+  test.setTimeout(480000);
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const download = async (locator) => {
+    const waiting = page.waitForEvent("download", { timeout: 240000 });
+    await locator.click();
+    return (await waiting).path();
+  };
+  await page.getByText("表計算ソフトからまとめて貼り付け").click();
+  const template = await download(button("178点のID・原本照合用TSVを保存"));
+  await fs.mkdir("test-results", { recursive: true });
+  await fs.copyFile(template, "test-results/cms-metadata-reference.tsv");
+  const [header, ...refs] = (await fs.readFile(template, "utf8"))
+    .trim()
+    .split(/\r?\n/)
+    .map((s) => s.split("\t"));
+  expect(refs).toHaveLength(178);
+  const raw = "Exemplum fictum L. var. minus A. ‘Trial’";
+  const records = refs
+    .slice(0, 26)
+    .map((row, n) => {
+      const copy = [...row];
+      copy.splice(
+        1,
+        11,
+        "試験 " + n,
+        "Test " + n,
+        "説明 " + n,
+        '"Caption ' + n + '\n""test""\tend"',
+        "架空",
+        "Synthetic",
+        "試作品",
+        "Trial",
+        n === 1 ? "Exemplum sp." : raw,
+        n === 0 ? "*Exemplum* *fictum* L. var. *minus* A. ‘Trial’" : "",
+        "QA-" + n,
+      );
+      copy[14] = n < 23 ? "confirmed" : n < 25 ? "candidate" : "unmatched";
+      copy[15] = n === 22 ? "pending" : "approved";
+      if (n === 25) copy[0] = copy[12] = copy[13] = "";
+      return copy;
+    })
+    .reverse();
+  const tsv = (rows) => [header, ...rows].map((r) => r.join("\t")).join("\n");
+  const input = page.getByTestId("caption-batch-input");
+  const apply = page.getByTestId("caption-batch-apply");
+  for (const [col, value] of [
+    [0, records[6][0]],
+    [11, records[6][11]],
+    [12, records[6][12]],
+    [13, "bad"],
+    [10, "*changed*"],
+  ]) {
+    const bad = structuredClone(records);
+    bad[5][col] = value;
+    await input.fill(tsv(bad));
+    await expect(page.getByText(/全件反映を中止/)).toBeVisible();
+    await expect(apply).toBeDisabled();
+  }
+  await page
+    .getByLabel("取込TSV")
+    .setInputFiles({
+      name: "synthetic.tsv",
+      mimeType: "text/tab-separated-values",
+      buffer: Buffer.from(tsv(records)),
+    });
+  await expect(page.getByText(/26件中、反映候補 22件/)).toBeVisible();
+  await expect(apply).toBeDisabled();
+  const secret = "synthetic-archive-only";
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByLabel("確認用のパスフレーズ").fill(secret);
+  const backup = await download(page.getByTestId("export-encrypted-backup"));
+  await page.getByLabel("取込前の暗号化ファイルの保存完了を確認した").check();
+  await expect(apply).toBeDisabled();
+  await page.getByTestId("confirm-overwrites").check();
+  const read = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const req = indexedDB.open("ms-gallery-v1");
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const db = req.result;
+            const state = db
+              .transaction("state")
+              .objectStore("state")
+              .get("current");
+            state.onsuccess = () =>
+              resolve(
+                state.result?.history[0].catalog.projects.flatMap(
+                  (p) => p.works,
+                ) ?? [],
+              );
+            db.close();
+          };
+        }),
+    );
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === "state" && key === "current") {
+        IDBObjectStore.prototype.put = put;
+        value = structuredClone(value);
+        value.history[0].catalog.projects[0].works[0].title = "unexpected";
+      }
+      return put.call(this, value, key);
+    };
+  });
+  await apply.click();
+  await expect(page.getByText(/取込中止 ・/)).toBeVisible();
+  expect(await read()).toEqual([]);
+  await apply.click();
+  await expect(page.getByText(/22件を非公開下書きに保存・照合/)).toBeVisible();
+  const json = JSON.parse(
+    await fs.readFile(
+      await download(button("前回の取込結果JSONを端末に保存（非公開）")),
+      "utf8",
+    ),
+  );
+  expect(json.applied).toHaveLength(22);
+  expect(json.rows.filter((r) => r.reason)).toHaveLength(4);
+  await page.reload();
+  await expect(
+    page.getByLabel("タイトル MS-CS-001", { exact: true }),
+  ).toHaveValue("Test 0");
+  const saved = await read();
+  expect(saved.map((w) => [w.id, w.image])).toEqual(
+    refs.map((r) => [r[0], r[12]]),
+  );
+  for (const [n, w] of saved.slice(0, 22).entries()) {
+    expect(w).toMatchObject({
+      titleJa: "試験 " + n,
+      title: "Test " + n,
+      commentJa: "説明 " + n,
+      statement: "Caption " + n + '\n"test"\tend',
+      scientificName: n === 1 ? "Exemplum sp." : raw,
+      plantNameJa: "架空",
+      plantNameEn: "Synthetic",
+      cultivarNameJa: "試作品",
+      cultivarNameEn: "Trial",
+      metadataReviewStatus: "approved",
+      bookImage: "QA-" + n,
+    });
+  }
+  await button("変更前後を比較").click();
+  const frame = page.frameLocator('iframe[title="変更後"]');
+  for (const lang of ["EN", "日本語"]) {
+    await button(lang).click();
+    const blocks = frame.locator("[data-botanical]");
+    await expect(blocks).toHaveCount(22);
+    await expect(blocks.first()).toContainText(
+      lang === "EN" ? "Synthetic" : "架空",
+    );
+    expect(
+      await blocks.first().locator("[data-scientific]").textContent(),
+    ).toBe(raw);
+    for (const n of [0, 1, 2])
+      expect(await blocks.nth(n).locator("i").allTextContents()).toEqual(
+        n === 1 ? ["Exemplum"] : ["Exemplum", "fictum", "minus"],
+      );
+    for (const width of [390, 1280]) {
+      await button(width === 390 ? "スマホ" : "PC").click();
+      for (const [side, title] of [
+        ["before", "変更前"],
+        ["after", "変更後"],
+      ]) {
+        const html = await page
+          .locator('iframe[title="' + title + '"]')
+          .getAttribute("srcdoc");
+        const full = await page.context().newPage();
+        await full.setViewportSize({ width, height: 900 });
+        await full.route("**/isolated-book", (route) =>
+          route.fulfill({
+            contentType: "text/html; charset=utf-8",
+            body: html,
+          }),
+        );
+        await full.goto("/isolated-book");
+        await full.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.all(
+            [...document.images].map((img) => {
+              img.loading = "eager";
+              return img.decode();
+            }),
+          );
+        });
+        expect(
+          await full.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        await expect(full.locator("[data-botanical]")).toHaveCount(
+          side === "after" ? 22 : 0,
+        );
+        if (side === "after") {
+          const cards = await full
+            .locator("[data-botanical]")
+            .evaluateAll((blocks) =>
+              blocks.map((block) => {
+                const card = block.closest(".featured,.workCard");
+                return [
+                  block.dataset.botanical,
+                  card.querySelector("img").dataset.workId,
+                  card.querySelector("h2").textContent,
+                  card.querySelector("span").textContent,
+                  block.querySelector("[data-scientific]").textContent,
+                ];
+              }),
+            );
+          expect(cards).toEqual(
+            saved
+              .slice(0, 22)
+              .map((w) => [
+                w.id,
+                w.id,
+                lang === "EN" ? w.title : w.titleJa,
+                lang === "EN" ? w.statement : w.commentJa,
+                w.scientificName,
+              ]),
+          );
+        }
+        await full.screenshot({
+          path:
+            "test-results/metadata-synthetic-" +
+            (lang === "EN" ? "en" : "ja") +
+            "-" +
+            width +
+            "-" +
+            side +
+            ".jpg",
+          fullPage: true,
+          quality: 84,
+        });
+        await full.close();
+      }
+    }
+  }
+  await button("編集に戻る").click();
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(backup);
+  await page.getByLabel("現在の下書きを置き換えることを確認").check();
+  await page.getByLabel("バックアップ用パスフレーズ").fill(secret);
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("履歴を復元", {
+    timeout: 180000,
+  });
+  const original = await read();
+  expect(original.slice(22)).toEqual(saved.slice(22));
+  expect(original.some((w) => w.bookImage)).toBe(false);
+  await page.getByTestId("undo-imported-backup").click();
+  await expect.poll(read, { timeout: 90000 }).toEqual(saved);
+});
+
+test("写真集JSONの候補・競合・書体と独立キャプションの自動保存",async({page})=>{
+  await page.goto("/ja/kanri-demo/visual/batch");
+  await page.getByText("写真集の一括登録（非公開）").click();
+  const load = (rows) => page.getByLabel("写真集の照合資料").setInputFiles({
+    name:"synthetic.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({
+      format:"fruits-botanica-cms-metadata-v2",record_count:rows.length,
+      mapping_confirmation_received:false,public_release_approved:false,records:rows,
+    }))
+  });
+  const rows=Array.from({length:26},(_,i)=>({
+    book_image:"IMG_"+(9000+i),
+    cms_work_id_candidate:i<22?"MS-CS-"+String(i+1).padStart(3,"0"):null,
+    fruit_name_ja:"試験",fruit_name_en:"Test",cultivar_name_ja:"",cultivar_name_en:"",
+    scientific_name_exactly_as_book:"Exemplum sp.",
+    scientific_name_typographic_runs:[{text:"Exemplum",italic:true},{text:" sp.",italic:false}],
+    caption_ja:"説明",caption_en:"Example",no_image_changes:true,allow_publication:false,
+    owner_mapping_confirmed:false,import_requires_owner_confirmation:true
+  }));
+  const choose=page.getByRole("button",{name:"候補をまとめて選択"});
+  for(const count of [1,10,22,26]){
+    await load(rows.slice(0,count));
+    await expect(page.getByText(count+"件中、登録対象 0件",{exact:true})).toBeVisible();
+    await choose.click();
+    await expect(page.getByRole("button",{name:"選択した"+Math.min(22,count)+"件を一括登録"})).toBeDisabled();
+  }
+  const invalid=structuredClone(rows[0]);
+  invalid.scientific_name_typographic_runs[0].italic=false;
+  await load([invalid]);
+  await expect(page.getByText(/学名の書体を確認/)).toBeVisible();
+  await page.getByText("果物名・品種・学名・写真集キャプション",{exact:true}).first().click();
+  const caption=page.getByLabel("写真集キャプション JA MS-CS-001");
+  await caption.fill("手入力を保護");
+  await expect(page.getByText("未保存",{exact:true})).toBeVisible();
+  await expect(page.getByText("保存済み",{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(caption).toHaveValue("手入力を保護");
+  await page.getByText("写真集の一括登録（非公開）").click();
+  await load(rows);
+  await choose.click();
+  await expect(page.getByText(/競合・既存値を保護/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"選択した21件を一括登録"})).toBeDisabled();
 });

@@ -295,3 +295,21 @@
   overflow-x: clip !important;
   overflow-y: visible !important;
 }
+
+.metadata { min-width: 0; overflow-wrap: anywhere; }
+.metadata > textarea { width:100%; min-height:6em; }
+.metadata > label, .metadata > button { display:block; margin:12px 0; }
+.review { max-height:50vh; overflow:auto; padding:0 0 0 2rem; }
+.review li { padding:12px 0; border-bottom:1px solid #bbc9bf; }
+.review b,.review small,.botany label {display:block; margin:5px 0;}
+.review span,.review strong,.scientific { white-space: pre-wrap; }
+.review span { color:#45594e; }
+.scientific {font-family:Georgia,serif;font-style:normal;}
+.scientific i { font-style:italic; }
+.botany {width:180px;overflow-wrap:anywhere;}
+.botany input {width:100%;}
+.bookReview { min-width:0; border:1px solid #bbc9bf; padding:12px; }
+.bookReview label,.bookReview button { margin:8px 0;display:block; }
+.bookPair { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0; }
+.bookPair img { width:100%;height:clamp(140px,28vw,360px);object-fit:contain;background:#eee; }
+.botany textarea { width:100%; }

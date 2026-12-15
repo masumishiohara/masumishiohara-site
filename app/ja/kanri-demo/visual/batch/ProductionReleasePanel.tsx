@@ -1,5 +1,6 @@
 "use client";
 
+import { privateFields } from "./botanical";
 import { useEffect,useMemo,useRef,useState } from "react";
 import { approvedInput } from "../../../../../lib/cms/approved-input";
 import { publicAssetUrl } from "../../../../../lib/cms/original-url";
@@ -58,7 +59,8 @@ export default function ProductionReleasePanel({
     ].filter(k=>k.startsWith("local:")));
     return [...local].filter(k=>!map[k]||map[k].sha256!==k.slice(6));
   },[catalog,map]);
-  const safeToReview=!dirty&&saved&&reviewed&&backedUp&&
+  const privateMetadata=all(catalog).some(w=>w.bookImage||w.metadataReviewStatus||privateFields.some(key=>w[key]));
+  const safeToReview=!privateMetadata&&!dirty&&saved&&reviewed&&backedUp&&
     backupAcknowledged&&!validate(catalog,library).errors.length;
   useEffect(()=>{
     let active=true;
@@ -199,6 +201,7 @@ export default function ProductionReleasePanel({
     <fieldset data-testid="production-release-gate" disabled={busy}
       aria-label="正式公開と復元">
       <legend>正式公開・復元（所有者が最終承認した後のみ）</legend>
+      {privateMetadata&&<p>写真集・植物情報を含む下書きは非公開専用です。</p>}
       <p><strong>本番サイトには現在何も反映しません。</strong>
         保存と暗号化バックアップ、全ページでの目視確認が完了するまで公開できません。</p>
       <p data-testid="live-release-status">

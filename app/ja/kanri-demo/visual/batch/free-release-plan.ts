@@ -29,6 +29,10 @@ function workSummary(work: (Item & { seriesSlug: string; position: number }) | u
   if (!work) return null;
   return {
     id: work.id, titleEn: work.title, titleJa: work.titleJa || "",
+    plantNameJa: work.plantNameJa, plantNameEn: work.plantNameEn,
+    cultivarNameJa: work.cultivarNameJa, cultivarNameEn: work.cultivarNameEn,
+    scientificName: work.scientificName, scientificStyle: work.scientificStyle,
+    bookCaptionJa: work.captionJa, bookCaptionEn: work.captionEn,
     captionEn: work.statement, captionJa: work.commentJa || "",
     altEn: work.alt || "", altJa: work.altJa || "",
     imageKey: work.image, hidden: !!work.hidden,

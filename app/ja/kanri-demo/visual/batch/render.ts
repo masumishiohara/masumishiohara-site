@@ -1,3 +1,4 @@
+import { privateFields, scientificParts } from "./botanical";
 import { snapshot } from "../compare/snapshot";
 import {
   baseline,
@@ -51,6 +52,36 @@ export function render(
     if (!el) throw Error("公開テンプレートが変わりました " + selector);
     el.textContent = value;
   };
+  function appendBotanical(parent: Element, work: Item) {
+    const names = (ja ? [work.plantNameJa, work.cultivarNameJa] :
+      [work.plantNameEn, work.cultivarNameEn]).filter(Boolean);
+    const caption = ja ? work.captionJa : work.captionEn;
+    if (!names.length && !work.scientificName && !caption) return;
+    const block = document.createElement("div");
+    block.dataset.botanical = work.id;
+    block.textContent = names.join(" · ");
+    if (work.scientificName) {
+      const line = document.createElement("div");
+      line.dataset.scientific = "";
+      try {
+        for (const part of scientificParts(work.scientificName, work.scientificStyle)) {
+          const node = part.italic ? document.createElement("i") : document.createTextNode("");
+          node.textContent = part.text;
+          line.append(node);
+        }
+      } catch {
+        line.textContent = work.scientificName;
+      }
+      block.append(line);
+    }
+    if (caption) {
+      const copy = document.createElement("div");
+      copy.dataset.bookCaption = "";
+      copy.textContent = caption;
+      block.append(copy);
+    }
+    parent.append(block);
+  }
   const comparing = !interactive && c !== baseline;
   const changed = new Set<string>();
   if (comparing) for (const p of c.projects) {
@@ -58,6 +89,7 @@ export function render(
     visible(p).forEach((w, n) => {
       const old = baselineById.get(w.id);
       if (!old || before?.works[n]?.id !== w.id || old.image !== w.image ||
+          privateFields.some(key => old[key] !== w[key]) ||
           JSON.stringify(translated(old, ja)) !== JSON.stringify(translated(w, ja)))
         changed.add(w.id);
     });
@@ -100,6 +132,7 @@ export function render(
       text(main, ".featuredText h2", labels.title);
       text(main, ".featuredText span", labels.statement);
       text(main, ".featuredText small", ja ? p.title : p.jp);
+      appendBotanical(main.querySelector(".featuredText")!, first);
       text(
         main,
         ".overviewHead h2",
@@ -128,6 +161,7 @@ export function render(
         const label = translated(w, ja);
         text(article, "h2", label.title);
         text(article, "span", label.statement);
+        appendBotanical(article.querySelector("span")!.parentElement!, w);
         grid.append(article);
       });
       const links = main.querySelectorAll(".seriesNav a");
@@ -264,7 +298,7 @@ export function render(
     )
   )
     throw Error("本文の参照切れ " + path);
-  const css = `[data-work-id]{cursor:pointer}[data-changed]{outline:4px dashed #ffb948!important;outline-offset:-4px}[data-picked]{outline:4px solid #ef4438!important;outline-offset:-5px} [data-text-key]:hover{outline:${interactive ? "1px dashed #f5d389" : "0"}}`;
+  const css = `[data-botanical],[data-scientific]{font:normal 15px/1.6 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}[data-botanical]{margin-top:12px}[data-scientific] i{font-style:italic}[data-work-id]{cursor:pointer}[data-changed]{outline:4px dashed #ffb948!important;outline-offset:-4px}[data-picked]{outline:4px solid #ef4438!important;outline-offset:-5px} [data-text-key]:hover{outline:${interactive ? "1px dashed #f5d389" : "0"}}`;
   return {
     html:
       head +
