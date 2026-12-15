@@ -96,6 +96,7 @@
 }
 
 .mailBlock a {
+  overflow-wrap: anywhere;
   color: rgb(246, 239, 226);
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   font-size: clamp(28px, 4vw, 54px);
@@ -314,6 +315,11 @@
 @media (max-width: 640px) {
   .routingGrid {
     grid-template-columns: 1fr;
+  }
+
+  .editorialContact .primaryCta {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .mailBlock {

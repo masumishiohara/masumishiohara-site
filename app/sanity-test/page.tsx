@@ -24,7 +24,7 @@ type SanityWork = {
 };
 
 const worksQuery = groq`
-  *[_type == "work"] | order(sortOrder asc) {
+  *[_type == "work" && published == true] | order(sortOrder asc) {
     _id,
     workId,
     titleJa,
@@ -45,7 +45,7 @@ export default async function SanityTestPage() {
   const works = await client.fetch<SanityWork[]>(worksQuery);
 
   return (
-    <main style={{
+    <main lang="ja" style={{
       minHeight: '100vh',
       background: '#050504',
       color: '#efe7d8',
