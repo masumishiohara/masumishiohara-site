@@ -328,6 +328,33 @@ test("新規100作品を一括追加し178原本と全278点を暗号化保存�
   await expect(page.getByLabel("キャプション QA47-001")).not.toHaveValue("TEMPORARY-CAPTION-AFTER-ARCHIVE");
   await page.reload();
   await expect(page.getByText("13 系列 ／ 278 点",{exact:true})).toBeVisible();
+  await page.getByLabel("対象シリーズ").selectOption("qa47");
+  const frame=page.frameLocator('iframe[title="ページ全体"]');
+  const second=frame.locator('.thumb img[data-work-id="QA47-002"]');
+  await second.click();
+  await page.getByRole("button",{name:"選択順を移動",exact:true}).click();
+  await expect(frame.locator(".featuredImage img")).toHaveAttribute("data-work-id","QA47-002");
+  for(const [label,width,height] of [["PC",1280,900],["スマホ",390,844]]){
+    await page.setViewportSize({width,height});
+    await page.getByRole("button",{name:label,exact:true}).click();
+    const thumbs=frame.locator(".thumb img");
+    await expect(thumbs).toHaveCount(100);
+    const ids=await thumbs.evaluateAll(async imgs=>{
+      await Promise.all([...imgs[0].ownerDocument.images].map(img=>{
+        img.loading="eager";
+        return img.decode();
+      }));
+      return imgs.map(img=>img.dataset.workId);
+    });
+    expect(new Set(ids).size).toBe(100);
+    expect(ids.slice(0,2)).toEqual(["QA47-002","QA47-001"]);
+    await page.screenshot({path:"test-results/synthetic-project-"+width+".png",fullPage:true});
+  }
+  await page.getByLabel("比較範囲").selectOption("project");
+  await page.getByLabel("表示ページ").selectOption("/projects/botanical-portraits");
+  const cover=frame.locator('.seriesCard a[data-link="/works/qa47"] img');
+  await expect(cover).toHaveAttribute("data-work-id","QA47-002");
+  await expect(cover).toHaveAttribute("src",/^blob:/);
   expect(posts).toEqual([]);
 });
 
@@ -489,9 +516,14 @@ test("隔離した画像送信で全件事前検査・権限拒否・通信切�
         mimeType:file.type,size:file.size+(fault==="mismatch"?1:0),sha1hash,
         metadata:{dimensions:{width:12,height:16}}};
     }}};
+    let checks=0;
+    const beforeUpload=async()=>{
+      checks++;
+      if(fault==="deployment")throw Error("deployment changed");
+    };
     async function attempt(approval=true){
       try{
-        return Object.keys(await isolatedAssets.uploadApprovedOriginals({catalog,library,approval,testClient})).length;
+        return Object.keys(await isolatedAssets.uploadApprovedOriginals({catalog,library,approval,beforeUpload,testClient})).length;
       }catch(e){return e.message;}
     }
     const denied=await attempt(false);
@@ -506,7 +538,10 @@ test("隔離した画像送信で全件事前検査・権限拒否・通信切�
     fault="mismatch";const wrong=await attempt();
     fault="timeout";const timeout=await attempt();
     fault="offline";const interrupted=await attempt();
+    const beforeRetry=checks;
+    fault="deployment";const stale=await attempt();
     fault="";const retry=await attempt();
+    if(checks-beforeRetry!==2 || stale!=="deployment changed") throw Error("missing deployment check");
     return {denied,corrupt,oversized,preflightCalls,forbidden,wrong,timeout,interrupted,retry,calls};
   });
   expect(results).toMatchObject({denied:expect.stringContaining("承認"),
@@ -580,4 +615,54 @@ test("別タブの古い下書きは上書きせず保存失敗を表示", async
   await expect(other.getByRole("status").first()).toContainText("別タブで更新済み");
   await page.reload();
   await expect(caption(page)).toHaveValue("First saved version");
+});
+
+test("初期状態と書込中断を保存済みと表示せず、直前の下書きを保持",async({page})=>{
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const status=page.getByRole("status").first();
+  const field=page.getByLabel("キャプション MS-CS-001",{exact:true});
+  const save=page.getByRole("button",{name:"一括保存",exact:true});
+  await expect(field).toBeEnabled();
+  await expect(status).not.toContainText("保存済み");
+  await field.fill("Persisted caption");
+  await save.click();
+  await expect(status).toContainText("一括保存しました");
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      const result=put.apply(this,args);
+      if(this.name==="state" && args[1]==="current") this.transaction.abort();
+      return result;
+    };
+  });
+  await field.fill("Not committed");
+  await save.click();
+  await expect(status).toContainText("保存失敗");
+  await expect(status).toContainText("未保存");
+  await expect(status).not.toContainText("保存済み");
+  await page.reload();
+  await expect(field).toHaveValue("Persisted caption");
+});
+
+test("公開後のプレビューは対象プロジェクトの原本だけを受け付ける",async({page})=>{
+  const {build}=await import("esbuild");
+  const bundle=await build({
+    entryPoints:["app/ja/kanri-demo/visual/compare/snapshot.ts"],
+    bundle:true,write:false,format:"iife",globalName:"preview",
+  });
+  await page.route("**/isolated-preview",r=>r.fulfill({contentType:"text/html",body:"<html></html>"}));
+  await page.goto("/isolated-preview");
+  await page.addScriptTag({content:bundle.outputFiles[0].text});
+  const outcomes=await page.evaluate(()=>{
+    const url="https://cdn.sanity.io/images/2jvxj72p/production/"+"a".repeat(40)+"-32x32.png";
+    function accepted(src,portfolio=true){
+      const html='<link rel="stylesheet" href="/_next/static/style.css"><main><img src="'+src+'"></main>';
+      try { return preview.snapshot(html,portfolio).includes(src); }
+      catch { return false; }
+    }
+    return [accepted(url),accepted(url,false),accepted(url+"?w=100"),
+      accepted(url.replace("production","draft")),accepted(url.replace("2jvxj72p","other")),
+      accepted("https://example.org/gallery/x.jpg"),accepted("/gallery/x.jpg")];
+  });
+  expect(outcomes).toEqual([true,false,false,false,false,false,true]);
 });

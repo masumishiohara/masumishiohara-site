@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect,useMemo,useState } from "react";
+import { useEffect,useMemo,useRef,useState } from "react";
 import { approvedInput } from "../../../../../lib/cms/approved-input";
 import { publicAssetUrl } from "../../../../../lib/cms/original-url";
 import { all,validate,type Catalog,type Library } from "./catalog";
@@ -38,6 +38,7 @@ export default function ProductionReleasePanel({
   catalog:Catalog;library:Library;dirty:boolean;saved:boolean;
   reviewed:boolean;backedUp:boolean;commit:string;
 }) {
+  const approvalEpoch=useRef(0);
   const [gate,setGate]=useState<Gate|null>(null);
   const deploymentMatches=gate?.productionWritesEnabled===true &&
     /^[a-f0-9]{40}$/.test(commit) && gate.deploymentCommit===commit;
@@ -72,8 +73,14 @@ export default function ProductionReleasePanel({
   useEffect(()=>{
     setDigest("");setApprovedCatalog(null);setTyped("");setConsent(false);setBackupAcknowledged(false);
   },[catalog,backedUp]);
+  // Invalidate in-flight preflight checks on edit, logout or revoked consent.
+  useEffect(()=>()=>{ approvalEpoch.current++; },
+    [catalog,reviewed,backedUp,backupAcknowledged,consent]);
+
   async function refreshGate(receipt?: { id: string | null; rev: string }){
-    const response=await fetch("/api/owner/cms/release",{cache:"no-store",credentials:"same-origin"});
+    const response=await fetch("/api/owner/cms/release",{
+      cache:"no-store",credentials:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000),
+    });
     if(!response.ok)throw Error("公開ポインタを確認できません。");
     const updated=await response.json() as Gate;
 
@@ -99,19 +106,26 @@ export default function ProductionReleasePanel({
     if(busy)return;
     setBusy(true);
     try{await action();}
-    catch(error){setNotice(error instanceof Error?error.message:"処理に失敗しました。");}
+    catch(error){
+      setConsent(false);setTyped("");setDigest("");setRestorePhrase("");
+      setNotice((error instanceof Error?error.message:"処理に失敗しました。")+
+        " 操作を繰り返す前に公開状態を再確認してください。");
+    }
     finally{setBusy(false);}
   }
   async function upload(){
     await run(async()=>{
       if(!gate?.productionWritesEnabled||!directUploadsPossible||!safeToReview||!consent)
         throw Error("所有者の本番公開承認を確認できません。");
-      const current=await refreshGate();
-      if(!current.productionWritesEnabled || current.revision!==gate.revision)
-        throw Error("公開状態が変わりました。画像の送信前に再確認してください。");
+      const epoch=approvalEpoch.current;
+      const beforeUpload=async()=>{
+        await refreshGate();
+        if (approvalEpoch.current!==epoch)
+          throw Error("承認対象が変わったため、以降の送信を停止しました。");
+      };
       // Never transmit draft/asset bytes from unapproved editing sessions.
       const result=await uploadApprovedOriginals({
-        catalog,library,approval:consent,
+        catalog,library,approval:consent,beforeUpload,
         progress:(n,total,text)=>{setDone([n,total]);setNotice(text);},
       });
       setMap(result);
@@ -133,9 +147,9 @@ export default function ProductionReleasePanel({
       if(!gate?.productionWritesEnabled||!safeToReview||!consent||
         approvedCatalog!==catalog||!digest||typed!==digest.slice(-8)||missing.length)
         throw Error("承認対象が変わったか、最終承認が不足しています。");
+      const epoch=approvalEpoch.current;
       const current=await refreshGate();
-      if(current.revision!==gate.revision)
-        throw Error("別画面で公開版が変更されました。再確認が必要です。");
+      if(approvalEpoch.current!==epoch) throw Error("承認内容を再確認してください。");
       setNotice("現在の公開サイトを変更する直前の原子性検証中…");
       const res=await fetch("/api/owner/cms/release",{
         method:"POST",credentials:"same-origin",
@@ -161,9 +175,9 @@ export default function ProductionReleasePanel({
         restorePhrase!=="直前の版へ戻す"||
         !gate.currentReleaseId)
         throw Error("直前の公開版へ戻すことを明示的に確認してください。");
+      const epoch=approvalEpoch.current;
       const current=await refreshGate();
-      if(current.revision!==gate.revision)
-        throw Error("公開状態が別の画面で変更されました。");
+      if(approvalEpoch.current!==epoch) throw Error("復元対象を再確認してください。");
       const res=await fetch("/api/owner/cms/release",{
         method:"POST",credentials:"same-origin",
         headers:{"Content-Type":"application/json",

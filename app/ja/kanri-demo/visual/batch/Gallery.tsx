@@ -659,7 +659,7 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
         </>}
       </div>
       <div className={styles.status} role="status">
-        <b>{dirty ? "未保存" : "保存済み"}</b> {notice}
+        <b>{dirty ? "未保存" : db.head ? "保存済み" : "下書きなし"}</b> {notice}
         {!!progress[1] && (
           <span>
             <progress value={progress[0]} max={progress[1]} /> {progress[0]} /{" "}

@@ -66,8 +66,8 @@ export const infoPages = [
 export const assetKey = (hash: string) => "local:" + hash;
 export const byId = (c: Catalog) => new Map(all(c).map((w) => [w.id, w]));
 export const baselineById = byId(baseline);
-export const cover = (p: Project) =>
-  visible(p).find((w) => w.id === p.code + "-001") ?? visible(p)[0];
+// Match approvedInput and the published series page after a reorder.
+export const cover = (p: Project) => p.works.find(w=>!w.hidden);
 export const translated = (w: Item, ja: boolean) => ({
   title: ja && w.titleJa ? w.titleJa : w.title,
   statement: ja && w.commentJa ? w.commentJa : w.statement,

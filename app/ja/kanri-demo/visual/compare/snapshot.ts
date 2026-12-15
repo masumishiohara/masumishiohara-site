@@ -1,3 +1,4 @@
+import { originalUrlPattern } from "../../../../../lib/cms/original-url";
 import {
   approvedHomeHero as approved,
   frameStyle,
@@ -59,7 +60,10 @@ export function snapshot(html: string, portfolio = false) {
           node.textContent = node.textContent?.replace(/&quot;/g, '"') || "";
         for (const { name, value } of Array.from(node.attributes)) {
           if (name === "src" && node.localName === "img") {
-            node.setAttribute(name, asset(value, "/gallery/"));
+            // A published series may now contain immutable Sanity originals.
+            // Permit only this project's exact asset paths in portfolio mode.
+            node.setAttribute(name, portfolio && originalUrlPattern.test(value)
+              ? value : asset(value, "/gallery/"));
             continue;
           }
           if (name === "href" && node.localName === "a")
@@ -76,7 +80,7 @@ export function snapshot(html: string, portfolio = false) {
       return el.outerHTML;
     })
     .join("");
-  const policy = `default-src 'none'; style-src 'unsafe-inline' ${origin}; img-src ${origin} blob:; font-src ${origin}; base-uri 'none'; form-action 'none'`;
+  const policy = `default-src 'none'; style-src 'unsafe-inline' ${origin}; img-src ${origin} blob:${portfolio ? " https://cdn.sanity.io/images/2jvxj72p/production/" : ""}; font-src ${origin}; base-uri 'none'; form-action 'none'`;
   return `<!doctype html><html lang="en"><head>
     <meta http-equiv="Content-Security-Policy" content="${policy}">${css}
     <style>html{overflow:${portfolio ? "auto" : "hidden"};scroll-behavior:auto!important;scrollbar-width:none}::-webkit-scrollbar{display:none}</style>

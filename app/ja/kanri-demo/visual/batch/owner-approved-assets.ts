@@ -88,10 +88,11 @@ function verifyReturned(
  * Test clients can be injected only by tests, never by the UI.
  */
 export async function uploadApprovedOriginals({
-  catalog,library,approval,progress,testClient,
+  catalog,library,approval,beforeUpload,progress,testClient,
 }: {
   catalog:Catalog;library:Library;
   approval:boolean;
+  beforeUpload:()=>Promise<void>;
   progress?:(current:number,total:number,status:string)=>void;
   testClient?:UploadClient;
 }):Promise<CmsAssetMap>{
@@ -141,6 +142,9 @@ export async function uploadApprovedOriginals({
       progress?.(index,keys.length,"検証済み画像を再利用");
       continue;
     }
+    // Preflight hashing and earlier transfers may take minutes. Recheck
+    // authorization and deployment immediately before each public transfer.
+    await beforeUpload();
     progress?.(index,keys.length,"承認済み原本をSanityへ直接送信中");
     const result=await client.assets.upload("image",a.file,{
       timeout:120_000,

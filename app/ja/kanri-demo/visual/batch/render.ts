@@ -148,6 +148,7 @@ export function render(
     for (const p of projects) {
       const card = proto.cloneNode(true) as HTMLElement;
       const w = cover(p)!;
+      card.querySelector("a")!.dataset.link = pathOf(p.slug);
       setPhoto(card, w);
       text(card, ".seriesMeta span", p.code);
       text(card, "h2", ja ? p.jp || p.title : p.title);
@@ -171,7 +172,8 @@ export function render(
     // Use the fetched page's exact text and guard each patch against source drift.
     const lookup = new Map(baseline.projects.map((p) => [p.heroImage, p.slug]));
     main.querySelectorAll("img").forEach((img) => {
-      const slug = lookup.get(new URL(img.src).pathname);
+      const link = img.closest<HTMLElement>('a[data-link^="/works/"]');
+      const slug = link?.dataset.link?.slice(7) ?? lookup.get(new URL(img.src).pathname);
       const p = projects.find((item) => item.slug === slug);
       if (p) setPhoto(img, cover(p)!);
       else if (slug) img.remove();
