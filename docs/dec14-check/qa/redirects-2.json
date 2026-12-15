@@ -1,0 +1,172 @@
+{
+ "/archive-index": [
+  307,
+  "/archive",
+  "/archive"
+ ],
+ "/acquisition": [
+  307,
+  "/acquisitions",
+  "/acquisitions"
+ ],
+ "/availability": [
+  307,
+  "/acquisitions",
+  "/acquisitions"
+ ],
+ "/commissions": [
+  307,
+  "/collaborations",
+  "/collaborations"
+ ],
+ "/collaboration": [
+  307,
+  "/collaborations",
+  "/collaborations"
+ ],
+ "/collectors": [
+  307,
+  "/acquisitions",
+  "/acquisitions"
+ ],
+ "/cv": [
+  307,
+  "/exhibitions",
+  "/exhibitions"
+ ],
+ "/curator": [
+  307,
+  "/curatorial",
+  "/curatorial"
+ ],
+ "/enquiry": [
+  307,
+  "/contact",
+  "/contact"
+ ],
+ "/editorial-enquiries": [
+  307,
+  "/editorial",
+  "/editorial"
+ ],
+ "/curators": [
+  307,
+  "/curatorial",
+  "/curatorial"
+ ],
+ "/image-requests": [
+  307,
+  "/press",
+  "/press"
+ ],
+ "/info": [
+  307,
+  "/information",
+  "/information"
+ ],
+ "/lookbook": [
+  307,
+  "/dossier",
+  "/dossier"
+ ],
+ "/institutional": [
+  307,
+  "/curatorial",
+  "/curatorial"
+ ],
+ "/maison-projects": [
+  307,
+  "/collaborations",
+  "/collaborations"
+ ],
+ "/partnerships": [
+  307,
+  "/collaborations",
+  "/collaborations"
+ ],
+ "/inquiry": [
+  307,
+  "/contact",
+  "/contact"
+ ],
+ "/institutions": [
+  307,
+  "/curatorial",
+  "/curatorial"
+ ],
+ "/portfolio": [
+  307,
+  "/projects/botanical-portraits",
+  "/projects/botanical-portraits"
+ ],
+ "/maison": [
+  307,
+  "/editorial",
+  "/editorial"
+ ],
+ "/press-kit": [
+  307,
+  "/press",
+  "/press"
+ ],
+ "/media": [
+  307,
+  "/press",
+  "/press"
+ ],
+ "/projects": [
+  307,
+  "/projects/botanical-portraits",
+  "/projects/botanical-portraits"
+ ],
+ "/portfolio-selection": [
+  307,
+  "/dossier",
+  "/dossier"
+ ],
+ "/selected": [
+  307,
+  "/dossier",
+  "/dossier"
+ ],
+ "/processes": [
+  307,
+  "/process",
+  "/process"
+ ],
+ "/purchase": [
+  307,
+  "/acquisitions",
+  "/acquisitions"
+ ],
+ "/series-map": [
+  307,
+  "/archive",
+  "/archive"
+ ],
+ "/selected-works": [
+  307,
+  "/dossier",
+  "/dossier"
+ ],
+ "/series-index": [
+  307,
+  "/archive",
+  "/archive"
+ ],
+ "/work": [
+  307,
+  "/projects/botanical-portraits",
+  "/projects/botanical-portraits"
+ ],
+ "/works": [
+  307,
+  "/projects/botanical-portraits",
+  "/projects/botanical-portraits"
+ ],
+ "/statement": [
+  307,
+  "/about",
+  "/about"
+ ]
+}
