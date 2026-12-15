@@ -1,0 +1,96 @@
+{
+  "snapshotVersion": "2026-12-15-public-sanity-v1",
+  "projectId": "2jvxj72p",
+  "dataset": "production",
+  "perspective": "published",
+  "note": "This contains published user documents and public asset metadata only; no private drafts, credentials or asset binary contents.",
+  "counts": {
+    "publishedDocuments": 2,
+    "imageAssets": 2,
+    "cmsRelease": 0,
+    "cmsLivePointer": 0
+  },
+  "documents": [
+    {
+      "_createdAt": "2026-07-18T11:26:14Z",
+      "_id": "2baa267d-d648-4e9a-9fa0-37198ce17cc4",
+      "_rev": "aq7AUICLogGimJulQGHH5k",
+      "_type": "series",
+      "_updatedAt": "2026-07-18T11:37:01Z",
+      "commentEn": null,
+      "commentJa": null,
+      "descriptionEn": "Cultivated fruit, flowers, leaves, and branches arranged against a black ground, based on the viewpoint of a fruit grower and breeder.",
+      "descriptionJa": "黒い背景に果実、花、葉、枝を配置し、果物農家・育種家の視点から、栽培された果実の形を明確に見せるシリーズです。",
+      "image": null,
+      "published": true,
+      "series": null,
+      "seriesId": "black-ground-fruit-works",
+      "sortOrder": 1,
+      "titleEn": "Black Ground Fruit Works",
+      "titleJa": "黒背景の果実作品",
+      "workId": null
+    },
+    {
+      "_createdAt": "2026-07-18T11:38:59Z",
+      "_id": "af45b5b5-da62-4120-a2d2-956eba82f8e3",
+      "_rev": "dU43vQdV60ZjDXfD4WD4ZK",
+      "_type": "work",
+      "_updatedAt": "2026-08-04T11:59:07Z",
+      "commentEn": "Cultivated fruit, flowers, leaves, and branches arranged against a black ground, showing the form of fruit from the viewpoint of a fruit grower and breeder.",
+      "commentJa": "黒い背景に果実、花、葉、枝を配置し、栽培された果実の形を明確に見せる作品です。",
+      "descriptionEn": null,
+      "descriptionJa": null,
+      "image": {
+        "_type": "image",
+        "asset": {
+          "_ref": "image-eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665-jpg",
+          "_type": "reference"
+        }
+      },
+      "published": true,
+      "series": {
+        "_ref": "2baa267d-d648-4e9a-9fa0-37198ce17cc4",
+        "_type": "reference"
+      },
+      "seriesId": null,
+      "sortOrder": 1,
+      "titleEn": "Black Ground Fruit Works 001",
+      "titleJa": "黒背景の果実作品 001",
+      "workId": "MS-BG-001"
+    }
+  ],
+  "imageAssets": [
+    {
+      "_id": "image-eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665-jpg",
+      "_type": "sanity.imageAsset",
+      "assetId": "eaff5c465c3043de9f64c69bd8a4afd43d82305c",
+      "extension": "jpg",
+      "metadata": {
+        "dimensions": {
+          "height": 2665,
+          "width": 2000
+        }
+      },
+      "mimeType": "image/jpeg",
+      "originalFilename": "00_MasumiShiohara.jpg",
+      "size": 2025571,
+      "url": "https://cdn.sanity.io/images/2jvxj72p/production/eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665.jpg"
+    },
+    {
+      "_id": "image-ef51b610ca4a895723c06c0c87fe359d144f0d65-1321x1877-jpg",
+      "_type": "sanity.imageAsset",
+      "assetId": "ef51b610ca4a895723c06c0c87fe359d144f0d65",
+      "extension": "jpg",
+      "metadata": {
+        "dimensions": {
+          "height": 1877,
+          "width": 1321
+        }
+      },
+      "mimeType": "image/jpeg",
+      "originalFilename": "01.jpg",
+      "size": 684464,
+      "url": "https://cdn.sanity.io/images/2jvxj72p/production/ef51b610ca4a895723c06c0c87fe359d144f0d65-1321x1877.jpg"
+    }
+  ]
+}
