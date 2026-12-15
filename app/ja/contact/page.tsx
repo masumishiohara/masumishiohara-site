@@ -90,7 +90,7 @@ export default function ContactPage() {
 関連する作品名、シリーズ名、または作品ページのURLをご記載ください。
 最初のご連絡内容を確認しやすくするためです。
           </p>
-          <a className={styles.secondaryCta} href="/ja/works">
+          <a className={styles.secondaryCta} href="/ja/projects/botanical-portraits">
   お問い合わせ前に作品を見る
 </a>
         </article>
@@ -141,22 +141,22 @@ export default function ContactPage() {
           <h2 id="information-title">画像使用やお問い合わせに関する資料。</h2>
         </div>
         <div className={styles.resourceActions}>
-          <a className={styles.secondaryCta} href="/dossier">
+          <a className={styles.secondaryCta} href="/ja/dossier">
             作品資料
           </a>
-          <a className={styles.secondaryCta} href="/archive">
+          <a className={styles.secondaryCta} href="/ja/archive">
             シリーズ一覧
           </a>
-          <a className={styles.secondaryCta} href="/curatorial">
+          <a className={styles.secondaryCta} href="/ja/curatorial">
             キュレーション資料
           </a>
-          <a className={styles.secondaryCta} href="/acquisitions">
+          <a className={styles.secondaryCta} href="/ja/acquisitions">
             作品購入
           </a>
-          <a className={styles.secondaryCta} href="/collaborations">
+          <a className={styles.secondaryCta} href="/ja/collaborations">
             コラボレーション
           </a>
-          <a className={styles.secondaryCta} href="/press">
+          <a className={styles.secondaryCta} href="/ja/press">
             報道・画像使用
           </a>
         </div>

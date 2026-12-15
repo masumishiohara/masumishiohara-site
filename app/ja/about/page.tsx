@@ -127,7 +127,7 @@ export default function AboutPage() {
   同じテーマや素材の作品をまとめることで、
   作品同士の共通点や違いを比較しながら見られるようにしています。
         </p>
-        <a className={styles.secondaryCta} href="/ja/works">
+        <a className={styles.secondaryCta} href="/ja/projects/botanical-portraits">
   すべての作品を見る
 </a>
       </section>
@@ -160,7 +160,7 @@ export default function AboutPage() {
             </div>
           ))}
           <div className={styles.profileActions}>
-            <a className={styles.primaryCta} href="/ja/works">
+            <a className={styles.primaryCta} href="/ja/projects/botanical-portraits">
   作品を見る
 </a>
             <a className={styles.secondaryCta} href="/ja/contact">

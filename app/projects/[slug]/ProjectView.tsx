@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { projects } from "../../project-data";
+import { projects as originalProjects } from "../../project-data";
 
 type FrameStyle = "modern" | "antique" | "elegant";
 type MatMode = "single" | "double";
@@ -31,7 +31,7 @@ const defaultSetting: FrameSetting = {
   plate: true,
 };
 
-const botanicalWorks = [
+const originalWorks = [
   ["01", "Vitis vinifera", "Kerner", "White wine grape cultivar presented as a botanical specimen."],
   ["02", "Pyrus communis", "European Pear", "Fruit, flower, leaf, and stem arranged as cultivated form."],
   ["03", "Prunus persica", "Garden Peach", "Stone fruit with foliage and flowering branch."],
@@ -64,9 +64,25 @@ const botanicalWorks = [
 
 export default function ProjectPage({
   params,
+  translation,
 }: {
   params: { slug: string };
+  translation?: {
+    projects: Record<string, { title: string; subtitle: string; body: string }>;
+    works: Record<string, string[]>;
+  };
 }) {
+  const ja = Boolean(translation);
+  const projects = useMemo(() => translation
+    ? originalProjects.map(item => ({ ...item, ...translation.projects[item.slug] }))
+    : originalProjects, [translation]);
+  const botanicalWorks = useMemo(() => translation
+    ? originalWorks.map(work => {
+        const [title, caption] = translation.works[work.id];
+        return { ...work, title, caption, latin: work.latin === "Botanical Specimen" ? "植物標本" : work.latin };
+      })
+    : originalWorks, [translation]);
+
   const project = projects.find((item) => item.slug === params.slug);
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -76,11 +92,11 @@ export default function ProjectPage({
 
   const related = useMemo(
     () => projects.filter((item) => item.slug !== params.slug),
-    [params.slug]
+    [params.slug, projects]
   );
 
   if (!project) {
-    return <main className="projectLuxuryPage">Project not found.</main>;
+    return <main className="projectLuxuryPage">{ja ? "プロジェクトが見つかりません。" : "Project not found."}</main>;
   }
 
   const classNameFor = (setting: FrameSetting) =>
@@ -105,11 +121,11 @@ export default function ProjectPage({
       <section className="projectHero">
         <div className="projectHeroGrid">
           <div className="projectHeroCopy">
-            <Link href="/" className="backLink">
+            <Link href={ja ? "/ja" : "/"} className="backLink">
               ← MASUMI SHIOHARA
             </Link>
 
-            <p className="smallLabel">BOTANICAL ARCHIVE</p>
+            <p className="smallLabel">{ja ? "植物資料室" : "BOTANICAL ARCHIVE"}</p>
             <h1>{project.title}</h1>
             <p className="projectLead">{project.subtitle}</p>
             <div className="projectBody">{project.body}</div>
@@ -127,13 +143,12 @@ export default function ProjectPage({
       <section className="collectionGallery maisonGallery">
         <div className="collectionIntro">
           <div>
-            <p className="smallLabel">COLLECTION WORKS</p>
-            <h2>Botanical Portraits 01–22</h2>
+            <p className="smallLabel">{ja ? "収蔵作品" : "COLLECTION WORKS"}</p>
+            <h2>{ja ? "植物の肖像 01–22" : "Botanical Portraits 01–22"}</h2>
           </div>
 
           <p className="galleryStatement">
-            A private botanical archive of cultivated forms, arranged as framed
-            specimens under warm museum light.
+            {ja ? "栽培が生む造形を記録した私設の植物資料室。額装した標本のように作品を並べ、美術館のような温かな光で照らします。" : "A private botanical archive of cultivated forms, arranged as framed specimens under warm museum light."}
           </p>
         </div>
 
@@ -156,7 +171,7 @@ export default function ProjectPage({
                   <button
                     className={`maisonCard ${classNameFor(setting)}`}
                     onClick={() => setSelectedImage(work.image)}
-                    aria-label={`Open ${work.title}`}
+                    aria-label={ja ? `${work.title}を開く` : `Open ${work.title}`}
                   >
                     <div className="galleryLight" />
                     <div className="realFrame">
@@ -190,7 +205,7 @@ export default function ProjectPage({
                     <p>{work.caption}</p>
 
                     <button className="designButton" onClick={() => openDesignPanel(work)}>
-                      DESIGN FRAME
+                      {ja ? "額装を選ぶ" : "DESIGN FRAME"}
                     </button>
                   </div>
                 </article>
@@ -207,7 +222,7 @@ export default function ProjectPage({
               } as React.CSSProperties
             }
           >
-            <p className="smallLabel">FRAME CONTROL</p>
+            <p className="smallLabel">{ja ? "額装の設定" : "FRAME CONTROL"}</p>
 
             <div className="controlPreview">
               <div className={`controlLargeFrame ${classNameFor(draftSetting)}`}>
@@ -241,56 +256,56 @@ export default function ProjectPage({
             </div>
 
             <div className="controlGroup">
-              <h4>Frame Style</h4>
+              <h4>{ja ? "額の様式" : "Frame Style"}</h4>
               <button onClick={() => setDraftSetting({ ...draftSetting, frameStyle: "modern" })}>
-                Modern
+                {ja ? "モダン" : "Modern"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, frameStyle: "antique" })}>
-                Antique
+                {ja ? "アンティーク" : "Antique"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, frameStyle: "elegant" })}>
-                Elegant
+                {ja ? "エレガント" : "Elegant"}
               </button>
             </div>
 
             <div className="controlGroup">
-              <h4>Mat Structure</h4>
+              <h4>{ja ? "マットの構成" : "Mat Structure"}</h4>
               <button onClick={() => setDraftSetting({ ...draftSetting, matMode: "single" })}>
-                Single
+                {ja ? "一重" : "Single"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, matMode: "double" })}>
-                Double
+                {ja ? "二重" : "Double"}
               </button>
             </div>
 
             <div className="controlGroup">
-              <h4>V-Groove</h4>
+              <h4>{ja ? "V字溝" : "V-Groove"}</h4>
               <button onClick={() => setDraftSetting({ ...draftSetting, grooveMode: "none" })}>
-                None
+                {ja ? "なし" : "None"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, grooveMode: "single" })}>
-                Single
+                {ja ? "一重" : "Single"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, grooveMode: "double" })}>
-                Double
+                {ja ? "二重" : "Double"}
               </button>
             </div>
 
             <div className="controlGroup">
-              <h4>Lighting</h4>
+              <h4>{ja ? "照明" : "Lighting"}</h4>
               <button onClick={() => setDraftSetting({ ...draftSetting, lighting: "museum" })}>
-                Museum
+                {ja ? "美術館" : "Museum"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, lighting: "evening" })}>
-                Evening
+                {ja ? "夕暮れ" : "Evening"}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, lighting: "soft" })}>
-                Soft
+                {ja ? "柔らかな光" : "Soft"}
               </button>
             </div>
 
             <div className="controlGroup">
-              <h4>Top Mat Color</h4>
+              <h4>{ja ? "上のマットの色" : "Top Mat Color"}</h4>
               <input
                 type="color"
                 value={draftSetting.topMat}
@@ -301,7 +316,7 @@ export default function ProjectPage({
             </div>
 
             <div className="controlGroup">
-              <h4>Bottom Mat Color</h4>
+              <h4>{ja ? "下のマットの色" : "Bottom Mat Color"}</h4>
               <input
                 type="color"
                 value={draftSetting.bottomMat}
@@ -312,19 +327,19 @@ export default function ProjectPage({
             </div>
 
             <div className="controlGroup">
-              <h4>Glass / Plate</h4>
+              <h4>{ja ? "ガラス・銘板" : "Glass / Plate"}</h4>
               <button onClick={() => setDraftSetting({ ...draftSetting, glass: !draftSetting.glass })}>
-                Glass {draftSetting.glass ? "On" : "Off"}
+                {ja ? "ガラス" : "Glass"} {draftSetting.glass ? (ja ? "あり" : "On") : (ja ? "なし" : "Off")}
               </button>
               <button onClick={() => setDraftSetting({ ...draftSetting, plate: !draftSetting.plate })}>
-                Plate {draftSetting.plate ? "On" : "Off"}
+                {ja ? "銘板" : "Plate"} {draftSetting.plate ? (ja ? "あり" : "On") : (ja ? "なし" : "Off")}
               </button>
             </div>
 
             <div className="controlActions">
-              <button onClick={() => setDraftSetting(defaultSetting)}>Reset</button>
+              <button onClick={() => setDraftSetting(defaultSetting)}>{ja ? "リセット" : "Reset"}</button>
               <button className="saveDesignButton" onClick={saveDesign}>
-                Save Design
+                {ja ? "設定を保存" : "Save Design"}
               </button>
             </div>
           </aside>
@@ -333,12 +348,12 @@ export default function ProjectPage({
 
       <section className="relatedArchive">
         <div className="archiveHeader">
-          <p className="smallLabel">RELATED COLLECTIONS</p>
+          <p className="smallLabel">{ja ? "関連する作品群" : "RELATED COLLECTIONS"}</p>
         </div>
 
         <div className="archiveStrip">
           {related.map((item) => (
-            <a href={`/projects/${item.slug}`} className="archiveCard" key={item.slug}>
+            <a href={`${ja ? "/ja" : ""}/projects/${item.slug}`} className="archiveCard" key={item.slug}>
               <div className="archiveImageFrame">
                 <img src={item.image} alt={item.title} />
               </div>

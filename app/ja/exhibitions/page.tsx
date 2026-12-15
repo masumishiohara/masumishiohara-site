@@ -134,7 +134,7 @@ export default function ExhibitionsPage() {
         </div>
 
         <div className={styles.ctaRow}>
-          <a className={styles.primaryCta} href="/ja/works">
+          <a className={styles.primaryCta} href="/ja/projects/botanical-portraits">
             作品を見る
           </a>
           <a className={styles.secondaryCta} href="/ja/contact">
