@@ -12,6 +12,8 @@ on:
       - "tests/cms_release_write_policy.test.mjs"
       - "app/work-series-data.ts"
       - "tests/cms_release.test.mjs"
+      - "scripts/measure-cms.mjs"
+      - "scripts/check-owner-oauth.mjs"
       - "scripts/capture_cms_production_baseline.mjs"
       - "scripts/compare_cms_baselines.mjs"
       - "scripts/build_cms_visual_review.py"
@@ -85,6 +87,8 @@ jobs:
         run: npx playwright test -c playwright.local-owner.config.mjs --workers=1
       - name: Chromium private-editor, free-only publication guards and encrypted archive
         run: npx playwright test -c playwright.cms.config.mjs --workers=1
+      - name: Measure isolated 178–1000 image catalogs
+        run: node scripts/measure-cms.mjs
       - name: Read-only Production PC/mobile baseline for all 12 projects and main pages
         run: node --experimental-strip-types scripts/capture_cms_production_baseline.mjs
       - name: Build production version without memory-heavy parallel workers
@@ -92,6 +96,8 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: "--max-old-space-size=2048"
         run: npm run build
+      - name: Exercise production owner session on loopback using synthetic JWTs
+        run: node scripts/check-owner-oauth.mjs
       - name: Compare full-page PC/mobile of local production build with real live site
         env:
           NODE_ENV: production
@@ -121,6 +127,7 @@ jobs:
             test-results/
             artifacts/cms-live-baseline/
             artifacts/cms-local-baseline/
+            artifacts/cms-performance/
             artifacts/cms-comparison/
             artifacts/cms-review/
           if-no-files-found: ignore
