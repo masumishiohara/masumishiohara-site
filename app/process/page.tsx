@@ -38,13 +38,13 @@ export const metadata: Metadata = {
 const processSteps = [
   {
     number: "01",
-    title: "Cultivation and selection",
+    title: "Culti\u00advation and selection",
     text:
       "Fruit, leaves, branches, blossoms, and orchard forms are selected for structure, season, surface, and the evidence of care carried by the material.",
   },
   {
     number: "02",
-    title: "Observation and arrangement",
+    title: "Obser\u00advation and arrange\u00adment",
     text:
       "The form is held long enough to read weight, direction, color, silhouette, bruising, ripening, and disappearance before it becomes an image.",
   },

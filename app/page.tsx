@@ -273,12 +273,12 @@ export default function Home() {
         </a>
         <a href="/acquisitions">
           <span>03</span>
-          <h2>Acquisitions</h2>
+          <h2>Acqui&shy;sitions</h2>
           <p>Collector, gallery, advisor, and artwork-related enquiry route.</p>
         </a>
         <a href="/curatorial">
           <span>04</span>
-          <h2>Curatorial</h2>
+          <h2>Cura&shy;torial</h2>
           <p>Institutional, exhibition, cultural, and critical context route.</p>
         </a>
       </section>

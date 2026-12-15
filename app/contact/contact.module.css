@@ -233,7 +233,7 @@
 
 .infoLink {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
   align-items: end;
   gap: 28px;
   margin-top: 18px;

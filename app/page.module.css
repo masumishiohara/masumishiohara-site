@@ -455,6 +455,11 @@
   background: rgb(13, 10, 7);
 }
 
+.pathwayGrid h2:lang(en) {
+  hyphens: manual;
+  overflow-wrap: anywhere;
+}
+
 .pathwayGrid span {
   margin-bottom: 92px;
 }

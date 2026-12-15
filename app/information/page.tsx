@@ -29,7 +29,7 @@ const informationSections = [
   },
   {
     number: "02",
-    title: "Understanding process",
+    title: "Under\u00adstanding process",
     text:
       "The process page explains how cultivation, observation, photography, surface, object, and archive shape the series structure of the site.",
   },

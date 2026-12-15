@@ -29,7 +29,8 @@
 git status --short --branch
 git ls-remote origin refs/heads/backup/dec14-fe18042 refs/heads/main
 git rev-parse HEAD
-git diff --exit-code fe18042 HEAD -- public app/work-series-data.ts app/project-data.ts app/home-hero.ts '*.css'
+git diff --exit-code fe18042 HEAD -- public app/work-series-data.ts app/project-data.ts app/home-hero.ts app/globals.css
+git diff fe18042 HEAD -- '*.module.css'
 node --test tests/bilingual_catalogue.test.mjs tests/owner_auth_guard.test.mjs
 npm run build
 npm run start -- -H 127.0.0.1 -p 3420

@@ -93,6 +93,11 @@
   text-transform: uppercase;
 }
 
+.informationCard h2:lang(en) {
+  hyphens: manual;
+  overflow-wrap: anywhere;
+}
+
 .informationCard h2 {
   font-size: clamp(28px, 3.2vw, 48px);
 }

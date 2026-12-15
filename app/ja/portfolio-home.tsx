@@ -76,7 +76,7 @@ export default function Home() {
           <p className={styles.eyebrow}>塩原真澄 / 果実と植物の写真作品</p>
           <h1 id="home-title">静かな光に、植物のかたちを写しとる。</h1>
           <p className={styles.lead}>
-            塩原真澄は、果樹栽培と育種に携わりながら、自園で育てた果実や植物を撮影している写真家です。写真やオブジェ、プリントのような平面に、果樹園で流れる時間をとどめています。展示や出版のために作品を探す方にも、一点ずつじっくりご覧いただけるようにまとめました。
+            塩原真澄は、果樹栽培と育種に携わりながら、自園で育てた果実や植物を撮影している写真家です。果樹園に流れる時間を、写真やオブジェ、版画を思わせる質感にとどめています。展示や出版のために作品を探す方にも、一点ずつじっくりご覧いただけるようにまとめました。
           </p>
           <div className={styles.ctaRow} aria-label="作品と資料へのご案内">
             <a className={styles.primaryCta} href="/ja/projects/botanical-portraits">
