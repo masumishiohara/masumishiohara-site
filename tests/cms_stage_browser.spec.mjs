@@ -61,6 +61,45 @@ test("既存作品管理室に無料プランの暗号化バックアップと�
   await page.screenshot({ path: "test-results/free-cms-mobile.png", fullPage: true });
 });
 
+test("果物名・品種名・学名・キャプションを非公開4項目として個別編集・照合", async ({ page }) => {
+  await page.goto("/ja/kanri-demo/visual/batch");
+  const fruit = page.getByLabel("果物名 MS-CS-001", {exact:true});
+  const cultivar = page.getByLabel("品種名 MS-CS-001", {exact:true});
+  const scientific = page.getByLabel("学名 MS-CS-001", {exact:true});
+  await expect(fruit).toBeEnabled();
+  await fruit.fill("果物（隔離テスト）");
+  await cultivar.fill("試験品種");
+  await scientific.fill("Prunus armeniaca L.");
+  await expect(fruit).toHaveValue("果物（隔離テスト）");
+  await expect(cultivar).toHaveValue("試験品種");
+  await expect(scientific).toHaveValue("Prunus armeniaca L.");
+  await page.getByText("果物名・品種名・学名・キャプション（日英）の一括登録").click();
+  const row = {
+    book_image:"IMG_1111", cms_work_id_candidate:"MS-CS-001",
+    fruit_name_ja:"あんず", fruit_name_en:"Apricot",
+    cultivar_name_ja:"",cultivar_name_en:"",
+    scientific_name_exactly_as_book:"Prunus armeniaca L.",
+    scientific_name_typographic_runs:[
+      {text:"Prunus",italic:true},{text:" ",italic:false},
+      {text:"armeniaca",italic:true},{text:" L.",italic:false},
+    ],
+    caption_ja:"資料による新しい説明",caption_en:"Independent English caption.",
+    no_image_changes:true,allow_publication:false,
+    import_requires_owner_confirmation:true,owner_mapping_confirmed:false,
+  };
+  await page.getByLabel("4項目一括登録JSON").setInputFiles({
+    name:"book-metadata.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({
+      format:"fruits-botanica-cms-metadata-v2",
+      record_count:1,mapping_confirmation_received:false,
+      public_release_approved:false,records:[row],
+    }))
+  });
+  await expect(page.getByText("全 1 件")).toBeVisible();
+  await expect(page.getByTestId("book-metadata-import")).toBeDisabled();
+  await expect(fruit).toHaveValue("果物（隔離テスト）");
+});
+
 test("無料プランでは、公開承認前のすべてのSanity POSTと画像アップロードを拒否", async ({ request }) => {
   const status = await request.get(url + "/api/owner/cms");
   expect(status.status()).toBe(200);
