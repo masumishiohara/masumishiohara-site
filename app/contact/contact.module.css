@@ -96,7 +96,6 @@
 }
 
 .mailBlock a {
-  overflow-wrap: anywhere;
   color: rgb(246, 239, 226);
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   font-size: clamp(28px, 4vw, 54px);
@@ -309,6 +308,14 @@
 
   .finalCta .primaryCta {
     margin-top: 24px;
+  }
+}
+
+/* Preserve the original single line when it fits within the mail panel. */
+@media (max-width: 379px) {
+  .mailBlock a {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 }
 
