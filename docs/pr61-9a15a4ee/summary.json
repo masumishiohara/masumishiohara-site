@@ -1,0 +1,135 @@
+{
+  "1": {
+    "counts": {
+      "verifiedScreenshots": 98,
+      "screens": 98,
+      "200": 98,
+      "images": 1038,
+      "galleryRefs": 356,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "httpErrors": 0,
+      "failedRequests": 0,
+      "lang-en": 86,
+      "baseLayoutEqual": 83,
+      "baseTextEqual": 98,
+      "baseImagesEqual": 98,
+      "baseLinksEqual": 96,
+      "lang-ja": 12,
+      "redirects": 34
+    },
+    "passed": true,
+    "issues": {},
+    "redirectErrors": {},
+    "layoutChanges": [
+      "1440-ja",
+      "1440-ja_about",
+      "1440-ja_contact",
+      "1440-ja_exhibitions",
+      "1440-ja_sanity-works",
+      "1440-ja_works",
+      "390-conversations",
+      "390-ja",
+      "390-ja_about",
+      "390-ja_contact",
+      "390-ja_exhibitions",
+      "390-ja_sanity-works",
+      "390-ja_works",
+      "390-publications",
+      "390-rooms"
+    ],
+    "linkChanges": [
+      "1440-ja_sanity-works",
+      "390-ja_sanity-works"
+    ],
+    "textChanges": []
+  },
+  "2": {
+    "counts": {
+      "screens": 98,
+      "200": 98,
+      "images": 1038,
+      "galleryRefs": 356,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "httpErrors": 0,
+      "failedRequests": 0,
+      "lang-en": 86,
+      "baseLayoutEqual": 83,
+      "baseTextEqual": 98,
+      "baseImagesEqual": 98,
+      "baseLinksEqual": 96,
+      "lang-ja": 12,
+      "redirects": 34
+    },
+    "passed": true,
+    "issues": {},
+    "redirectErrors": {},
+    "layoutChanges": [
+      "1440-ja",
+      "1440-ja_about",
+      "1440-ja_contact",
+      "1440-ja_exhibitions",
+      "1440-ja_sanity-works",
+      "1440-ja_works",
+      "390-conversations",
+      "390-ja",
+      "390-ja_about",
+      "390-ja_contact",
+      "390-ja_exhibitions",
+      "390-ja_sanity-works",
+      "390-ja_works",
+      "390-publications",
+      "390-rooms"
+    ],
+    "linkChanges": [
+      "1440-ja_sanity-works",
+      "390-ja_sanity-works"
+    ],
+    "textChanges": []
+  },
+  "3": {
+    "counts": {
+      "screens": 98,
+      "200": 98,
+      "images": 1038,
+      "galleryRefs": 356,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "httpErrors": 0,
+      "failedRequests": 0,
+      "lang-en": 86,
+      "baseLayoutEqual": 83,
+      "baseTextEqual": 98,
+      "baseImagesEqual": 98,
+      "baseLinksEqual": 96,
+      "lang-ja": 12,
+      "redirects": 34
+    },
+    "passed": true,
+    "issues": {},
+    "redirectErrors": {},
+    "layoutChanges": [
+      "1440-ja",
+      "1440-ja_about",
+      "1440-ja_contact",
+      "1440-ja_exhibitions",
+      "1440-ja_sanity-works",
+      "1440-ja_works",
+      "390-conversations",
+      "390-ja",
+      "390-ja_about",
+      "390-ja_contact",
+      "390-ja_exhibitions",
+      "390-ja_sanity-works",
+      "390-ja_works",
+      "390-publications",
+      "390-rooms"
+    ],
+    "linkChanges": [
+      "1440-ja_sanity-works",
+      "390-ja_sanity-works"
+    ],
+    "textChanges": []
+  }
+}
