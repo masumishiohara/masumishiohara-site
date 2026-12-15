@@ -47,12 +47,27 @@ const guide = [
   "展示 EN",
   "展示 JA",
 ];
+async function endOAuthSession() {
+  const csrf = await fetch("/api/auth/csrf", { cache: "no-store", redirect: "error" });
+  if (!csrf.ok) throw Error();
+  const { csrfToken } = await csrf.json();
+  if (!csrfToken) throw Error();
+  const result = await fetch("/api/auth/signout", {
+    method: "POST", redirect: "error",
+    body: new URLSearchParams({ csrfToken, callbackUrl: location.origin, json: "true" }),
+  });
+  // A CSRF rejection can still return HTTP 200 with a sign-in URL.
+  const check = await fetch("/api/auth/session", { cache: "no-store", redirect: "error" });
+  if (!check.ok || Object.keys(await check.json()).length) throw Error();
+  return result;
+}
+
 export default function Gallery({
-  commit, expires,
-}: { commit: string; expires?: number }) {
+  commit, expires, oauth,
+}: { commit: string; expires?: number; oauth: boolean }) {
   const [locked, setLocked] = useState(false);
   useEffect(() => {
-    if (!expires) return;
+    if (expires === undefined) return;
     const channel = new BroadcastChannel("ms-local-owner");
     const close = () => setLocked(true);
     channel.onmessage = close;
@@ -75,14 +90,15 @@ export default function Gallery({
   }, [expires]);
   if (locked) return <main lang="ja" className={styles.app}>
     <h1>管理室のセッションが終了しました</h1>
+    {oauth ? <a href="/ja/kanri-demo/visual/batch">GitHubで再ログイン</a> : <>
     <p>起動中の管理室の黒いウィンドウを閉じてください。</p>
-    <p>start-masumi-cms.cmd をもう一度開いてください。</p>
+    <p>start-masumi-cms.cmd をもう一度開いてください。</p></>}
     <p>同じ Chrome のプロフィールで保存済みの下書きを復元できます。</p>
   </main>;
-  return <Editor commit={commit} localMode={!!expires} />;
+  return <Editor commit={commit} localMode={expires !== undefined && !oauth} oauth={oauth} />;
 }
 
-function Editor({ commit, localMode }: { commit: string; localMode: boolean }) {
+function Editor({ commit, localMode, oauth }: { commit: string; localMode: boolean; oauth: boolean }) {
   const [db, setDb] = useState(firstState);
   const [lastBackupHead, setLastBackupHead] = useState<string | null>(null);
   const [session, setSession] = useState(start);
@@ -601,13 +617,13 @@ function Editor({ commit, localMode }: { commit: string; localMode: boolean }) {
         >
           一括保存
         </button>
-        {localMode && (
-          <button type="button" disabled={busy} aria-label="ローカル管理画面からログアウト"
+        {(localMode || oauth) && (
+          <button type="button" disabled={busy} aria-label={oauth ? "管理室からログアウト" : "ローカル管理画面からログアウト"}
             onClick={async () => {
               if (dirty && !window.confirm(
                 "未保存の変更があります。ログアウトしますか？")) return;
               try {
-                const result = await fetch("/api/owner/local-logout", {
+                const result = oauth ? await endOAuthSession() : await fetch("/api/owner/local-logout", {
                   method: "POST", credentials: "same-origin",
                   headers: { "Cache-Control": "no-store" },
                 });
@@ -1202,6 +1218,7 @@ function Editor({ commit, localMode }: { commit: string; localMode: boolean }) {
         </small>
       </section>
       <BackupPanel
+        onBusy={lock}
         state={db}
         onExported={(head) => setLastBackupHead(head)}
         library={library}

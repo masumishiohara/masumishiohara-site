@@ -7,7 +7,7 @@ const sanity = createClient({
   dataset: "production",
   apiVersion: "2026-03-01",
   perspective: "published",
-  useCdn: false,
+  useCdn: false, timeout: 8000, maxRetries: 0,
 });
 
 export async function productionAudit() {
@@ -19,7 +19,7 @@ export async function productionAudit() {
     }>(`{
       "series": *[_type == "series" && !(_id in path("drafts.**"))]{_id,seriesId},
       "works": *[_type == "work" && !(_id in path("drafts.**"))]{_id,workId}
-    }`);
+    }`, {}, {signal: AbortSignal.timeout(9000)});
     const originalIds = new Set(workSeries.flatMap((s) => s.works.map((w) => w.id)));
     const matched = counts.works.filter((w) => originalIds.has(w.workId)).length;
     return {

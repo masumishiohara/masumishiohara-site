@@ -19,10 +19,11 @@ export async function requireEditor() {
     if (localOwnerModeConfigured()) {
       // A launcher-verified GitHub user, a localhost-only server, and a
       // short-lived HttpOnly cookie are ALL required for actual editing.
-      if (!localExpiry() || !localOwnerSessionAuthorized(process.env, host,
+      const expires = localExpiry();
+      if (!expires || !localOwnerSessionAuthorized(process.env, host,
         cookies().get(LOCAL_OWNER_COOKIE)?.value))
         notFound();
-      return;
+      return { expires, oauth: false };
     }
     if (process.env.CMS_LOCAL_OWNER_MODE ||
       process.env.CMS_LOCAL_OWNER_SECRET ||
@@ -37,7 +38,7 @@ export async function requireEditor() {
       process.env.CI !== "true" ||
       process.env.CMS_ISOLATED_QA_MODE !== "synthetic-ci")
       notFound();
-    return;
+    return { expires: undefined, oauth: false };
   }
   // Keep the successful PR #44 security hold. A Production owner session
   // is necessary, and Vercel Preview / alternate domains always remain 404.
@@ -50,6 +51,8 @@ export async function requireEditor() {
   } catch {
     notFound();
   }
-  if (!isOwnerSession(session))
-    redirect("/api/auth/signin?callbackUrl=%2Fja%2Fkanri-demo%2Fvisual");
+  const expires = (session as { ownerExpiresAt?: number } | null)?.ownerExpiresAt;
+  if (!isOwnerSession(session) || !expires || expires <= Date.now())
+    redirect("/api/auth/signin?callbackUrl=%2Fja%2Fkanri-demo%2Fvisual%2Fbatch");
+  return { expires, oauth: true };
 }

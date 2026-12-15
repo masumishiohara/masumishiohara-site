@@ -21,7 +21,10 @@ const CHUNK = 1024 * 1024;
 const ITERATIONS = 310000;
 const MAX_HEADER = 3 * 1024 * 1024;
 const MAX_ASSETS = 4000;
-const MAX_SNAPSHOTS = 200;
+const MAX_SNAPSHOTS = 2000;
+const MAX_ARCHIVE = 4 * 1024 * 1024 * 1024;
+// Segment zero contains the complete history and can exceed one image chunk.
+const MAX_MANIFEST = 128 * 1024 * 1024;
 export const BACKUP_EXTENSION = ".mscms";
 
 type Segment = { size: number; iv: string };
@@ -104,6 +107,10 @@ export async function exportEncryptedBackup(
   validatePassphrase(passphrase);
   verifyState(state);
   if (!state.history.length) throw Error("先に下書きを一括保存してください。");
+  for (const revision of state.history) {
+    const { errors } = validate(revision.catalog, library);
+    if (errors.length) throw Error("復元できない履歴があります。最新版のみの保存をご確認ください。" + errors[0]);
+  }
   const keys = assetRefs(state);
   if (keys.length > MAX_ASSETS) throw Error("写真の参照数が多すぎます。");
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -144,7 +151,10 @@ export async function exportEncryptedBackup(
     segments.push({ size: encrypted.byteLength, iv: b64(iv) });
     parts.push(encrypted);
   }
-  await addCipher(encoder.encode(JSON.stringify(manifest)));
+  const metadata = encoder.encode(JSON.stringify(manifest));
+  if (metadata.byteLength > MAX_MANIFEST)
+    throw Error("履歴が大きすぎます。最新版のみの保存をご確認ください。");
+  await addCipher(metadata);
   let done = 0;
   for (const { entry, file } of sources) {
     for (let offset = 0; offset < file.size; offset += CHUNK) {
@@ -162,8 +172,11 @@ export async function exportEncryptedBackup(
   if (heading.length > MAX_HEADER) throw Error("バックアップのヘッダーが大きすぎます。");
   const length = new Uint8Array(4);
   new DataView(length.buffer).setUint32(0, heading.length, false);
-  return new Blob([encoder.encode(MAGIC), length, heading, ...parts],
+  const archive = new Blob([encoder.encode(MAGIC), length, heading, ...parts],
     { type: "application/octet-stream" });
+  if (archive.size > MAX_ARCHIVE)
+    throw Error("暗号化ファイルが復元上限の4GBを超えています。");
+  return archive;
 }
 
 
@@ -180,7 +193,7 @@ export async function decryptEncryptedBackup(
   progress: (done: number, total: number) => void = () => {},
 ): Promise<DecryptedBackup> {
   validatePassphrase(passphrase);
-  if (input.size < 30 || input.size > 4 * 1024 * 1024 * 1024)
+  if (input.size < 30 || input.size > MAX_ARCHIVE)
     throw Error("バックアップファイルのサイズが不正です。");
   const prefix = new Uint8Array(await input.slice(0, 12).arrayBuffer());
   if (decoder.decode(prefix.slice(0, 8)) !== MAGIC)
@@ -202,7 +215,7 @@ export async function decryptEncryptedBackup(
   let offset = 12 + headerLength;
   for (const segment of header.segments) {
     if (typeof segment?.size !== "number" || segment.size < 16 ||
-      segment.size > CHUNK + 10 * 1024 * 1024 ||
+      segment.size > (offsets.length === 0 ? MAX_MANIFEST : CHUNK) + 16 ||
       typeof segment.iv !== "string" || fromB64(segment.iv).length !== 12)
       throw Error("バックアップの暗号化データ構造が不正です。");
     offsets.push(offset);
@@ -237,12 +250,12 @@ export async function decryptEncryptedBackup(
   verifyState(manifest.state);
   const used = new Set<string>();
   const recovered: Library = { ...inventory };
-  const refs = assetRefs(manifest.state);
-  if (refs.length !== manifest.assets.length)
+  const refs = new Set(assetRefs(manifest.state));
+  if (refs.size !== manifest.assets.length)
     throw Error("バックアップに必要な写真が欠けています。");
   let nextPart = 1;
   for (const [i, meta] of manifest.assets.entries()) {
-    if (!meta || !refs.includes(meta.key) || used.has(meta.key) ||
+    if (!meta || !refs.has(meta.key) || used.has(meta.key) ||
       !/^\/gallery\/[a-z0-9-]+\/\d{3,5}\.(jpg|jpeg|png|webp)$/i.test(meta.key) &&
       !/^local:[a-f0-9]{64}$/.test(meta.key) ||
       meta.hash.length !== 64 || !/^[0-9a-f]{64}$/.test(meta.hash) ||
@@ -284,8 +297,7 @@ export async function decryptEncryptedBackup(
     }
     progress(i + 1, manifest.assets.length);
   }
-  if (nextPart !== header.segments.length ||
-    [...used].some((key) => !refs.includes(key)))
+  if (nextPart !== header.segments.length || used.size !== refs.size)
     throw Error("バックアップに未照合の写真が残っています。");
   for (const revision of manifest.state.history) {
     const check = validate(revision.catalog as Catalog, recovered);

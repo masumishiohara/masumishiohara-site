@@ -13,9 +13,10 @@ function explain(error: unknown) {
   return error instanceof Error ? error.message : "バックアップ処理に失敗しました。";
 }
 export default function BackupPanel({
-  state, library, dirty, busy, onRestored, onExported,
+  state, library, dirty, busy, onBusy, onRestored, onExported,
 }: {
   state: State; library: Library; dirty: boolean; busy: boolean;
+  onBusy: (busy: boolean) => void;
   onRestored: () => Promise<void>;
   onExported?: (head: string) => void;
 }) {
@@ -24,6 +25,7 @@ export default function BackupPanel({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [hasRecovery, setHasRecovery] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
+  const [latestOnly, setLatestOnly] = useState(false);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState("");
   const [message, setMessage] = useState("まだこの画面からバックアップを書き出していません。");
@@ -39,11 +41,13 @@ export default function BackupPanel({
 
   async function execute(operation: () => Promise<void>) {
     if (locked) return;
+    onBusy(true);
     setRunning(true);
     setProgress("");
     try { await operation(); }
     catch (error) { setMessage("処理中止: " + explain(error)); }
     finally {
+      onBusy(false);
       setRunning(false);
       setProgress("");
       setPassphrase("");
@@ -57,7 +61,8 @@ export default function BackupPanel({
     await execute(async () => {
       if (passphrase !== repeat) throw Error("確認用のパスフレーズと一致しません。");
       const archive = await exportEncryptedBackup(
-        state, library, passphrase, progressFor,
+        latestOnly ? { head: state.head, history: state.history.slice(0,1) } : state,
+        library, passphrase, progressFor,
       );
       const download = document.createElement("a");
       const url = URL.createObjectURL(archive);
@@ -67,7 +72,7 @@ export default function BackupPanel({
       document.body.append(download);
       download.click();
       download.remove();
-      onExported?.(state.head);
+      if (!latestOnly) onExported?.(state.head);
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage("暗号化バックアップ（" + Math.round(archive.size / 1024 / 1024) +
         "MB）の書き出しを開始しました。ダウンロード完了後、別の保存先にもコピーしてください。");
@@ -130,10 +135,15 @@ export default function BackupPanel({
             autoComplete="new-password" value={repeat}
             onChange={(event) => setRepeat(event.target.value)} />
         </label>
+        <label>
+          <input type="checkbox" disabled={locked} checked={latestOnly}
+            onChange={e=>setLatestOnly(e.target.checked)} />
+          最新版のみ保存する（過去の履歴と確認版の指定を除外。正式公開には全履歴が必要です）
+        </label>
         <button data-testid="export-encrypted-backup"
           disabled={locked || !state.history.length || passphrase.length < 12 ||
             repeat.length < 12}
-          onClick={backup}>写真原本と全履歴を暗号化して保存</button>
+          onClick={backup}>{latestOnly ? "最新版と使用中の原本を暗号化して保存" : "写真原本と全履歴を暗号化して保存"}</button>
       </div>
       <div className={styles.toolbar}>
         <label>
