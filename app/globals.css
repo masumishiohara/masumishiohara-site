@@ -17704,12 +17704,12 @@ body:has(.collectionHeader) {
   background: #060504;
 }
 @media (max-width: 700px) {
-  .collectionHeader {
+  .museuGlobalHeader {
     padding: 12px 16px;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
     font-size: 13px;
   }
-  .collectionHeader .museuGlobalNav { justify-content: center; }
+  .museuGlobalHeader .museuGlobalNav { justify-content: center; }
 }

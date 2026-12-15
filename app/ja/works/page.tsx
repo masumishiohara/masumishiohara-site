@@ -109,11 +109,11 @@ export default async function JapaneseSanityWorksPage() {
   if (approved.source === 'sanity') {
     return <ApprovedJapaneseWorks series={approved.series} />;
   }
-  // Until the explicit owner-approved release, retain the existing page.
+  // Preserve the existing published Sanity entries below the series links.
   const works = await client.fetch<SanityWork[]>(worksQuery);
 
   return (
-    <main
+    <main lang="ja" translate="no"
       style={{
         minHeight: '100vh',
         background: '#050504',
@@ -123,21 +123,29 @@ export default async function JapaneseSanityWorksPage() {
       }}
     >
       <h1 style={{ fontSize: 56, fontWeight: 400 }}>
-        管理画面から登録した作品
+        作品
       </h1>
 
       <p style={{ color: 'rgba(239,231,216,.72)', lineHeight: 1.9 }}>
-        このページは、Sanityの管理画面に登録した作品データを読み込んで表示しています。
+        シリーズごとに作品をご覧いただけます。
       </p>
 
-      <p style={{ marginTop: 24 }}>
-        <a href="/ja/works/canvas-botanical-studies" style={{ color: '#e4cb9d' }}>
-          キャンバスシート作品を見る
-        </a>
-      </p>
-      <p style={{ color: '#c9a86a', marginTop: 32 }}>
-        登録作品数：{works.length}
-      </p>
+      <nav aria-label="シリーズ一覧" style={{
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+        gap: 16, margin: '36px 0 64px', maxWidth: 1150,
+      }}>
+        {approved.series.map(project => {
+          const japanese = project.slug === 'canvas-botanical-studies';
+          return <a key={project.slug} href={`${japanese ? '/ja' : ''}/works/${project.slug}`}
+            style={{padding: '18px 0', borderTop: '1px solid #4b4232', lineHeight: 1.7}}>
+            {project.jp || project.title}
+            <small style={{display: 'block', color: '#c9a86a'}}>
+              {project.works.length}点{japanese ? '' : ' ・ 英語ページ'}
+            </small>
+          </a>;
+        })}
+      </nav>
+      {works.length > 0 && <h2 style={{ fontWeight: 400, marginBottom: 24 }}>その他の掲載作品</h2>}
 
       <div style={{ display: 'grid', gap: 20, maxWidth: 900, marginTop: 32 }}>
         {works.map((work) => (
