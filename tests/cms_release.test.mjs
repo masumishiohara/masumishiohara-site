@@ -316,3 +316,33 @@ test("local filenames, draft metadata and unrelated receipts stay on the owner d
   c.projects[0].works.push({id:"PRIVATE-NEW",hidden:true,image:"local:"+"8".repeat(64)});
   assert.deepEqual(release(c),original);
 });
+
+test("simultaneous promotions allow exactly one commit, failed readback never reports success", async () => {
+  const repo = new MemoryRepo();
+  const publish = snapshot => promoteRelease(repo, context, {
+    expectedRevision: null, snapshot, approvedSha256: snapshot.catalogSha256,
+    ownerConfirmation: "publish-exact-revision",
+  });
+  const a = release(), b = release({...baseline(), text:{"/contact":{"0":{from:"A",to:"B"}}}});
+  const results = await Promise.allSettled([publish(a), publish(b)]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+  assert.equal(repo.docs.size, 1);
+  const first = repo.current.releaseId;
+  const snapshot = first === a._id ? b : a;
+  const read = repo.snapshot.bind(repo);
+  repo.snapshot = async id => {
+    if (repo.current.releaseId === snapshot._id && id === snapshot._id)
+      throw Error("readback timeout");
+    return read(id);
+  };
+  await assert.rejects(promoteRelease(repo,context,{
+    expectedRevision:repo.current._rev, snapshot, approvedSha256:snapshot.catalogSha256,
+    ownerConfirmation:"publish-exact-revision",
+  }), /readback timeout/);
+  assert.equal(repo.current.previousReleaseId, first);
+  assert.equal(repo.docs.size, 2);
+  await rollbackRelease(repo, context, {
+    expectedRevision:repo.current._rev, targetReleaseId:first, ownerConfirmation:"restore-exact-revision",
+  });
+  assert.equal(repo.current.releaseId,first);
+});

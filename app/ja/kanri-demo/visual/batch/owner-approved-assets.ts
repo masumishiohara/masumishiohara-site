@@ -18,7 +18,7 @@ type ReturnedImage = {
 };
 type UploadClient = {
   assets: {
-    upload(type:"image",file:Blob,options:{filename:string}):Promise<ReturnedImage>;
+    upload(type:"image",file:Blob,options:{filename:string;timeout:number}):Promise<ReturnedImage>;
   };
 };
 function open() {
@@ -143,6 +143,7 @@ export async function uploadApprovedOriginals({
     }
     progress?.(index,keys.length,"承認済み原本をSanityへ直接送信中");
     const result=await client.assets.upload("image",a.file,{
+      timeout:120_000,
       filename:"masumi-"+key.slice(6,20)+
         (a.file.type==="image/png"?".png":
           a.file.type==="image/webp"?".webp":".jpg"),

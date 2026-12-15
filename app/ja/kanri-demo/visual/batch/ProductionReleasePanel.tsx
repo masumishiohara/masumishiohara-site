@@ -40,7 +40,7 @@ export default function ProductionReleasePanel({
 }) {
   const [gate,setGate]=useState<Gate|null>(null);
   const deploymentMatches=gate?.productionWritesEnabled===true &&
-    gate.deploymentCommit===commit;
+    /^[a-f0-9]{40}$/.test(commit) && gate.deploymentCommit===commit;
   const [map,setMap]=useState<CmsAssetMap>({});
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -72,13 +72,27 @@ export default function ProductionReleasePanel({
   useEffect(()=>{
     setDigest("");setApprovedCatalog(null);setTyped("");setConsent(false);setBackupAcknowledged(false);
   },[catalog,backedUp]);
-  async function refreshGate(){
+  async function refreshGate(receipt?: { id: string | null; rev: string }){
     const response=await fetch("/api/owner/cms/release",{cache:"no-store",credentials:"same-origin"});
     if(!response.ok)throw Error("公開ポインタを確認できません。");
     const updated=await response.json() as Gate;
-    setGate(updated);
+
     if (!updated.productionWritesEnabled || updated.deploymentCommit!==commit)
       throw Error("管理画面と公開サーバーの版が一致しません。ページを再読み込みしてください。");
+    if (receipt) {
+      if (!receipt.rev || updated.revision !== receipt.rev ||
+          updated.currentReleaseId !== receipt.id ||
+          updated.previousReleaseId !== gate?.currentReleaseId)
+        throw Error("切替後の状態を確認できません。再送せず再読み込みしてください。");
+      setGate(updated);
+      return updated;
+    }
+    if (!gate || gate.revision !== updated.revision ||
+        gate.currentReleaseId !== updated.currentReleaseId ||
+        gate.previousReleaseId !== updated.previousReleaseId) {
+      setConsent(false);setDigest("");setTyped("");setRestorePhrase("");
+      throw Error("公開状態が変わりました。ページを再読み込みし、対象版を確認してください。");
+    }
     return updated;
   }
   async function run(action:()=>Promise<void>){
@@ -136,9 +150,9 @@ export default function ProductionReleasePanel({
       });
       const body=await res.json();
       if(!res.ok)throw Error(body.error||"公開できませんでした。");
-      await refreshGate();
+      await refreshGate({id:"cms.release.v1."+digest,rev:body.pointerRevision});
       setNotice("所有者が承認した公開版へ切り替えました。作品の公開ページを確認してください。");
-      setDigest("");setTyped("");setConsent(false);
+      setDigest("");setTyped("");setConsent(false);setRestorePhrase("");
     });
   }
   async function undo(){
@@ -162,8 +176,8 @@ export default function ProductionReleasePanel({
       });
       const result=await res.json();
       if(!res.ok)throw Error(result.error||"復元できませんでした。");
-      await refreshGate();
-      setRestorePhrase("");
+      await refreshGate({id:current.previousReleaseId??null,rev:result.pointerRevision});
+      setRestorePhrase("");setDigest("");setConsent(false);setTyped("");
       setNotice("直前の公開版を復元しました。画像原本は削除していません。");
     });
   }
@@ -184,6 +198,7 @@ export default function ProductionReleasePanel({
         <>
           <p>注意：Sanity Freeは公開データセットです。<strong>画像アップロード時点で、
             公開用画像URLは第三者から参照可能になります。</strong></p>
+          <p>今回の掲載対象 {all(catalog).filter(w=>!w.hidden).length} 点 ／ 公開後の復旧先 {gate.currentReleaseId??"既存静的サイト"}</p>
           <p>未アップロードの新しい画像：{missing.length}点</p>
           <label>
             <input type="checkbox" checked={backupAcknowledged}
@@ -219,6 +234,7 @@ export default function ProductionReleasePanel({
           )}
           {gate.currentReleaseId&&(
             <div>
+              <p>復元対象 {gate.previousReleaseId??"既存静的サイト"}</p>
               <p>直前の公開版に戻す場合のみ、次の確認語を入力：直前の版へ戻す</p>
               <input aria-label="正式公開を復元する確認語" value={restorePhrase}
                 onChange={e=>setRestorePhrase(e.target.value)} />

@@ -53,6 +53,16 @@ async function verifyTarget(repository: ReleaseRepository, context: ReleaseConte
   if (!data || data._id !== id) throw Error("復元先の公開データが欠けているか一致しません。");
   openVerifiedRelease(data, context.staticImages, context.originalIds);
 }
+// A transaction can succeed even when its response or subsequent reads fail.
+// Do not retry a mutation or claim success until both documents agree.
+async function verifyCommit(repository: ReleaseRepository, context: ReleaseContext, expected: LivePointer) {
+  if (expected.releaseId) await verifyTarget(repository, context, expected.releaseId);
+  const actual = await repository.pointer();
+  checkState(actual);
+  if (!actual || actual._rev !== expected._rev || actual.releaseId !== expected.releaseId ||
+      actual.previousReleaseId !== expected.previousReleaseId)
+    throw Error("公開版の読み戻しが一致しません。再送せず公開状態を確認してください。");
+}
 export async function promoteRelease(
   repository: ReleaseRepository, context: ReleaseContext,
   request: PromotionRequest,
@@ -82,6 +92,7 @@ export async function promoteRelease(
   checkState(newPointer);
   if (newPointer.releaseId !== request.snapshot._id || newPointer.previousReleaseId !== oldReleaseId)
     throw Error("公開先のポインタを確認できませんでした。");
+  await verifyCommit(repository, context, newPointer);
   return {
     previousReleaseId: oldReleaseId,
     newReleaseId: request.snapshot._id,
@@ -114,6 +125,7 @@ export async function rollbackRelease(
   checkState(next);
   if (next.releaseId !== request.targetReleaseId || next.previousReleaseId !== current.releaseId)
     throw Error("復元後の公開版が一致しません。");
+  await verifyCommit(repository, context, next);
   return {
     oldReleaseId: current.releaseId,
     currentReleaseId: next.releaseId,
