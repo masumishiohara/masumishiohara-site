@@ -149,7 +149,8 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
   const problems = [...validation.errors, ...issues];
   const rows = query === "*" ? works : query.trim()
     ? works.filter((w) =>
-        [w.id, w.title, w.titleJa, w.filename, w.statement, w.commentJa]
+        [w.id, w.title, w.titleJa, w.filename, w.statement, w.commentJa,
+         w.fruitNameJa, w.fruitNameEn, w.cultivarNameJa, w.cultivarNameEn, w.scientificName]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase()),
@@ -1034,6 +1035,9 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
                   <th>原本</th>
                   <th>作品ID ／ 参照先</th>
                   <th>タイトル</th>
+                  <th>果物名</th>
+                  <th>品種名</th>
+                  <th>学名</th>
                   <th>キャプション・解説</th>
                   <th>代替テキスト</th>
                 </tr>
@@ -1089,6 +1093,26 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
                             <p>作品一覧の代表画像</p>
                           )}
                         </details>
+                      </td>
+                      <td><textarea aria-label={"果物名 " + w.id}
+                        value={ja ? (w.fruitNameJa ?? "") : (w.fruitNameEn ?? "")}
+                        placeholder="果物名"
+                        onChange={(e) => patch(w.id, ja ? { fruitNameJa: e.target.value } : { fruitNameEn: e.target.value })} /></td>
+                      <td><textarea aria-label={"品種名 " + w.id}
+                        value={ja ? (w.cultivarNameJa ?? "") : (w.cultivarNameEn ?? "")}
+                        placeholder="品種名未記載"
+                        onChange={(e) => patch(w.id, ja ? { cultivarNameJa: e.target.value } : { cultivarNameEn: e.target.value })} /></td>
+                      <td>
+                        <textarea aria-label={"学名 " + w.id}
+                          value={w.scientificName ?? ""} placeholder="写真集の学名"
+                          onChange={(e) => patch(w.id, { scientificName: e.target.value, scientificNameTypographicRuns: [] })} />
+                        {w.scientificName && <div style={{ fontFamily: "Georgia, serif", fontSize: 13 }}>
+                          {w.scientificNameTypographicRuns?.length &&
+                           w.scientificNameTypographicRuns.map((part) => part.text).join("") === w.scientificName
+                            ? w.scientificNameTypographicRuns.map((part, i) =>
+                              <span key={i} style={{ fontStyle: part.italic ? "italic" : "normal" }}>{part.text}</span>)
+                            : w.scientificName}
+                        </div>}
                       </td>
                       {(
                         [

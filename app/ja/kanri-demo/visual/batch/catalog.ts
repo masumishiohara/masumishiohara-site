@@ -12,6 +12,13 @@ export type Item = WorkItem & {
   alt?: string;
   altJa?: string;
   captionFor: string;
+  /** Independent metadata fields; no images or existing titles change. */
+  fruitNameJa?: string;
+  fruitNameEn?: string;
+  cultivarNameJa?: string;
+  cultivarNameEn?: string;
+  scientificName?: string;
+  scientificNameTypographicRuns?: Array<{ text: string; italic: boolean }>;
   hidden?: boolean;
   reuse?: boolean;
   filename?: string;
@@ -99,6 +106,9 @@ export function validate(c: Catalog, library: Library) {
     )
       errors.push("参照切れ " + w.id);
     if (w.captionFor !== w.id) errors.push("キャプションID不一致 " + w.id);
+    if (w.scientificNameTypographicRuns?.length &&
+        w.scientificNameTypographicRuns.map((part) => part.text).join("") !== w.scientificName)
+      errors.push("学名書体ラン不一致 " + w.id);
     if (w.hidden) continue;
     if (!w.title.trim()) errors.push("タイトル欠損 " + w.id);
     if (!w.titleJa?.trim() || !w.commentJa?.trim())
