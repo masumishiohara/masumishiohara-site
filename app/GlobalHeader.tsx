@@ -9,7 +9,7 @@ export default function GlobalHeader() {
   let languageHref = "/ja";
 
   if (isJapanese) {
-    if (pathname === "/ja/works") {
+    if (pathname === "/ja/works" || pathname === "/ja/sanity-works") {
       languageHref = "/projects/botanical-portraits";
     } else {
       languageHref = pathname.replace(/^\/ja/, "") || "/";
