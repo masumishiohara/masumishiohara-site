@@ -129,6 +129,7 @@ def review(page):
     label("一括編集データ").fill(
         "QA47-003\tThree\tThird caption\nQA47-004\tFour\tFourth caption"
     )
+    page.get_by_test_id("confirm-overwrites").check()
     click("英語の表を反映")
     expect(label("タイトル QA47-003")).to_have_value("Three")
     expect(label("キャプション QA47-004")).to_have_value("Fourth caption")

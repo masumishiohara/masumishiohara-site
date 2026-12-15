@@ -1,3 +1,5 @@
+import { scientificParts } from "./botanical";
+import type { Botanical } from "./botanical";
 import {
   workSeries,
   type WorkItem,
@@ -6,7 +8,7 @@ import {
 import originals from "./inventory.json";
 import { isValidProjectSlug } from "../../../../../lib/cms/project-identifiers";
 
-export type Item = WorkItem & {
+export type Item = WorkItem & Botanical & {
   titleJa?: string;
   commentJa?: string;
   alt?: string;
@@ -86,9 +88,15 @@ export function validate(c: Catalog, library: Library) {
   const ids = new Set<string>(),
     slugs = new Set<string>(),
     seen = new Map<string, string>();
+  const bookImages = new Set<string>();
   const captions = new Map<string, string>();
   for (const w of all(c)) {
     const current = library[w.image];
+    if (w.bookImage) {
+      const source = w.bookImage.trim().toUpperCase();
+      if (!source || bookImages.has(source)) errors.push("写真集画像IDの欠損・重複 " + w.id);
+      bookImages.add(source);
+    }
     if (ids.has(w.id) || !w.id.trim()) errors.push("作品ID重複・欠損 " + w.id);
     ids.add(w.id);
     if (
@@ -99,6 +107,8 @@ export function validate(c: Catalog, library: Library) {
     )
       errors.push("参照切れ " + w.id);
     if (w.captionFor !== w.id) errors.push("キャプションID不一致 " + w.id);
+    try { scientificParts(w.scientificName, w.scientificStyle); }
+    catch { errors.push("学名書式の不一致 " + w.id); }
     if (w.hidden) continue;
     if (!w.title.trim()) errors.push("タイトル欠損 " + w.id);
     if (!w.titleJa?.trim() || !w.commentJa?.trim())
