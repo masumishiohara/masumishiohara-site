@@ -41,10 +41,6 @@ export const ownerAuthOptions: NextAuthOptions = {
         isOwnerAuthConfigured() &&
         token.sub === OWNER_GITHUB_ID &&
         token.ownerGitHubId === OWNER_GITHUB_ID;
-      // NextAuth strips session.expires in server components. Keep the
-      // verified JWT deadline so an open tab cannot outlive its cookie.
-      if (typeof token.exp === "number")
-        Object.assign(session, { ownerExpiresAt: token.exp * 1000 });
       return session;
     },
   },

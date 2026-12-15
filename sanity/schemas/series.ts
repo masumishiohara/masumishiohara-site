@@ -41,8 +41,6 @@ export const series = defineType({
         hotspot: true,
       },
     }),
-    defineField({ name: 'slug', title: 'URL用識別子', type: 'slug' }),
-    defineField({ name: 'coverSourcePath', title: '既存代表画像（移行中）', type: 'string' }),
     defineField({
       name: 'sortOrder',
       title: '表示順',

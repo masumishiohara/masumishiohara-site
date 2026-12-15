@@ -17692,24 +17692,3 @@ body::after,
     font-size: 13px;
   }
 }
-/* Keep the language link available while reading a long collection. */
-body:has(.collectionHeader) {
-  overflow-x: clip !important;
-  overflow-y: visible !important;
-}
-.collectionHeader {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: #060504;
-}
-@media (max-width: 700px) {
-  .collectionHeader {
-    padding: 12px 16px;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .collectionHeader .museuGlobalNav { justify-content: center; }
-}

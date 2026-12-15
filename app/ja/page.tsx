@@ -1,7 +1,5 @@
-import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
-export const dynamic = "force-dynamic";
-export default async function JapaneseHomePage() {
-  return await applyApprovedPageCopy("/ja", (
+export default function JapaneseHomePage() {
+  return (
     <main className="jaPage">
       <style>{`
         .jaPage {
@@ -263,5 +261,5 @@ export default async function JapaneseHomePage() {
         </section>
       </div>
     </main>
-  ));
+  );
 }

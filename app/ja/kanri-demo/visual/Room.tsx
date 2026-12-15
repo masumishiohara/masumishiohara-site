@@ -186,7 +186,6 @@ export default function Room({ commit }: { commit: string }) {
     <main className={styles.app} lang="ja">
       <header className={styles.header}>
         <div>
-          {!compare && <a href="/ja/kanri-demo/visual/batch">作品の一括管理 →</a>}
           <h1>{compare ? "変更前後の比較" : "画像管理室"}</h1>
           <p>プレビュー専用 ・ 写真はこの端末だけで扱います。</p>
         </div>
