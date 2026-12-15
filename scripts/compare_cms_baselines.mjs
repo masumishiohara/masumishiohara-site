@@ -13,7 +13,7 @@ const reportDir=process.env.CMS_COMPARISON_DIRECTORY||"artifacts/cms-comparison"
 await mkdir(reportDir,{recursive:true});
 const live=JSON.parse(await readFile(join(liveDir,"manifest.json"),"utf8"));
 const local=JSON.parse(await readFile(join(localDir,"manifest.json"),"utf8"));
-if(live.routeCount!==local.routeCount||live.totalCaptures!==local.totalCaptures)
+if(live.totalCaptures<50||live.routeCount!==local.routeCount||live.totalCaptures!==local.totalCaptures)
   throw Error("PC/スマホで比較するページ数が一致しません。");
 const localByKey=new Map(local.evidence.map(e=>[e.variant+" "+e.route,e]));
 const browser=await chromium.launch();
@@ -23,7 +23,7 @@ let bad=0;
 try{
   for(const source of live.evidence){
     const target=localByKey.get(source.variant+" "+source.route);
-    if(!target||source.error||target.error||
+    if(!target||source.error||target.error||source.imageCount!==target.imageCount||
       source.imageFailures.length||target.imageFailures.length){
       bad++;reports.push({route:source.route,variant:source.variant,
         error:"比較対象または画像の読み込みが不完全です。"});continue;

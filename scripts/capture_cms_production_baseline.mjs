@@ -50,17 +50,27 @@ try {
         console.warn("FAILED",variant.name,route,"HTTP",response?.status());
         continue;
       }
+      // Hydration can replace lazy images after DOMContentLoaded.
+      await page.waitForFunction(()=>{
+        const images=[...document.images];
+        for(const img of images) if(img.loading==="lazy") img.loading="eager";
+        return images.every(img=>img.complete && img.naturalWidth>0);
+      },null,{timeout:40000});
       const pageInfo=await page.evaluate(async()=>{
         await document.fonts.ready;
         const imgs=[...document.images];
-        for(const img of imgs)img.loading="eager";
-        await Promise.race([
-          Promise.allSettled(imgs.map(img=>img.complete?Promise.resolve():img.decode())),
-          new Promise(resolve=>setTimeout(resolve,7500)),
-        ]);
+        await Promise.all(imgs.map(img=>img.decode()));
+        const language = document.querySelector('a.languageSwitch[href="/ja"]');
+        const bounds = language?.getBoundingClientRect();
+        const japaneseLink = bounds && {
+          text:language.textContent.trim(),
+          visible:bounds.width>0 && bounds.height>0 && bounds.left>=0 &&
+            bounds.right<=innerWidth && bounds.top>=0 && bounds.bottom<=innerHeight &&
+            getComputedStyle(language).visibility==="visible",
+        };
         const unloaded=imgs.filter(img=>!img.complete||!img.naturalWidth);
         return {
-          title:document.title,
+          title:document.title,japaneseLink,
           width:document.documentElement.scrollWidth,
           height:document.documentElement.scrollHeight,
           imageCount:imgs.length,
@@ -68,6 +78,10 @@ try {
           main:!!document.querySelector("main"),
         };
       });
+      if (pageInfo.imageFailures.length) throw Error("Incomplete photos: "+route);
+      if (variant.name==="mobile" && !route.startsWith("/ja") &&
+          (!pageInfo.japaneseLink?.visible || pageInfo.japaneseLink.text!=="日本語サイト"))
+        throw Error("日本語サイトリンクを確認できません: "+route);
       const slug=route==="/"?"home":route.slice(1).replaceAll("/","__");
       const fileName=variant.name+"__"+slug+".jpg";
       const jpeg=await page.screenshot({

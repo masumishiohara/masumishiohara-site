@@ -29,6 +29,15 @@ test("既存作品管理室に無料プランの暗号化バックアップと�
         return image?.complete && image.naturalWidth > 100;
       });
     }, titles, { timeout: 45_000 });
+    for (const frame of page.frames()) {
+      await frame.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(img => {
+          img.loading="eager";
+          return img.decode();
+        }));
+      });
+    }
   };
   await loadedWork(["ページ全体"]);
   await page.screenshot({ path: "test-results/free-cms-pc.png", fullPage: true });
@@ -363,6 +372,7 @@ test("既存系列を横断して1・10・50・100点を逆順差替、全件照
   const ids = await rows.evaluateAll(rs => rs.map(r => r.dataset.id));
   expect(new Set(ids.map(id => id.split("-")[1])).size).toBeGreaterThan(1);
   const captions = await rows.evaluateAll(rs => rs.map(r => r.querySelector('[aria-label^="キャプション"]').value));
+  let finalHashes;
   for (const count of [1,10,50,100]) {
     const expected = await page.getByLabel("一括画像").evaluate(async (input, targets) => {
       const files = new DataTransfer(), hashes = {};
@@ -391,6 +401,7 @@ test("既存系列を横断して1・10・50・100点を逆順差替、全件照
       return [r.dataset.id,sha,r.querySelector('[aria-label^="キャプション"]').value];
     })),count);
     expect(actual).toEqual(ids.slice(0,count).map((id,i)=>[id,expected[id],captions[i]]));
+    if(count===100) finalHashes=expected;
     if(count!==100) {
       await click("取り消す");
       await click("全系列の先頭100点を選択");
@@ -400,6 +411,29 @@ test("既存系列を横断して1・10・50・100点を逆順差替、全件照
   await expect(page.getByRole("status").first()).toContainText("一括保存しました");
   await page.reload();
   await expect(page.locator('tr[data-id="MS-CS-001"] img')).toHaveAttribute("src",/^blob:/);
+  const verifyAll = async () => {
+    await click("全系列の先頭100点を選択");
+    await expect(rows).toHaveCount(100);
+    const pairs = await rows.evaluateAll(rs=>Promise.all(rs.map(async row=>{
+      const data=await (await fetch(row.querySelector("img").src)).arrayBuffer();
+      const hash=await crypto.subtle.digest("SHA-256",data);
+      return [row.dataset.id,Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")];
+    })));
+    expect(pairs).toEqual(ids.map(id=>[id,finalHashes[id]]));
+  };
+  await verifyAll();
+  const phrase="synthetic-restore-100";
+  await page.getByLabel("バックアップ用パスフレーズ").fill(phrase);
+  await page.getByLabel("確認用のパスフレーズ").fill(phrase);
+  const download=page.waitForEvent("download");
+  await page.getByTestId("export-encrypted-backup").click();
+  const archive=await (await download).path();
+  await page.getByLabel("暗号化バックアップファイル").setInputFiles(archive);
+  await page.getByLabel("現在の下書きを置き換えることを確認").check();
+  await page.getByLabel("バックアップ用パスフレーズ").fill(phrase);
+  await page.getByTestId("restore-encrypted-backup").click();
+  await expect(page.getByTestId("backup-result")).toContainText("履歴を復元",{timeout:90000});
+  await verifyAll();
   await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
   await expect(page.getByRole("button",{name:"変更前後を比較"})).toBeInViewport();
   await click("変更前後を比較");
@@ -432,22 +466,24 @@ test("隔離した画像送信で全件事前検査・権限拒否・通信切�
     const hash=async (algo,file)=>Array.from(new Uint8Array(await crypto.subtle.digest(algo,await file.arrayBuffer())),
       n=>n.toString(16).padStart(2,"0")).join("");
     const library={}, works=[], calls=[];
-    for(let i=0;i<3;i++){
+    for(let i=0;i<101;i++){
       const canvas=document.createElement("canvas");
       canvas.width=12;canvas.height=16;
       const ctx=canvas.getContext("2d");
       ctx.fillStyle="rgb("+i+",10,15)";ctx.fillRect(0,0,12,16);
       const file=await new Promise(ok=>canvas.toBlob(ok));
       const image="local:"+await hash("SHA-256",file);
-      works.push({image,hidden:i===2});
+      works.push({image,hidden:i===100});
       library[image]={file,width:12,height:16};
     }
     const catalog={projects:[{works}]};
     let fault="";
-    const testClient={assets:{async upload(type,file){
+    const testClient={assets:{async upload(type,file,options){
+      if(options.timeout!==120000)throw Error("missing timeout");
+      if(fault==="timeout")throw new DOMException("timeout","TimeoutError");
       const i=works.findIndex(w=>library[w.image].file===file);
       calls.push(i);
-      if(fault==="403" || (fault==="offline" && i===1)) throw Error(fault);
+      if(fault==="403" || (fault==="offline" && i===99)) throw Error(fault);
       const sha1hash=await hash("SHA-1",file);
       return {_id:"image-"+sha1hash+"-12x16-png",_type:"sanity.imageAsset",
         mimeType:file.type,size:file.size+(fault==="mismatch"?1:0),sha1hash,
@@ -459,7 +495,7 @@ test("隔離した画像送信で全件事前検査・権限拒否・通信切�
       }catch(e){return e.message;}
     }
     const denied=await attempt(false);
-    const last=library[works[1].image], original=last.file;
+    const last=library[works[99].image], original=last.file;
     last.file=library[works[0].image].file;
     const corrupt=await attempt();
     last.file=new Blob([new Uint8Array(32*1024*1024+1)],{type:"image/png"});
@@ -468,14 +504,15 @@ test("隔離した画像送信で全件事前検査・権限拒否・通信切�
     const preflightCalls=calls.length;
     fault="403";const forbidden=await attempt();
     fault="mismatch";const wrong=await attempt();
+    fault="timeout";const timeout=await attempt();
     fault="offline";const interrupted=await attempt();
     fault="";const retry=await attempt();
-    return {denied,corrupt,oversized,preflightCalls,forbidden,wrong,interrupted,retry,calls};
+    return {denied,corrupt,oversized,preflightCalls,forbidden,wrong,timeout,interrupted,retry,calls};
   });
   expect(results).toMatchObject({denied:expect.stringContaining("承認"),
     corrupt:expect.stringContaining("SHA-256"),oversized:expect.stringContaining("上限"),
     preflightCalls:0,forbidden:"403",wrong:expect.stringContaining("一致しません"),
-    interrupted:"offline",retry:2,calls:[0,0,0,1,1]});
+    timeout:"timeout",interrupted:"offline",retry:100,calls:[0,0,...Array.from({length:100},(_,i)=>i),99]});
 });
 
 test("日英ステートメント、トップ・About・展示・Contactの本文を保存し、左右スクロールを同期",async({page})=>{
@@ -525,4 +562,22 @@ test("日英ステートメント、トップ・About・展示・Contactの本�
   await click("変更前後を比較");
   await expect(after.locator("[data-text-key][data-changed]").first()).toHaveText("端末内の本文 /ja/contact");
   await expect(before.locator("main")).not.toContainText("端末内の本文");
+});
+
+test("別タブの古い下書きは上書きせず保存失敗を表示", async ({page,context})=>{
+  const other=await context.newPage();
+  const caption=p=>p.getByLabel("キャプション MS-CS-001",{exact:true});
+  const save=p=>p.getByRole("button",{name:"一括保存",exact:true}).click();
+  for(const tab of [page,other]){
+    await tab.goto("/ja/kanri-demo/visual/batch");
+    await expect(caption(tab)).toBeEnabled();
+  }
+  await caption(page).fill("First saved version");
+  await save(page);
+  await expect(page.getByRole("status").first()).toContainText("一括保存しました");
+  await caption(other).fill("Stale version");
+  await save(other);
+  await expect(other.getByRole("status").first()).toContainText("別タブで更新済み");
+  await page.reload();
+  await expect(caption(page)).toHaveValue("First saved version");
 });
