@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Library } from "./catalog";
+import { baseline, type Library } from "./catalog";
 import type { State } from "./storage";
 import {
   BACKUP_EXTENSION, commitRestoredBackup, decryptEncryptedBackup,
@@ -60,7 +60,10 @@ export default function BackupPanel({
   async function backup() {
     await execute(async () => {
       if (passphrase !== repeat) throw Error("確認用のパスフレーズと一致しません。");
+      const initialId=crypto.randomUUID();
+      const initial={head:initialId,history:[{id:initialId,time:new Date().toISOString(),label:"初期状態",catalog:baseline}]};
       const archive = await exportEncryptedBackup(
+        !state.history.length ? initial :
         latestOnly ? { head: state.head, history: state.history.slice(0,1) } : state,
         library, passphrase, progressFor,
       );
@@ -118,7 +121,7 @@ export default function BackupPanel({
       </p>
       {dirty && <p role="alert">未保存の変更があります。先に「一括保存」を行ってください。</p>}
       {state.history.length === 0 && (
-        <p role="alert">保存された下書きがありません。先に「一括保存」を行ってください。</p>
+        <p role="alert">下書きがない場合は初期状態を暗号化して保存します。</p>
       )}
       <p>重要：ブラウザのデータ消去や端末の故障に備えて、書き出したファイルを別の保存先にも保管してください。
         パスフレーズを忘れた場合、復元できません。</p>
@@ -141,7 +144,7 @@ export default function BackupPanel({
           最新版のみ保存する（過去の履歴と確認版の指定を除外。正式公開には全履歴が必要です）
         </label>
         <button data-testid="export-encrypted-backup"
-          disabled={locked || !state.history.length || passphrase.length < 12 ||
+          disabled={locked || passphrase.length < 12 ||
             repeat.length < 12}
           onClick={backup}>{latestOnly ? "最新版と使用中の原本を暗号化して保存" : "写真原本と全履歴を暗号化して保存"}</button>
       </div>
