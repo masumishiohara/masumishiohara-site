@@ -1,0 +1,1930 @@
+[
+ {
+  "run": 1,
+  "width": 1440,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    275,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1489,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1656,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1666,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1678,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    null
+   ],
+   [
+    1745,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2459,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 1,
+  "width": 390,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    410,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1110,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1329,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1376,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1376,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    null
+   ],
+   [
+    1434,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2211,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 1,
+  "width": 1440,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    78,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    682,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    756,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    765,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    784,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ],
+   [
+    796,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1509,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 1,
+  "width": 390,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    68,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    659,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    776,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    792,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    798,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ],
+   [
+    816,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1537,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 1,
+  "width": 1440,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    79,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    735,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    928,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    945,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1004,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ],
+   [
+    1041,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1799,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 1,
+  "width": 390,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    89,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    713,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    832,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    843,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    873,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ],
+   [
+    884,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1616,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 1,
+  "width": 1440,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    142,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1033,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1194,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1210,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1212,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    1224,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1963,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 1,
+  "width": 390,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    227,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    968,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1191,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1219,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1233,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    1263,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1968,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 390,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    232,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    923,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1069,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1097,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1105,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    null
+   ],
+   [
+    1181,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1912,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 1440,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    211,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1237,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1464,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1501,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1516,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    null
+   ],
+   [
+    1606,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2327,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 390,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    177,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    974,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1019,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1053,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1058,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    null
+   ],
+   [
+    1084,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1797,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 1440,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    191,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    985,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1066,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1070,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1070,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    null
+   ],
+   [
+    1099,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1812,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 390,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    134,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    752,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    816,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    826,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    847,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ],
+   [
+    881,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1604,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 2,
+  "width": 1440,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    139,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    762,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    861,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    869,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    871,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    null
+   ],
+   [
+    932,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1649,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 390,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    153,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    905,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    980,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1010,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1022,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    1053,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1763,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 2,
+  "width": 1440,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    69,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    636,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    730,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    779,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    779,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    784,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1610,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 3,
+  "width": 1440,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    169,
+    "load",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/?_rsc=6luwu",
+    {
+     "prefetch": "1",
+     "purpose": null
+    }
+   ],
+   [
+    181,
+    "load",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/?_rsc=6luwu",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    184,
+    "load",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/?_rsc=6luwu",
+    null
+   ],
+   [
+    300,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1545,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1625,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1634,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1646,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    "net::ERR_ABORTED"
+   ],
+   [
+    1681,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2392,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 3,
+  "width": 390,
+  "source": "/projects/growth-process",
+  "target": "/projects/breeding-archive",
+  "events": [
+   [
+    215,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    839,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    965,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1001,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1003,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    "net::ERR_ABORTED"
+   ],
+   [
+    1055,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1801,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/breeding-archive?_rsc=11neh",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/breeding-archive",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 3,
+  "width": 1440,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    467,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1095,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1292,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1292,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1325,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ],
+   [
+    1438,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2172,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 3,
+  "width": 390,
+  "source": "/projects/breeding-archive",
+  "target": "/projects/sculptural-fruit",
+  "events": [
+   [
+    145,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    1000,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    1206,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1228,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1250,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ],
+   [
+    1310,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    2058,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/sculptural-fruit?_rsc=1igk1",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/sculptural-fruit",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 3,
+  "width": 1440,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    207,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    848,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    974,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    996,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1007,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    null
+   ],
+   [
+    1042,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1754,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 3,
+  "width": 390,
+  "source": "/projects/sculptural-fruit",
+  "target": "/projects/vellum-prints",
+  "events": [
+   [
+    78,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    696,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    890,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    900,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    935,
+    "click",
+    "failed",
+    "fetch",
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ],
+   [
+    968,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1712,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [
+   [
+    "http://127.0.0.1:3432/projects/vellum-prints?_rsc=1pxp5",
+    "net::ERR_ABORTED"
+   ]
+  ],
+  "actual": "/projects/vellum-prints",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": false
+ },
+ {
+  "run": 3,
+  "width": 1440,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    97,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    831,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    993,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1010,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1033,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    1068,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1789,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ },
+ {
+  "run": 3,
+  "width": 390,
+  "source": "/projects/vellum-prints",
+  "target": "/projects/botanical-portraits",
+  "events": [
+   [
+    121,
+    "hover",
+    "hover",
+    null,
+    null,
+    null
+   ],
+   [
+    926,
+    "click",
+    "click",
+    null,
+    null,
+    null
+   ],
+   [
+    990,
+    "click",
+    "begin",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    {
+     "prefetch": null,
+     "purpose": null
+    }
+   ],
+   [
+    1028,
+    "click",
+    "response",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    [
+     200,
+     "text/x-component"
+    ]
+   ],
+   [
+    1034,
+    "click",
+    "finished",
+    "fetch",
+    "http://127.0.0.1:3432/projects/botanical-portraits?_rsc=1u721",
+    null
+   ],
+   [
+    1093,
+    "click",
+    "url-changed",
+    null,
+    null,
+    null
+   ],
+   [
+    1801,
+    "click",
+    "settled",
+    null,
+    null,
+    null
+   ]
+  ],
+  "errors": [],
+  "broken": [],
+  "aborted": [],
+  "actual": "/projects/botanical-portraits",
+  "baseTextEqual": true,
+  "linksOK": true,
+  "strictPass": true
+ }
+]

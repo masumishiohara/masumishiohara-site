@@ -1,0 +1,162 @@
+[
+ {
+  "route": "/",
+  "width": 1440,
+  "expected": "/ja",
+  "before": "en",
+  "text": "日本語サイト",
+  "destination": "/ja",
+  "after": "ja",
+  "ok": true
+ },
+ {
+  "route": "/",
+  "width": 390,
+  "expected": "/ja",
+  "before": "en",
+  "text": "日本語サイト",
+  "destination": "/ja",
+  "after": "ja",
+  "ok": true
+ },
+ {
+  "route": "/ja",
+  "width": 1440,
+  "expected": "/",
+  "before": "ja",
+  "text": "English",
+  "destination": "/",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja",
+  "width": 390,
+  "expected": "/",
+  "before": "ja",
+  "text": "English",
+  "destination": "/",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/works",
+  "width": 1440,
+  "expected": "/projects/botanical-portraits",
+  "before": "ja",
+  "text": "English",
+  "destination": "/projects/botanical-portraits",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/works",
+  "width": 390,
+  "expected": "/projects/botanical-portraits",
+  "before": "ja",
+  "text": "English",
+  "destination": "/projects/botanical-portraits",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/sanity-works",
+  "width": 1440,
+  "expected": "/projects/botanical-portraits",
+  "before": "ja",
+  "text": "English",
+  "destination": "/projects/botanical-portraits",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/sanity-works",
+  "width": 390,
+  "expected": "/projects/botanical-portraits",
+  "before": "ja",
+  "text": "English",
+  "destination": "/projects/botanical-portraits",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/contact",
+  "width": 1440,
+  "expected": "/contact",
+  "before": "ja",
+  "text": "English",
+  "destination": "/contact",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/contact",
+  "width": 390,
+  "expected": "/contact",
+  "before": "ja",
+  "text": "English",
+  "destination": "/contact",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/about",
+  "width": 1440,
+  "expected": "/about",
+  "before": "ja",
+  "text": "English",
+  "destination": "/about",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/about",
+  "width": 390,
+  "expected": "/about",
+  "before": "ja",
+  "text": "English",
+  "destination": "/about",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/exhibitions",
+  "width": 1440,
+  "expected": "/exhibitions",
+  "before": "ja",
+  "text": "English",
+  "destination": "/exhibitions",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/ja/exhibitions",
+  "width": 390,
+  "expected": "/exhibitions",
+  "before": "ja",
+  "text": "English",
+  "destination": "/exhibitions",
+  "after": "en",
+  "ok": true
+ },
+ {
+  "route": "/works/canvas-botanical-studies",
+  "width": 390,
+  "expected": "/ja",
+  "before": "en",
+  "text": "日本語サイト",
+  "destination": "/ja",
+  "after": "ja",
+  "ok": true
+ },
+ {
+  "route": "/works/canvas-botanical-studies",
+  "width": 1440,
+  "expected": "/ja",
+  "before": "en",
+  "text": "日本語サイト",
+  "destination": "/ja",
+  "after": "ja",
+  "ok": true
+ }
+]

@@ -1,0 +1,14 @@
+[
+  [
+    "https://www.masumishiohara.com/ja",
+    "Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://www.masumishiohara.com/ja"
+  ],
+  [
+    "https://masumishiohara-site-n45uzv9tk-masumishioharas-projects.vercel.app/ja",
+    "Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://masumishiohara-site-n45uzv9tk-masumishioharas-projects.vercel.app/ja"
+  ],
+  [
+    "https://masumishiohara-site-kdrzdzr49-masumishioharas-projects.vercel.app/ja",
+    "Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://masumishiohara-site-kdrzdzr49-masumishioharas-projects.vercel.app/ja"
+  ]
+]

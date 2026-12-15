@@ -1,0 +1,62 @@
+[
+  {
+    "route": "/ja",
+    "decoded_quotes_in_style_only": false,
+    "react": [
+      "418",
+      "423",
+      "425"
+    ],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  },
+  {
+    "route": "/ja",
+    "decoded_quotes_in_style_only": true,
+    "react": [],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  },
+  {
+    "route": "/projects/botanical-portraits",
+    "decoded_quotes_in_style_only": false,
+    "react": [
+      "418",
+      "423",
+      "425"
+    ],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  },
+  {
+    "route": "/projects/botanical-portraits",
+    "decoded_quotes_in_style_only": true,
+    "react": [],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  },
+  {
+    "route": "/works/canvas-botanical-studies",
+    "decoded_quotes_in_style_only": false,
+    "react": [
+      "418",
+      "423",
+      "425"
+    ],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  },
+  {
+    "route": "/works/canvas-botanical-studies",
+    "decoded_quotes_in_style_only": true,
+    "react": [],
+    "unavailable": [
+      "/38acb1c57b6df60f/script.js"
+    ]
+  }
+]
