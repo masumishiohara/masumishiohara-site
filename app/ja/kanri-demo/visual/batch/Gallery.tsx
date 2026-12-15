@@ -35,6 +35,7 @@ import Preview from "./Preview";
 import FreePublishPanel from "./FreePublishPanel";
 import BackupPanel from "./BackupPanel";
 import styles from "./batch.module.css";
+import { parseBookMetadata, type BookMetadataPackage } from "./book-metadata-import";
 import { isValidNewProjectCode } from "../../../../../lib/cms/project-identifiers";
 
 type Session = { data: Catalog; label: string };
@@ -111,6 +112,10 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
   const [slug, go] = useState(baseline.projects[0].slug);
   const [dest, to] = useState(baseline.projects[1].slug);
   const [tableInput, paste] = useState("");
+  const [bookMetadata, setBookMetadata] = useState<BookMetadataPackage | null>(null);
+  const [bookImportError, setBookImportError] = useState("");
+  const [bookImagesAccepted, setBookImagesAccepted] = useState(false);
+  const [bookReplaceCaptions, setBookReplaceCaptions] = useState(false);
   const [query, search] = useState("");
   const [scope, setScope] = useState("page");
   const [path, view] = useState(pathOf(slug));
@@ -149,7 +154,8 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
   const problems = [...validation.errors, ...issues];
   const rows = query === "*" ? works : query.trim()
     ? works.filter((w) =>
-        [w.id, w.title, w.titleJa, w.filename, w.statement, w.commentJa]
+        [w.id, w.title, w.titleJa, w.filename, w.statement, w.commentJa,
+         w.fruitNameJa, w.fruitNameEn, w.cultivarNameJa, w.cultivarNameEn, w.scientificName]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase()),
@@ -353,6 +359,57 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
       }
     });
     paste("");
+  }
+  async function loadBookMetadata(file: File) {
+    setBookMetadata(null);
+    setBookImagesAccepted(false);
+    setBookReplaceCaptions(false);
+    try {
+      const data = parseBookMetadata(JSON.parse(await file.text()));
+      const missing = data.records.filter((r) =>
+        r.cms_work_id_candidate && !lookup.has(r.cms_work_id_candidate));
+      if (missing.length) throw Error("管理室にない作品IDがあります: " +
+        missing.map((r) => r.cms_work_id_candidate).join(", "));
+      setBookMetadata(data);
+      setBookImportError("");
+      tell("第1便4項目の候補を読み込みました。写真と品種を確認してください。");
+    } catch (error) {
+      setBookImportError(error instanceof Error ? error.message : "JSONを読み込めません。");
+    }
+  }
+  function importBookMetadata() {
+    if (!bookMetadata || !bookImagesAccepted || busy || failed.length ||
+      !db.head || db.head !== lastBackupHead) return;
+    const candidates = bookMetadata.records.filter((r) => r.cms_work_id_candidate);
+    const ids = new Set(candidates.map((r) => r.cms_work_id_candidate));
+    if (ids.size !== candidates.length || candidates.some((r) =>
+      !r.cms_work_id_candidate || !lookup.has(r.cms_work_id_candidate))) {
+      setBookImportError("作品IDが不一致のため一括登録を中止しました。");
+      return;
+    }
+    update("写真集4項目の非公開下書き " + candidates.length + "件", (c) => {
+      const targets = byId(c);
+      for (const r of candidates) {
+        const work = targets.get(r.cms_work_id_candidate!)!;
+        work.fruitNameJa = r.fruit_name_ja;
+        work.fruitNameEn = r.fruit_name_en;
+        work.cultivarNameJa = r.cultivar_name_ja;
+        work.cultivarNameEn = r.cultivar_name_en;
+        work.scientificName = r.scientific_name_exactly_as_book;
+        work.scientificNameTypographicRuns = r.scientific_name_typographic_runs;
+        if (bookReplaceCaptions) {
+          work.commentJa = r.caption_ja;
+          work.statement = r.caption_en;
+        } else {
+          if (!work.commentJa?.trim()) work.commentJa = r.caption_ja;
+          if (!work.statement?.trim()) work.statement = r.caption_en;
+        }
+      }
+    });
+    setBookMetadata(null);
+    setBookImagesAccepted(false);
+    setBookReplaceCaptions(false);
+    tell("4項目を非公開下書きへ反映しました。一括保存してください。本番サイトは未変更です。");
   }
   function projectPatch(values: Partial<Project>) {
     update("系列情報", (c) =>
@@ -946,6 +1003,49 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
               {translateHeading}の表を反映
             </button>
           </details>
+          <details>
+            <summary>果物名・品種名・学名・キャプション（日英）の一括登録</summary>
+            <p>既存の作品写真・作品ID・掲載順・タイトルは一切変更しません。下部の暗号化バックアップを必ず先に書き出してください。</p>
+            <label>4項目登録用JSON
+              <input type="file" accept=".json,application/json"
+                aria-label="4項目一括登録JSON"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void loadBookMetadata(file);
+                }} />
+            </label>
+            {bookImportError && <p role="alert">{bookImportError}</p>}
+            {bookMetadata && <>
+              <p>全 {bookMetadata.records.length} 件 ／ 照合候補 {bookMetadata.records.filter((r) => r.cms_work_id_candidate).length} 件 ／ 未照合 {bookMetadata.records.filter((r) => !r.cms_work_id_candidate).length} 件</p>
+              <p>候補の写真・果物名・品種名・学名・説明を照合してください。未照合は反映しません。</p>
+              <div style={{ maxHeight: 390, overflowY: "auto" }}>
+                {bookMetadata.records.map((r) => <div key={r.book_image} style={{ display: "flex", gap: 12, padding: 8, borderBottom: "1px solid #ccc" }}>
+                  {r.cms_work_id_candidate && lookup.has(r.cms_work_id_candidate) &&
+                    <img width={100} style={{ objectFit: "contain" }} alt={r.cms_work_id_candidate}
+                      src={urls[lookup.get(r.cms_work_id_candidate)!.image] ?? lookup.get(r.cms_work_id_candidate)!.image} />}
+                  <div>
+                    <b>{r.book_image} → {r.cms_work_id_candidate || "未照合（登録しない）"}</b>
+                    <div>{r.fruit_name_ja} / {r.cultivar_name_ja || "品種名未記載"}</div>
+                    <div>{r.scientific_name_exactly_as_book}</div>
+                    <small>{r.caption_ja.slice(0, 85)}…</small>
+                  </div>
+                </div>)}
+              </div>
+              <label><input type="checkbox" checked={bookImagesAccepted}
+                onChange={(e) => setBookImagesAccepted(e.target.checked)} />
+                掲載画像と候補IDの対応を確認し、一括下書き登録を承認する</label>
+              <label><input type="checkbox" checked={bookReplaceCaptions}
+                onChange={(e) => setBookReplaceCaptions(e.target.checked)} />
+                既存の日英キャプションを新しい原稿で上書きすることを別途承認する</label>
+              <button data-testid="book-metadata-import" onClick={importBookMetadata}
+                disabled={!bookImagesAccepted || !db.head || db.head !== lastBackupHead}>
+                4項目を非公開下書きへ反映する
+              </button>
+              {(!db.head || db.head !== lastBackupHead) &&
+                <p>反映には、既存下書きの一括保存と暗号化バックアップの書き出しが必要です。</p>}
+            </>}
+          </details>
           <div className={styles.toolbar}>
             <input
               type="search"
@@ -1034,6 +1134,9 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
                   <th>原本</th>
                   <th>作品ID ／ 参照先</th>
                   <th>タイトル</th>
+                  <th>果物名</th>
+                  <th>品種名</th>
+                  <th>学名</th>
                   <th>キャプション・解説</th>
                   <th>代替テキスト</th>
                 </tr>
@@ -1089,6 +1192,26 @@ function Editor({ commit, localMode, oauth }: { commit: string; localMode: boole
                             <p>作品一覧の代表画像</p>
                           )}
                         </details>
+                      </td>
+                      <td><textarea aria-label={"果物名 " + w.id}
+                        value={ja ? (w.fruitNameJa ?? "") : (w.fruitNameEn ?? "")}
+                        placeholder="果物名"
+                        onChange={(e) => patch(w.id, ja ? { fruitNameJa: e.target.value } : { fruitNameEn: e.target.value })} /></td>
+                      <td><textarea aria-label={"品種名 " + w.id}
+                        value={ja ? (w.cultivarNameJa ?? "") : (w.cultivarNameEn ?? "")}
+                        placeholder="品種名未記載"
+                        onChange={(e) => patch(w.id, ja ? { cultivarNameJa: e.target.value } : { cultivarNameEn: e.target.value })} /></td>
+                      <td>
+                        <textarea aria-label={"学名 " + w.id}
+                          value={w.scientificName ?? ""} placeholder="写真集の学名"
+                          onChange={(e) => patch(w.id, { scientificName: e.target.value, scientificNameTypographicRuns: [] })} />
+                        {w.scientificName && <div style={{ fontFamily: "Georgia, serif", fontSize: 13 }}>
+                          {w.scientificNameTypographicRuns?.length &&
+                           w.scientificNameTypographicRuns.map((part) => part.text).join("") === w.scientificName
+                            ? w.scientificNameTypographicRuns.map((part, i) =>
+                              <span key={i} style={{ fontStyle: part.italic ? "italic" : "normal" }}>{part.text}</span>)
+                            : w.scientificName}
+                        </div>}
                       </td>
                       {(
                         [
