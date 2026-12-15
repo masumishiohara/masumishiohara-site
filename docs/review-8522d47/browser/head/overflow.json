@@ -1,0 +1,48 @@
+{
+  "/rooms": [
+    [
+      "DIV",
+      "museumSequenceLine",
+      " object",
+      385.96875,
+      431.140625,
+      920.5
+    ]
+  ],
+  "/conversations": [
+    [
+      "DIV",
+      "museumInstitutionBarRight",
+      "Institutional Dialogue",
+      358.28125,
+      443.015625,
+      259.5
+    ],
+    [
+      "DIV",
+      "museumInstitutionBarRight",
+      "Institutional Dialogue",
+      358.28125,
+      417.34375,
+      270.5
+    ]
+  ],
+  "/publications": [
+    [
+      "DIV",
+      "museumInstitutionBarRight",
+      "Institutional Publications",
+      344.359375,
+      429.09375,
+      259.5
+    ],
+    [
+      "DIV",
+      "museumInstitutionBarRight",
+      "Institutional Publications",
+      344.359375,
+      427.40625,
+      270.5
+    ]
+  ]
+}

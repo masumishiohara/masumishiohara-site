@@ -1,0 +1,30 @@
+
+
+@media (max-width: 700px) {
+  .museumInstitutionBar {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .museumInstitutionBarLeft {
+    gap: 2vw;
+  }
+
+  .museumSequenceLine {
+    gap: 1vw;
+  }
+
+  .museumSequenceLine span {
+    width: min(5vw, 40px);
+  }
+
+  .museumSequenceLine span::before {
+    margin: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .museumHero h1 {
+    font-size: min(88px, 24vw) !important;
+  }
+}

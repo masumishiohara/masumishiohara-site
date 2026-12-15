@@ -1,0 +1,180 @@
+{
+  "base": {
+    "redirect_checks": 34,
+    "redirect_errors": [],
+    "1": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98,
+        "wrongLang": 12,
+        "react": 28,
+        "width": 3
+      },
+      "issues": {
+        "wrongLang": [
+          "/ja",
+          "/ja/about",
+          "/ja/contact",
+          "/ja/exhibitions",
+          "/ja/sanity-works",
+          "/ja/works"
+        ],
+        "react": [
+          "/ja",
+          "/projects/botanical-portraits",
+          "/works/antique-botanical-studies",
+          "/works/black-ground-botanical-works",
+          "/works/canvas-botanical-studies",
+          "/works/color-object-works",
+          "/works/cultivated-fruit-compositions",
+          "/works/growth-process",
+          "/works/improvisations-of-a-fruit-breeder",
+          "/works/monochrome-object-works",
+          "/works/portraits-composite-forms",
+          "/works/portraits-single-variety",
+          "/works/selection-studies",
+          "/works/vellum-fruit-studies"
+        ],
+        "width": [
+          "/conversations",
+          "/publications",
+          "/rooms"
+        ]
+      }
+    },
+    "2": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98,
+        "wrongLang": 12,
+        "react": 28
+      },
+      "issues": {
+        "wrongLang": [
+          "/ja",
+          "/ja/about",
+          "/ja/contact",
+          "/ja/exhibitions",
+          "/ja/sanity-works",
+          "/ja/works"
+        ],
+        "react": [
+          "/ja",
+          "/projects/botanical-portraits",
+          "/works/antique-botanical-studies",
+          "/works/black-ground-botanical-works",
+          "/works/canvas-botanical-studies",
+          "/works/color-object-works",
+          "/works/cultivated-fruit-compositions",
+          "/works/growth-process",
+          "/works/improvisations-of-a-fruit-breeder",
+          "/works/monochrome-object-works",
+          "/works/portraits-composite-forms",
+          "/works/portraits-single-variety",
+          "/works/selection-studies",
+          "/works/vellum-fruit-studies"
+        ]
+      }
+    },
+    "3": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98,
+        "wrongLang": 12,
+        "react": 28
+      },
+      "issues": {
+        "wrongLang": [
+          "/ja",
+          "/ja/about",
+          "/ja/contact",
+          "/ja/exhibitions",
+          "/ja/sanity-works",
+          "/ja/works"
+        ],
+        "react": [
+          "/ja",
+          "/projects/botanical-portraits",
+          "/works/antique-botanical-studies",
+          "/works/black-ground-botanical-works",
+          "/works/canvas-botanical-studies",
+          "/works/color-object-works",
+          "/works/cultivated-fruit-compositions",
+          "/works/growth-process",
+          "/works/improvisations-of-a-fruit-breeder",
+          "/works/monochrome-object-works",
+          "/works/portraits-composite-forms",
+          "/works/portraits-single-variety",
+          "/works/selection-studies",
+          "/works/vellum-fruit-studies"
+        ]
+      }
+    }
+  },
+  "head": {
+    "redirect_checks": 34,
+    "redirect_errors": [],
+    "1": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98,
+        "width": 3
+      },
+      "issues": {
+        "width": [
+          "/conversations",
+          "/publications",
+          "/rooms"
+        ]
+      }
+    },
+    "2": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98
+      },
+      "issues": {}
+    },
+    "3": {
+      "counts": {
+        "screens": 98,
+        "images": 1038,
+        "200": 98,
+        "gallery_references": 356,
+        "console": 98,
+        "analytics": 98
+      },
+      "issues": {}
+    }
+  },
+  "comparison": {
+    "count": 98,
+    "text": 98,
+    "images": 98,
+    "layout": 86,
+    "links": 98,
+    "lang": 86,
+    "switch": 98,
+    "jpeg": 51
+  }
+}
