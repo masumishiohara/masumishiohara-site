@@ -1,14 +1,34 @@
 # 作品管理室の公開工程表
 
-PR #50 / Issue #51。先行工程の未確認事項は次の検証でも追跡する。承認AとBは独立。
+[Draft PR #50](https://github.com/masumishiohara/masumishiohara-site/pull/50) / [Issue #51](https://github.com/masumishiohara/masumishiohara-site/issues/51) ／ 2026-12-15。最新の実行結果は両方のHEAD別コメントに記録する。
 
 |Phase|Requirement|Current State|Blocker|Files|Implementation|Tests|Evidence|Status|Commit|Next Action|
 |---|---|---|---|---|---|---|---|---|---|---|
-|1|回帰・SHA|既存CI 3件成功|再現確認|tests|HEAD照合|Actions|49421664541 / 49421664405 / 49421664310|検証中|731f06d|型・ビルド・ブラウザ|
-|2|所有者認証|OAuthあり|実環境未導入|app|調査中|隔離|未取得|未着手|—|ログアウト確認|
-|3|100点編集|既存エディタ|ID対応確認|app|調査中|一括|未取得|未着手|—|再読込|
-|4|非公開保存|端末内|競合確認|app|調査中|復元|未取得|未着手|—|失敗試験|
-|5|公開と復旧|無効|障害時の動作|lib|調査中|隔離|未取得|未着手|—|故障注入|
-|6|画面・性能|既存比較あり|再計測|scripts|調査中|50画面|未取得|未着手|—|差分確認|
+|1|回帰・SHA|開始時CI 3件成功|新HEADのCI照合|tests/cms_release*.mjs|公開と復元でSHAなし・不一致拒否を再検証|型検査・単体34件|49421664541 / 49421664405 / 49421664310|検証中|731f06d / 0ff60e7|下記CI判定|
+|2|所有者認証|ブラウザから一括管理へ復帰|本番OAuthは導入後|lib/owner-auth.ts、require-editor.ts、batch/page.tsx、Gallery.tsx|JWT期限・CSRF付きログアウト・他タブロック|ローカル5件、隔離JWT・別ID・期限・API|scripts/check-owner-oauth.mjs|完了|28a0cb6|本番設定のみ別確認|
+|3|100点編集|既存UIを維持|再読込で表示が50件に戻る|tests/cms_stage_browser.spec.mjs|100件の再選択・全IDと原本SHA比較を追加|1・10・50・100点、日英8ページ・新規100点|再試験5件成功|完了|8f2be86|CIで復元後の照合を確認|
+|4|非公開保存|IndexedDBと暗号化ファイル|自動同期なし|BackupPanel.tsx、encrypted-backup.ts、Gallery.tsx|処理中ロック、履歴上限と復号条件の統一、最新版のみの救出|300世代、99点目で復元中断、再試行、競合、改ざん|scripts/measure-cms.mjs|完了|28a0cb6 / 8f2be86|全履歴バックアップの結果確認|
+|5|原子的公開と復旧|実書込無効|実CORSと公開後の照合は未実施|release-service.ts、ProductionReleasePanel.tsx、owner-approved-assets.ts|再読込と旧版照合、承認失効、アップロード時間制限|同時要求、古い版、通信断、99点送信後の中断、再開、読戻し・復旧失敗|tests/cms_release.test.mjs、Chromium|検証中|0ff60e7 / 8f2be86|実アセット送信前に承認Bが必要|
+|6|画面・性能|端末内50画面、合成最大1000点|本番比較はActions|scripts/capture_cms_production_baseline.mjs、compare_cms_baselines.mjs、measure-cms.mjs|画像デコード、枚数確認、スマホ日本語リンク、計測追加|下表・12系列178原本検証|cms-free-private-backup-evidence|検証中|28a0cb6 / 8f2be86|CI比較と証跡を確認|
 |7|導入A|未導入|1–6と個別承認|Vercel|なし|未実施|—|未着手|—|書込無効を維持|
 |8|作品公開B|停止|個別内容の承認|Sanity|なし|未実施|—|未着手|—|送信禁止|
+
+## 端末内の実測
+
+Chromium 156、32×32合成PNG、1世代、時間はms、メモリは復元直後のJSヒープMiB。読込はIndexedDB、選択は100 IDの集合生成。写真のデコードや画面描画、大容量実写真での最大メモリを表す値ではない。全点で復元したIDとSHA-256を再照合した。
+
+|点数|読込|選択|保存|暗号化|復号・保存・再読込|ヒープ|
+|---:|---:|---:|---:|---:|---:|---:|
+|178|51.6|0.1|68|419.4|728.5|4.40|
+|278|11.7|0.3|50.1|372.8|438.6|5.47|
+|500|47.1|0.2|81.3|944.9|1228.7|7.70|
+|1000|28.4|0.1|119.3|774.6|1423.7|10.26|
+
+復元時に参照配列の反復検索をSetに変更。1000点の初回は復元1852ms、11.57MiB。並行処理の負荷が違うため改善率は未確定。実写真178点を含むバックアップ試験は別途実施した。
+
+## CI判定と再開
+
+1. PRのheadRefOidを再取得し、同一SHAのCMS、Portfolio、Windowsの全結果を確認。ActionsのCMS成果物で cms-comparison/report.json の50件、画像欠損、管理画面、性能表を確認する。失敗時はログとtrace.zipから再現する。
+2. 開発端末では公開ドメインへのトンネルとSanityの名前解決が失敗した。暫定ビルドは作業用コピーで /sanity-test と /ja/sanity-works の取得時期のみリクエスト時へ変更。リポジトリの両ページは無変更。正式判定にはActionsの通常ビルドを使用する。
+3. Aの前に対象SHA、Vercelプロジェクト、現在の正常なデプロイID、OAuth設定の有無、画面証跡を確認。最初は CMS_SITE_RELEASE_SOURCE=static、CMS_SANITY_RELEASE_WRITES=disabled、NEXT_PUBLIC_CMS_SANITY_DIRECT_ASSETS=disabled で専用書込トークンを渡さない。障害時は記録した旧デプロイへ戻す。
+4. Bの前に対象版の全作品・日英差分・順番・画像ハッシュ・復旧先を所有者が確認する。公開アセット転送自体が公開行為になる。専用の承認がない限り転送しない。切替後に応答不明なら再送を止め、現在と直前のID・revisionを再取得する。承認済みの直前版への復元はSanityポインタのみを変更し、公開URLの作品を再照合する。Vercelの復旧では公開アセットは非公開にならない。
