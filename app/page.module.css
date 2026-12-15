@@ -62,7 +62,7 @@
 .homePage h1 {
   max-width: 1040px;
   margin-bottom: 34px;
-  font-size: clamp(46px, 6.4vw, 100px);
+  font-size: clamp(58px, 9.6vw, 148px);
 }
 
 .homePage h2 {
@@ -629,7 +629,7 @@
   .pressPage h1,
   .processPage h1,
   .notFoundPage h1 {
-    font-size: clamp(38px, 11vw, 64px);
+    font-size: clamp(44px, 13vw, 72px);
     line-height: 1.02;
     letter-spacing: -0.038em;
   }

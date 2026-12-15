@@ -24,7 +24,6 @@ const quietSeries = workSeries.slice(6, 12);
 const heroImage = primarySeries?.heroImage ? `${siteUrl}${primarySeries.heroImage}` : undefined;
 
 export const metadata: Metadata = {
-  other: { google: "notranslate" },
   title: "Masumi Shiohara | Cultivated Botanical Works",
   description:
     "An elegant series-based portfolio of botanical works by Masumi Shiohara, made for curatorial, editorial, acquisition, publication, and maison-level review.",
@@ -75,7 +74,7 @@ export default async function Home() {
   const featuredSeries = publishedSeries.slice(0, 6);
   const quietSeries = publishedSeries.slice(6);
   return await applyApprovedPageCopy("/", (
-    <main translate="no" lang="en" className={styles.homePage}>
+    <main className={styles.homePage}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

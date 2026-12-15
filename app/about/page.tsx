@@ -9,7 +9,6 @@ const imageSeries =
 const ogImage = imageSeries?.heroImage ? `${siteUrl}${imageSeries.heroImage}` : undefined;
 
 export const metadata: Metadata = {
-  other: { google: "notranslate" },
   title: "About | Masumi Shiohara",
   description:
     "Artist statement and profile for Masumi Shiohara, whose practice centers on cultivated fruit, botanical forms, photography, object making, material memory, and refined editorial viewing.",
@@ -76,7 +75,7 @@ const jsonLd = {
 export const dynamic = "force-dynamic";
 export default async function AboutPage() {
   return await applyApprovedPageCopy("/about", (
-    <main translate="no" lang="en" className={styles.aboutPage}>
+    <main className={styles.aboutPage}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

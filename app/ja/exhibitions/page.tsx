@@ -72,7 +72,7 @@ const cvBlocks = [
 export const dynamic = "force-dynamic";
 export default async function ExhibitionsPage() {
   return await applyApprovedPageCopy("/ja/exhibitions", (
-    <main lang="ja" translate="no" className={styles.exhibitionsPage}>
+    <main className={styles.exhibitionsPage}>
       <section className={styles.intro} aria-labelledby="exhibitions-title">
         <p className={styles.eyebrow}>
           展示・アーカイブ / MASUMI SHIOHARA

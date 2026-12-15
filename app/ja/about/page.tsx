@@ -75,7 +75,7 @@ const jsonLd = {
 export const dynamic = "force-dynamic";
 export default async function AboutPage() {
   return await applyApprovedPageCopy("/ja/about", (
-    <main lang="ja" translate="no" className={styles.aboutPage}>
+    <main className={styles.aboutPage}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

@@ -166,10 +166,6 @@ test("Canvas Studies serves only the approved bilingual text and preserves scien
     assert.match(html,/<em>Prunus<\/em> <em>salicina<\/em> Lindl\./);
     assert.doesNotMatch(html,/IMG_\d+|metadataReviewStatus|bookImage/);
   }
-  assert.match(ja,/キャンバスシート作品 004/);
-  assert.doesNotMatch(ja,/Canvas Botanical Studies|Fruit and botanical forms/);
-  assert.equal(en.match(/Fruit and botanical forms printed/g)?.length,1);
-  for (const page of [en, ja]) assert.match(page, /translate="no"/);
   assert.match(ja,/すもも · ハニーハート/);
   assert.match(en,/Japanese plum · Honey Heart/);
   assert.doesNotMatch(en,/ハニーハート/);

@@ -1,9 +1,8 @@
 import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
-export const metadata = { title: "塩原真澄｜果実と植物の写真作品" };
 export const dynamic = "force-dynamic";
 export default async function JapaneseHomePage() {
   return await applyApprovedPageCopy("/ja", (
-    <main className="jaPage" lang="ja" translate="no">
+    <main className="jaPage">
       <style>{`
         .jaPage {
           min-height: 100vh;
@@ -13,10 +12,10 @@ export default async function JapaneseHomePage() {
           color: rgb(239, 231, 216);
           padding: 96px 7vw 120px;
           font-family:
-            Hiragino Mincho ProN,
-            Yu Mincho,
-            YuMincho,
-            Noto Serif JP,
+            "Hiragino Mincho ProN",
+            "Yu Mincho",
+            "YuMincho",
+            "Noto Serif JP",
             serif;
         }
 
@@ -46,14 +45,14 @@ export default async function JapaneseHomePage() {
         .jaKicker {
           color: rgb(201, 168, 106);
           font-size: 12px;
-          letter-spacing: 0.15em;
+          letter-spacing: 0.22em;
           margin-bottom: 28px;
         }
 
         .jaTitle {
-          max-width: 1120px;
-          font-size: clamp(20px, 6.45vw, 76px);
-          line-height: 1.35;
+          max-width: 900px;
+          font-size: clamp(44px, 8vw, 112px);
+          line-height: 1.05;
           font-weight: 400;
           letter-spacing: -0.05em;
           margin: 0 0 36px;
@@ -99,9 +98,8 @@ export default async function JapaneseHomePage() {
 
         .jaSection h2 {
           margin: 0;
-          font-size: clamp(24px, 3vw, 40px);
-          line-height: 1.5;
-          text-wrap: balance;
+          font-size: clamp(28px, 4vw, 56px);
+          line-height: 1.15;
           font-weight: 400;
           letter-spacing: -0.04em;
         }
@@ -148,9 +146,8 @@ export default async function JapaneseHomePage() {
 
         .jaContact h2 {
           margin: 0 0 24px;
-          font-size: clamp(24px, 4vw, 48px);
-          line-height: 1.45;
-          text-wrap: balance;
+          font-size: clamp(34px, 5vw, 72px);
+          line-height: 1.12;
           font-weight: 400;
           letter-spacing: -0.05em;
         }
@@ -162,7 +159,7 @@ export default async function JapaneseHomePage() {
 
         @media (max-width: 760px) {
           .jaPage {
-            padding: 50px 20px 90px;
+            padding: 72px 24px 90px;
           }
 
           .jaHeader {
@@ -196,7 +193,9 @@ export default async function JapaneseHomePage() {
   </div>
 
   <h1 className="jaTitle">
-    栽培の現場から生まれる、<br />果実と植物の写真作品。
+    栽培の現場から生まれる、
+    <br />
+    果実と植物の写真作品。
   </h1>
 
   <p className="jaLead">

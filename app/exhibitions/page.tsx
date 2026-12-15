@@ -5,7 +5,6 @@ import styles from "./exhibitions.module.css";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.masumishiohara.com";
 
 export const metadata: Metadata = {
-  other: { google: "notranslate" },
   title: "Exhibitions and Archive | Masumi Shiohara",
   description:
     "Exhibitions, project records, selected CV, publications, and archive notes for Masumi Shiohara's botanical works.",
@@ -72,7 +71,7 @@ const cvBlocks = [
 export const dynamic = "force-dynamic";
 export default async function ExhibitionsPage() {
   return await applyApprovedPageCopy("/exhibitions", (
-    <main translate="no" lang="en" className={styles.exhibitionsPage}>
+    <main className={styles.exhibitionsPage}>
       <section className={styles.intro} aria-labelledby="exhibitions-title">
         <p className={styles.eyebrow}>EXHIBITIONS / ARCHIVE</p>
         <h1 id="exhibitions-title">Exhibition records and project archive.</h1>
