@@ -1,4 +1,3 @@
-import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./press.module.css";
@@ -52,9 +51,8 @@ const requestChecklist = [
   "Credit line, language, territory, duration, and approval timing",
 ];
 
-export const dynamic = "force-dynamic";
-export default async function PressPage() {
-  return await applyApprovedPageCopy("/press", (
+export default function PressPage() {
+  return (
     <main className={styles.pressPage}>
       <section className={styles.intro} aria-labelledby="press-title">
         <p className={styles.eyebrow}>PRESS / IMAGE REQUESTS</p>
@@ -116,5 +114,5 @@ export default async function PressPage() {
         </a>
       </section>
     </main>
-  ));
+  );
 }

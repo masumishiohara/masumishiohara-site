@@ -1,4 +1,3 @@
-import { applyApprovedPageCopy } from "../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -65,9 +64,8 @@ const jsonLd = {
   about: "Cultivated botanical works arranged for editorial, curatorial, acquisition, and maison review.",
 };
 
-export const dynamic = "force-dynamic";
-export default async function DossierPage() {
-  return await applyApprovedPageCopy("/dossier", (
+export default function DossierPage() {
+  return (
     <main className={styles.dossierPage}>
       <script
         type="application/ld+json"
@@ -150,5 +148,5 @@ export default async function DossierPage() {
         <a className={styles.primaryCta} href={mailtoHref("Curated dossier enquiry for Masumi Shiohara")}>Contact</a>
       </section>
     </main>
-  ));
+  );
 }

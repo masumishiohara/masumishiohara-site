@@ -1,4 +1,3 @@
-import { applyApprovedPageCopy } from "../../../lib/cms/approved-page-copy";
 import type { Metadata } from "next";
 import styles from "./exhibitions.module.css";
 
@@ -69,9 +68,8 @@ const cvBlocks = [
   },
 ];
 
-export const dynamic = "force-dynamic";
-export default async function ExhibitionsPage() {
-  return await applyApprovedPageCopy("/ja/exhibitions", (
+export default function ExhibitionsPage() {
+  return (
     <main className={styles.exhibitionsPage}>
       <section className={styles.intro} aria-labelledby="exhibitions-title">
         <p className={styles.eyebrow}>
@@ -145,5 +143,5 @@ export default async function ExhibitionsPage() {
         </div>
       </section>
     </main>
-  ));
+  );
 }

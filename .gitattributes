@@ -1,2 +1,0 @@
-# Raw GitHub downloads must already contain CRLF, including before checkout.
-/start-masumi-cms.cmd -text whitespace=cr-at-eol
