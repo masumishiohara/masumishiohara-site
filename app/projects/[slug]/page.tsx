@@ -338,7 +338,7 @@ export default function ProjectPage({
 
         <div className="archiveStrip">
           {related.map((item) => (
-            <Link href={`/projects/${item.slug}`} className="archiveCard" key={item.slug}>
+            <Link prefetch={false} href={`/projects/${item.slug}`} className="archiveCard" key={item.slug}>
               <div className="archiveImageFrame">
                 <img src={item.image} alt={item.title} />
               </div>
