@@ -5,6 +5,7 @@ import SiteDocument from "./SiteDocument";
 import SiteAnalytics from "./SiteAnalytics";
 export const metadata: Metadata = {
   other: { google: "notranslate" },
+  icons: { icon: "/botanical.jpg" },
   title: "Masumi Shiohara | Cultivated Fruit Works",
   description:
     "Masumi Shiohara is a Japanese fruit grower, breeder, and artist creating photographic works from cultivated fruit, orchard time, selection, and intervention.",
@@ -49,7 +50,7 @@ export default function RootLayout({
       <GlobalHeader />
 
       {children}
-      <SiteAnalytics />
+      {process.env.VERCEL === "1" ? <SiteAnalytics /> : null}
     </SiteDocument>
   );
 }

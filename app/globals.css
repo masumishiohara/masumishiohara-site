@@ -17692,3 +17692,13 @@ body::after,
     font-size: 13px;
   }
 }
+/* Keep original typography and spacing. Allow only overflowing rows to wrap. */
+.museumInstitutionBar,
+.museumInstitutionBarLeft,
+.museumSequenceLine {
+  flex-wrap: wrap;
+}
+
+.museumHero:has(+ .museumSequence) h1 {
+  overflow-wrap: anywhere;
+}
