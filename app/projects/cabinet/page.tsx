@@ -1,3 +1,6 @@
+import { alternatives } from "../../i18n/locales";
+import { siteConfig as metadataSite } from "../../site-config";
+
 export default function CabinetPage() {
   return (
     <main className="museumProjectPage room-cb">
@@ -58,3 +61,10 @@ export default function CabinetPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/projects/cabinet",
+    languages: alternatives("/projects/cabinet", metadataSite.siteUrl),
+  },
+};

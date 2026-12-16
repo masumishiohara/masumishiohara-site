@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import styles from "./process.module.css";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
     "A process overview for Masumi Shiohara's cultivated botanical works: cultivation, observation, photography, surface, object, archive, and series editing.",
   alternates: {
     canonical: `${siteUrl}/process`,
+    languages: alternatives("/process", siteUrl),
   },
   openGraph: {
     title: "Process | Masumi Shiohara",

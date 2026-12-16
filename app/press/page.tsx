@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./press.module.css";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     "Press, publication, image-use, editorial, maison, credit, and reference guidance for Masumi Shiohara's cultivated botanical works.",
   alternates: {
     canonical: `${siteUrl}/press`,
+    languages: alternatives("/press", siteUrl),
   },
   openGraph: {
     title: "Press & Image Requests | Masumi Shiohara",

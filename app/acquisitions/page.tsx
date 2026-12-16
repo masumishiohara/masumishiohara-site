@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
     "Collector, gallery, and artwork enquiry route for Masumi Shiohara's cultivated botanical works, including acquisition, availability, and presentation questions.",
   alternates: {
     canonical: `${siteUrl}/acquisitions`,
+    languages: alternatives("/acquisitions", siteUrl),
   },
   openGraph: {
     title: "Acquisitions & Collector Enquiries | Masumi Shiohara",

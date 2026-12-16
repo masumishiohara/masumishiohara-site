@@ -1,3 +1,6 @@
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 export default function FramingStudyPage() {
   return (
     <main className="museumProjectPage">
@@ -23,3 +26,10 @@ export default function FramingStudyPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/framing-study",
+    languages: alternatives("/framing-study", metadataSite.siteUrl),
+  },
+};

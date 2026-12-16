@@ -1,3 +1,6 @@
+import { alternatives } from "../../i18n/locales";
+import { siteConfig as metadataSite } from "../../site-config";
+
 export default function ArchivePage() {
   return (
     <main className="museumProjectPage room-ar">
@@ -58,3 +61,10 @@ export default function ArchivePage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/projects/archive",
+    languages: alternatives("/projects/archive", metadataSite.siteUrl),
+  },
+};

@@ -1,3 +1,6 @@
+import { alternatives } from "../../i18n/locales";
+import { siteConfig as metadataSite } from "../../site-config";
+
 export default function ObjectWorksPage() {
   return (
     <main className="museumProjectPage room-ow">
@@ -60,3 +63,10 @@ export default function ObjectWorksPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/projects/object-works",
+    languages: alternatives("/projects/object-works", metadataSite.siteUrl),
+  },
+};

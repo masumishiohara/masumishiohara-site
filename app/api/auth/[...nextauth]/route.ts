@@ -12,7 +12,7 @@ const reject = () => new Response(null, {
   headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" },
 });
 
-async function handler(request: NextRequest, context: { params: { nextauth: string[] } }) {
+async function handler(request: NextRequest, context: { params: Promise<{ nextauth: string[] }> }) {
   // This is deliberately closed in Vercel Preview, on alternate domains,
   // and until the owner has configured the GitHub OAuth App in Vercel.
   if (!isOwnerAuthConfigured() || !isCorrectAuthHost(request.headers.get("host")))

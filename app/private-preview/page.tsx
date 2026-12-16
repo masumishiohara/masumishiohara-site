@@ -1,3 +1,6 @@
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 export default function PrivatePreviewPage() {
   return (
     <main className="museumProjectPage room-private">
@@ -54,3 +57,10 @@ export default function PrivatePreviewPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/private-preview",
+    languages: alternatives("/private-preview", metadataSite.siteUrl),
+  },
+};

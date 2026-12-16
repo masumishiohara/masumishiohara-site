@@ -1,3 +1,6 @@
+import { alternatives } from "../../i18n/locales";
+import { siteConfig as metadataSite } from "../../site-config";
+
 export default function FarmPage() {
   return (
     <main className="museumProjectPage room-farm">
@@ -44,3 +47,10 @@ export default function FarmPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/projects/farm",
+    languages: alternatives("/projects/farm", metadataSite.siteUrl),
+  },
+};

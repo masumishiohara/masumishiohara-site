@@ -31,7 +31,7 @@ export default function Board({
   const [scale, setScale] = useState(0);
   const [loaded, setLoaded] = useState(0);
   const [length, setLength] = useState(0);
-  const focusedFile = useRef<Blob>();
+  const focusedFile = useRef<Blob>(undefined);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const count = compare ? 2 : 1;
@@ -57,12 +57,12 @@ export default function Board({
   // 調整中はデコード済みの写真を再利用する。
   const file = draft?.file;
   const latest = useRef(draft);
-  const redraw = useRef<() => void>();
+  const redraw = useRef<() => void>(undefined);
   useEffect(() => {
     latest.current = draft;
     redraw.current?.();
   }, [draft]);
-  const photoRef = useRef<HTMLImageElement>();
+  const photoRef = useRef<HTMLImageElement>(undefined);
   useEffect(() => {
     if (!file) return;
     const photo = new Image();

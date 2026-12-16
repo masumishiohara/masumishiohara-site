@@ -1,3 +1,6 @@
+import { alternatives } from "../../i18n/locales";
+import { siteConfig as metadataSite } from "../../site-config";
+
 export default function PortraitOfFruitsPage() {
   return (
     <main className="museumProjectPage room-pf">
@@ -37,3 +40,10 @@ export default function PortraitOfFruitsPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/projects/portrait-of-fruits",
+    languages: alternatives("/projects/portrait-of-fruits", metadataSite.siteUrl),
+  },
+};

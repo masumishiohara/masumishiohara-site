@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
     "Collaboration route for maison, editorial, cultural, installation, and material-led projects involving Masumi Shiohara's cultivated botanical works.",
   alternates: {
     canonical: `${siteUrl}/collaborations`,
+    languages: alternatives("/collaborations", siteUrl),
   },
   openGraph: {
     title: "Maison & Cultural Collaborations | Masumi Shiohara",

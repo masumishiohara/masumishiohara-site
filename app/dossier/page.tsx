@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -32,6 +33,7 @@ export const metadata: Metadata = {
     "A concise editorial dossier of Masumi Shiohara's cultivated botanical works for curators, editors, galleries, collectors, and maison teams.",
   alternates: {
     canonical: `${siteUrl}/dossier`,
+    languages: alternatives("/dossier", siteUrl),
   },
   openGraph: {
     title: "Curated Dossier | Masumi Shiohara",

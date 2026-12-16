@@ -1,3 +1,6 @@
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 const conversations = [
   {
     title: "Botanical Form & Archive",
@@ -109,3 +112,10 @@ export default function ConversationsPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/conversations",
+    languages: alternatives("/conversations", metadataSite.siteUrl),
+  },
+};

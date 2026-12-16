@@ -1,3 +1,6 @@
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 const publications = [
   {
     year: "2026",
@@ -113,3 +116,10 @@ export default function PublicationsPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/publications",
+    languages: alternatives("/publications", metadataSite.siteUrl),
+  },
+};

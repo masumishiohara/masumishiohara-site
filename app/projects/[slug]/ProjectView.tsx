@@ -3,7 +3,7 @@
 import { renderJapanese } from "../../i18n/render";
 import botany from "../../i18n/botany.json";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+
 import { projects } from "../../project-data";
 
 type FrameStyle = "modern" | "antique" | "elegant";
@@ -65,11 +65,11 @@ const botanicalWorks = [
 }));
 
 export default function ProjectView({
-  japanese = false,
+  japanese = false, dictionary,language,
   params,
 }: {
   params: { slug: string };
-  japanese?: boolean;
+  japanese?: boolean; dictionary?:Record<string,string>;language?:string;
 }) {
   const project = projects.find((item) => item.slug === params.slug);
 
@@ -109,9 +109,9 @@ export default function ProjectView({
       <section className="projectHero">
         <div className="projectHeroGrid">
           <div className="projectHeroCopy">
-            <Link href="/" className="backLink">
+            <a href="/" className="backLink">
               ← MASUMI SHIOHARA
-            </Link>
+            </a>
 
             <p className="smallLabel">BOTANICAL ARCHIVE</p>
             <h1>{project.title}</h1>
@@ -365,5 +365,6 @@ export default function ProjectView({
       )}
     </main>
   );
+  if(dictionary&&language)return renderJapanese(view,dictionary,language);
   return japanese ? renderJapanese(view, botany) : view;
 }

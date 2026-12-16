@@ -11352,79 +11352,6 @@ body:has([href="/projects/cabinet"]) .museumProjectPage {
     rgba(201,168,106,0.72);
 }
 /* ===================================
-   CURATORIAL LIGHT TEMPERATURE
-=================================== */
-
-/* FARM = warm agricultural light */
-
-body:has(.museumCollectionCode:contains("MBA-FM"))
-.realFrame::before {
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      rgba(255,210,130,0.42),
-      rgba(255,210,130,0.12) 46%,
-      transparent 78%
-    ) !important;
-}
-
-/* BOTANICAL = neutral museum */
-
-body:has(.museumCollectionCode:contains("MBA-BP"))
-.realFrame::before {
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      rgba(236,194,112,0.34),
-      rgba(236,194,112,0.1) 45%,
-      transparent 78%
-    ) !important;
-}
-
-/* PORTRAIT = slightly romantic */
-
-body:has(.museumCollectionCode:contains("MBA-PF"))
-.realFrame::before {
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      rgba(255,190,170,0.26),
-      rgba(255,190,170,0.08) 45%,
-      transparent 78%
-    ) !important;
-}
-
-/* ARCHIVE = colder */
-
-body:has(.museumCollectionCode:contains("MBA-AR"))
-.realFrame::before {
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      rgba(180,200,255,0.18),
-      rgba(180,200,255,0.04) 45%,
-      transparent 78%
-    ) !important;
-}
-
-/* OBJECT = darker focused */
-
-body:has(.museumCollectionCode:contains("MBA-OW"))
-.realFrame::before {
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      rgba(255,255,255,0.12),
-      rgba(255,255,255,0.02) 45%,
-      transparent 78%
-    ) !important;
-}
-/* ===================================
    SILENT SCROLL EXPERIENCE
 =================================== */
 
@@ -17701,4 +17628,119 @@ body::after,
 
 .museumHero:has(+ .museumSequence) h1 {
   overflow-wrap: anywhere;
+}
+
+/* Public language controls. Keep narrow headers within the viewport. */
+.museuGlobalHeader[data-languages] .museuGlobalNav{flex-wrap:wrap;min-width:0}
+.museuGlobalHeader[data-languages] [data-picker]{display:inline-flex;align-items:center}
+.destinationLanguage{font:500 10px/1.3 system-ui,sans-serif;letter-spacing:.05em;vertical-align:super;margin-inline-start:5px;color:#d6b77f}
+@media(max-width:960px){
+  .museuGlobalHeader[data-languages]{padding:18px clamp(16px,4vw,36px);gap:12px;flex-wrap:wrap}
+  .museuGlobalHeader[data-languages] .museuGlobalNav{gap:8px 14px}
+}
+@media(max-width:740px){
+  .museuGlobalHeader[data-languages]{position:relative;padding:14px 16px 18px;gap:14px}
+  .museuGlobalHeader[data-languages] .museuGlobalLogo{display:flex;align-items:center;max-width:calc(100% - 150px);min-height:38px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav{flex:1 0 100%;justify-content:space-between;gap:12px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav>a{white-space:normal;overflow-wrap:anywhere}
+  .museuGlobalHeader[data-languages] [data-picker]{position:absolute;inset-inline-end:16px;top:14px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav>.languageSwitch{position:absolute;inset-inline-end:100px;top:14px;padding:7px 8px;letter-spacing:0;font-size:13px}
+  html:is(:lang(ja),:lang(en)) .museuGlobalHeader[data-languages] .museuGlobalLogo{max-width:calc(100% - 190px)}
+  html:has(dialog[open]){overflow:hidden}
+}
+html:not(:lang(en)):not(:lang(ja)) main :is(h1,h2,h3,p,a,span,div){overflow-wrap:anywhere;min-width:0}
+html:is(:lang(ar),:lang(hi)) main :is(h1,h2,h3,p,a,span,div),html:is(:lang(ar),:lang(hi)) .museuGlobalNav>a{letter-spacing:normal!important;line-height:1.45!important}
+html[dir="rtl"] main img{direction:ltr}
+.portfolioPage [id^=work-]{scroll-margin-top:110px;min-width:0}
+.portfolioPage [data-note]{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:16px;line-height:1.75;color:#e5ddcf}
+.portfolioPage [data-note]:empty{display:none}
+.workJump,.workJump label{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:100%}
+.workJump{margin-top:30px;color:#d6bd91;font:14px/1.6 system-ui,sans-serif}
+.workJump :is(button,select){padding:10px 12px;background:#14120f;border:1px solid #8b785b;color:#f6ecda;max-width:100%;min-height:44px;font:inherit;cursor:pointer}
+.workJump button{background:#e5d6b9;color:#17120c}
+@media(max-width:740px){.portfolioPage [id^=work-]{scroll-margin-top:16px}.portfolioPage .workGrid:has([data-note]){grid-template-columns:1fr}.portfolioPage .workGrid:has([data-note]) .workCard img{aspect-ratio:auto}}
+html:has(.workJump),body:has(.workJump){scroll-behavior:auto!important}
+.portfolioPage [data-note]{white-space:pre-line}
+.portfolioPage [id^=work-]:focus-visible{outline:1px solid #ccac74;outline-offset:4px}
+main :is(h1,h2,h3,p,li,a,figcaption,button,span){overflow-wrap:anywhere}
+main .workJump select{min-width:0;max-width:100%;text-overflow:ellipsis}
+html[dir=rtl] .workJump select{direction:rtl}
+html[dir=rtl] [data-note=latin],html[dir=rtl] [data-note=cultivar]{direction:ltr;text-align:right}
+@media(max-width:700px){.portfolioPage .workGrid:has([data-note]) .workCard [data-note]{display:block;min-width:0}}
+/* INC-000001: keep the reference heading independent of translated action widths. */
+main section[aria-labelledby="information-title"]:has(> div + div > a) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(20px,2vw,30px);
+}
+main section[aria-labelledby="information-title"] > div > h2#information-title {
+  max-width: none;
+  margin-bottom:0;
+  text-wrap:balance;
+}
+main section[aria-labelledby="information-title"] > div + div {
+  min-width:0;
+  flex-wrap:wrap;
+}
+main section[aria-labelledby="information-title"] > div + div > a {
+  margin-top:0;
+  max-width:100%;
+  padding-block:10px;
+  text-align:center;
+  line-height:1.5;
+}
+@media(min-width:901px){main h1:is(#dossier-title,#acquisitions-title,#collaborations-title,#curatorial-title,#archive-title){font-size:clamp(54px,5.4vw,78px)}}
+
+/* INC-000003: protect text measures on narrow, zoomed-in viewports. */
+@media (max-width: 319px) {
+  main[class] { padding-inline: 4vw !important; }
+  main :is(section, article, div, aside):not(:has(img,video,canvas,svg)) {
+    padding-inline: min(3vw, 7px) !important;
+    min-inline-size: 0;
+  }
+  main :is(h1,h2,h3,h4) {
+    font-size: clamp(1.375rem,10vw,2rem) !important;
+    line-height: 1.22 !important;
+    letter-spacing: normal;
+  }
+  main :is(a,button):not(:has(img,svg)),main .saveDesignButton {
+    padding-inline: 3vw !important;
+    min-inline-size:0;
+    max-inline-size:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  main .saveDesignButton {width:100%}
+  main :is(p,li) {max-inline-size:100%;overflow-wrap:anywhere}
+}
+@media(max-width:319px){
+ main.portfolioPage :is(.workGrid,.seriesNav),main .museumRoomGrid,main .museumRoomTopline,main .museumCollectionHeader {display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ main.portfolioPage :is(.workGrid,.seriesNav,.featured,.portfolioHero,.overview) {width:100%!important}
+ main :is(.museumRoomCard,.museumProjectHero,.museumRoomGrid,.museumExhibitionMain,.museumRoomTopline,.workCard,.workCard div) {padding-inline:0!important;min-width:0!important;max-width:100%!important}
+ main :is(.museumRoomText,.museumRoomTitle,.museumRoomNumber,.museumRoomTopline) {width:auto!important;white-space:normal!important}
+}
+main section[class$="_pathwayGrid"] > a > h2:lang(ja) {font-size:clamp(30px,3.2vw,50px);line-height:1.2}
+@media(max-width:239px) {
+ main :is(h1,h2,h3,h4) {font-size:1.25rem!important;max-inline-size:100%!important;word-spacing:normal;letter-spacing:normal!important}
+ main :is([class$="_compactSeries"],[class$="_pathwayGrid"],[class$="_stepGrid"],[class$="_noteList"],.museumExhibitionMain,.museumProjectHero,.museumRoomGrid) {grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+ main :is([class$="_noteList"] p,[class$="_compactSeries"] a,[class$="_eyebrow"]) {padding-inline:2px!important;letter-spacing:normal!important}
+ main :is([class$="_compactSeries"] a,[class$="_pathwayGrid"] a) {display:flex!important;flex-direction:column!important;align-items:start}
+}
+
+/* INC-000004: place all navigation in normal flow when controls cannot share one row. */
+@media(max-width: 340px){
+  html header.museuGlobalHeader[data-languages] .museuGlobalLogo {max-width:100%!important;white-space:normal;overflow-wrap:anywhere}
+  header.museuGlobalHeader[data-languages] .museuGlobalNav {justify-content:flex-start;gap:10px;max-width:100%}
+  header.museuGlobalHeader[data-languages] .museuGlobalNav > :is(.languageSwitch,[data-picker]) {position:static;max-width:100%}
+  header.museuGlobalHeader [data-picker] button[aria-haspopup] {white-space:normal;overflow-wrap:anywhere}
+  header.museuGlobalHeader dialog [class*="_grid"] {grid-template-columns:minmax(0,1fr)}
+}
+/* INC-000005: keep full measures for CJK features and exhibition titles. */
+@media(max-width:319px){
+  html body main.museumProjectPage :is(.museumHero,.museumProjectHero,.museumExhibitionMain,.museumNextRoom) :is(h1,h2,a),
+  html body main.museumProjectPage .museumProjectHero h1 span {font-size:1.25rem!important;line-height:1.35!important;letter-spacing:normal!important;max-width:100%!important;overflow-wrap:anywhere}
+  html body main.museumProjectPage .museumNextRoom a {font-size:1rem!important;padding-inline:0!important}
+  html body main :is([class$="_dualFeature"],[class$="_signatureFeature"],[class$="_sectionBlock"]) {width:100%!important;padding-inline:3px!important;min-inline-size:0}
+  html body main [class$="_compactSeries"] a {font-size:1.05rem!important;line-height:1.4;gap:6px}
+  html body main [class$="_curatorialPage"] li,html body main[class$="_curatorialPage"] li {padding-inline:0!important;letter-spacing:normal!important}
 }

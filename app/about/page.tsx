@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import styles from "./about.module.css";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
     "Artist statement and profile for Masumi Shiohara, whose practice centers on cultivated fruit, botanical forms, photography, object making, material memory, and refined editorial viewing.",
   alternates: {
     canonical: `${siteUrl}/about`,
+    languages: alternatives("/about", siteUrl),
   },
   openGraph: {
     title: "About | Masumi Shiohara",

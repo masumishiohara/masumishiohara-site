@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./contact.module.css";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     "Contact Masumi Shiohara for editorial, curatorial, exhibition, publication, acquisition, maison, press, and project enquiries.",
   alternates: {
     canonical: `${siteUrl}/contact`,
+    languages: alternatives("/contact", siteUrl),
   },
   openGraph: {
     title: "Contact | Masumi Shiohara",

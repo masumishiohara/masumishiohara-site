@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 
 const rooms = [
   {
@@ -81,7 +83,7 @@ export default function RoomsPage() {
 
       <section className="museumRoomGrid">
         {rooms.map((room) => (
-          <Link key={room.href} href={room.href} className="museumRoomCard">
+          <a key={room.href} href={room.href} className="museumRoomCard">
             <div>
               <div className="museumRoomTopline">
                 <p className="museumRoomNumber">{room.label}</p>
@@ -96,9 +98,16 @@ export default function RoomsPage() {
               <p className="museumRoomText">{room.text}</p>
               <span className="museumRoomArrow">Enter Room</span>
             </div>
-          </Link>
+          </a>
         ))}
       </section>
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/rooms",
+    languages: alternatives("/rooms", metadataSite.siteUrl),
+  },
+};

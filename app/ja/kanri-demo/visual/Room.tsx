@@ -188,6 +188,7 @@ export default function Room({ commit }: { commit: string }) {
         <div>
           <h1>{compare ? "変更前後の比較" : "画像管理室"}</h1>
           <p>プレビュー専用 ・ 写真はこの端末だけで扱います。</p>
+          {!compare && <a href="/ja/kanri-demo/visual/multi">日英・多言語管理室を開く →</a>}
         </div>
         <div className={styles.toggle}>
           <button

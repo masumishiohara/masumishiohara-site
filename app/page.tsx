@@ -1,3 +1,4 @@
+import { alternatives } from "./i18n/locales";
 import { approvedHomeHero as approved, frameStyle, photoStyle } from "./home-hero";
 import type { Metadata } from "next";
 import { workSeries } from "./work-series-data";
@@ -21,12 +22,29 @@ const featuredSeries = workSeries.slice(0, 6);
 const quietSeries = workSeries.slice(6, 12);
 const heroImage = primarySeries?.heroImage ? `${siteUrl}${primarySeries.heroImage}` : undefined;
 
+// Keep canonical JPEG paths in src, metadata and the original artwork viewer.
+// Only the six known home images have color-profile-preserving display copies.
+const displaySeries = new Set([
+  "canvas-botanical-studies", "antique-botanical-studies", "vellum-fruit-studies",
+  "black-ground-botanical-works", "growth-process", "selection-studies",
+]);
+
+function displayCopies(series: (typeof workSeries)[number], sizes: string) {
+  const { slug, heroImage } = series;
+  if (!displaySeries.has(slug) || heroImage !== `/gallery/${slug}/001.jpg`) return {};
+  return {
+    srcSet: `/home-display/${slug}-640.webp 640w, /home-display/${slug}-1080.webp 1080w`,
+    sizes,
+  };
+}
+
 export const metadata: Metadata = {
   title: "Masumi Shiohara | Cultivated Botanical Works",
   description:
     "An elegant series-based portfolio of botanical works by Masumi Shiohara, made for curatorial, editorial, acquisition, publication, and maison-level review.",
   alternates: {
     canonical: siteUrl,
+    languages: alternatives("/", siteUrl),
   },
   openGraph: {
     title: "Masumi Shiohara | Cultivated Botanical Works",
@@ -112,6 +130,8 @@ export default function Home() {
               <img
                 draggable={false}
                 src={primarySeries.heroImage}
+                {...displayCopies(primarySeries, "(max-width: 980px) 90vw, 36vw")}
+                fetchPriority="high"
                 alt={`${primarySeries.title} by Masumi Shiohara`}
                 className={styles.heroImage}
               />
@@ -179,6 +199,9 @@ export default function Home() {
             <a className={styles.seriesCard} href={`/works/${series.slug}`} key={series.slug}>
               <img
                 src={series.heroImage}
+                {...displayCopies(series, "(max-width: 640px) 95vw, (max-width: 980px) 45vw, min(30vw, 430px)")}
+                loading="lazy"
+                decoding="async"
                 alt={`${series.title} series thumbnail`}
                 className={styles.seriesImage}
               />
@@ -222,7 +245,13 @@ export default function Home() {
       <section className={styles.dualFeature} aria-labelledby="material-title">
         {canvasSeries ? (
           <a className={styles.dualImage} href={`/works/${canvasSeries.slug}`}>
-            <img src={canvasSeries.heroImage} alt={`${canvasSeries.title} feature`} />
+            <img
+              src={canvasSeries.heroImage}
+              {...displayCopies(canvasSeries, "(max-width: 980px) 85vw, min(42vw, 605px)")}
+              loading="lazy"
+              decoding="async"
+              alt={`${canvasSeries.title} feature`}
+            />
           </a>
         ) : null}
         <div>
@@ -243,7 +272,13 @@ export default function Home() {
       <section className={styles.signatureFeature} aria-labelledby="signature-title">
         {vellumSeries ? (
           <a href={`/works/${vellumSeries.slug}`}>
-            <img src={vellumSeries.heroImage} alt={`${vellumSeries.title} detail`} />
+            <img
+              src={vellumSeries.heroImage}
+              {...displayCopies(vellumSeries, "(max-width: 980px) 85vw, min(42vw, 605px)")}
+              loading="lazy"
+              decoding="async"
+              alt={`${vellumSeries.title} detail`}
+            />
           </a>
         ) : null}
         <div>

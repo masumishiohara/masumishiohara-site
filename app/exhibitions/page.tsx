@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import styles from "./exhibitions.module.css";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
     "Exhibitions, project records, selected CV, publications, and archive notes for Masumi Shiohara's botanical works.",
   alternates: {
     canonical: `${siteUrl}/exhibitions`,
+    languages: alternatives("/exhibitions", siteUrl),
   },
   openGraph: {
     title: "Exhibitions and Archive | Masumi Shiohara",

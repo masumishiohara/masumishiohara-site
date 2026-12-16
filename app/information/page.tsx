@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { mailtoHref, siteConfig } from "../site-config";
 import styles from "./information.module.css";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     "Viewing, enquiry, image-use, press, and credit information for Masumi Shiohara's cultivated botanical works and portfolio website.",
   alternates: {
     canonical: `${siteUrl}/information`,
+    languages: alternatives("/information", siteUrl),
   },
   openGraph: {
     title: "Information | Masumi Shiohara",

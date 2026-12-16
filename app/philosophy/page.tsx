@@ -1,3 +1,6 @@
+import { alternatives } from "../i18n/locales";
+import { siteConfig as metadataSite } from "../site-config";
+
 export default function PhilosophyPage() {
   return (
     <main className="museumProjectPage">
@@ -24,3 +27,10 @@ export default function PhilosophyPage() {
     </main>
   );
 }
+
+export const metadata = {
+  alternates: {
+    canonical: metadataSite.siteUrl + "/philosophy",
+    languages: alternatives("/philosophy", metadataSite.siteUrl),
+  },
+};

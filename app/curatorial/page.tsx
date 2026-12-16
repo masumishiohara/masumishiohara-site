@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
     "Curatorial context for Masumi Shiohara's cultivated botanical works, arranged for exhibitions, institutions, editorial research, and cultural presentation.",
   alternates: {
     canonical: `${siteUrl}/curatorial`,
+    languages: alternatives("/curatorial", siteUrl),
   },
   openGraph: {
     title: "Curatorial Context | Masumi Shiohara",

@@ -1,4 +1,13 @@
+import { alternatives, gallery } from "../../i18n/locales";
+import { siteConfig } from "../../site-config";
 import { workSeries } from "../../work-series-data";
+
+export const metadata = {
+  alternates: {
+    canonical: siteConfig.siteUrl + gallery,
+    languages: alternatives(gallery, siteConfig.siteUrl),
+  },
+};
 
 export default function WorksPage() {
   return (
@@ -39,7 +48,7 @@ export default function WorksPage() {
           <article className="seriesCard" key={series.slug}>
             <a href={`/works/${series.slug}`}>
               <div className="seriesImage">
-                <img src={series.heroImage} alt={series.title} />
+                <img src={series.heroImage} loading="lazy" decoding="async" srcSet={series.heroImage.endsWith("/001.jpg") ? "/series-display/"+series.slug+".webp 1x" : undefined} alt={series.title} />
               </div>
               <div className="seriesMeta">
                 <span>{series.code}</span>

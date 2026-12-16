@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { mailtoHref, siteConfig } from "../site-config";
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
     "A refined route for editors, curators, maison teams, galleries, and cultural partners reviewing Masumi Shiohara's botanical works.",
   alternates: {
     canonical: `${siteUrl}/editorial`,
+    languages: alternatives("/editorial", siteUrl),
   },
   openGraph: {
     title: "Editorial & Maison Viewing | Masumi Shiohara",

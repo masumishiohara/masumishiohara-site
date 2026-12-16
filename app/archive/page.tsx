@@ -1,3 +1,4 @@
+import { alternatives } from "../i18n/locales";
 import type { Metadata } from "next";
 import { workSeries } from "../work-series-data";
 import { siteConfig } from "../site-config";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
     "A compact archive index of Masumi Shiohara's botanical work series for fast editorial, curatorial, acquisition, and reference review.",
   alternates: {
     canonical: `${siteUrl}/archive`,
+    languages: alternatives("/archive", siteUrl),
   },
   openGraph: {
     title: "Series Archive | Masumi Shiohara",
