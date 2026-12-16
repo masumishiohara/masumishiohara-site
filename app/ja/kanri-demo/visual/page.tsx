@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { isCorrectAuthHost, isOwnerAuthConfigured, mayRunLocalEditor } from "../../../../lib/owner-auth-policy";
 import { isOwnerSession, ownerAuthOptions } from "../../../../lib/owner-auth";
-import Room from "./Room";
+import Room from "./Workspace";
 
 export const metadata = { robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
