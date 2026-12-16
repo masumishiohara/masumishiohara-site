@@ -1,28 +1,27 @@
-name: PR62 public site checks
+name: Preserve PR62 public test evidence
 on:
   push:
     branches: [qa/pr62-live-57f2a3e]
 permissions:
-  contents: read
+  actions: read
 jobs:
-  browser:
+  evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Require Japanese fonts before browser launch
+      - name: Check original digest and split the public browser report
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y fonts-noto-cjk
-          fc-list :lang=ja | grep -i 'Noto' > /tmp/japanese-fonts
-          head -n 2 /tmp/japanese-fonts
-      - run: pip install playwright==1.56.0
-      - run: python -u .github/live.py
-      - if: always()
-        uses: actions/upload-artifact@v4
+          gh api repos/masumishiohara/masumishiohara-site/actions/artifacts/16964218735/zip > report.zip
+          echo '8c41215a82b5dea9eadcbe11016084136f98a78d38dadbaf298ed59320d7787b  report.zip' | sha256sum -c -
+          split -b 17M report.zip part
+      - uses: actions/upload-artifact@v4
         with:
-          name: public-checks
-          path: evidence/
-          retention-days: 7
+          name: part1
+          path: partaa
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part2
+          path: partab
+          retention-days: 1
