@@ -49,13 +49,13 @@ async function transaction<T, R>(
 }
 
 function range(id: string) {
-  return IDBKeyRange.bound([id, 1], [id, Number.MAX_SAFE_INTEGER]);
+  // Include malformed numeric timestamps so they fail validation instead of disappearing.
+  return IDBKeyRange.bound([id], [id, []], false, true);
 }
 
 export async function historyFor(id: string): Promise<Revision[]> {
-  return transaction("readonly", s => s.getAll(range(id)), rows =>
-    rows.reverse().map(({ draft, at }: Row) => ({ draft, at })),
-  );
+  const rows = await verifiedRows(range(id));
+  return rows.reverse().map(({ draft, at }) => ({ draft, at }));
 }
 
 const utf8 = new TextEncoder();
@@ -77,15 +77,50 @@ async function digest(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
 }
 
+function validTimestamp(at: number) {
+  return Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime());
+}
+
+async function verifiedBytes(row: Row) {
+  if (!validTimestamp(row.at)) throw Error(invalid);
+  validateDraft(row.draft);
+  const data = await encode(row.draft);
+  if (await digest(data) !== row.hash) throw Error(invalid);
+  return data;
+}
+
+async function verifiedRows(query?: IDBKeyRange): Promise<Row[]> {
+  const rows: Row[] = await transaction("readonly", s => s.getAll(query), data => data);
+  // Serial verification avoids buffering every original photograph at once.
+  for (const row of rows) await verifiedBytes(row);
+  return rows;
+}
+
+// Web Crypto cannot run inside an active IDB transaction. Check the append-only
+// log again under the write lock so another tab cannot change the checked prefix.
+async function appendVerified(
+  query: IDBKeyRange | undefined,
+  append: (rows: Row[], store: IDBObjectStore) => number,
+) {
+  const checked = await verifiedRows(query);
+  return transaction("readwrite", s => s.getAll(query), (rows: Row[], store) => {
+    if (rows.length !== checked.length || rows.some((row, i) =>
+      row.at !== checked[i].at || row.hash !== checked[i].hash ||
+      row.draft.id !== checked[i].draft.id
+    )) throw Error(conflict);
+    return append(checked, store);
+  });
+}
+
 export async function saveDraft(d: Draft, expected: number): Promise<number> {
   const draft = structuredClone(d);
   validateDraft(draft);
   const hash = await digest(await encode(draft));
-  return transaction("readwrite", s => s.openKeyCursor(range(draft.id), "prev"), (cursor, s) => {
-    const last = cursor ? (cursor.key as [string, number])[1] : 0;
+  return appendVerified(range(draft.id), (rows, s) => {
+    const last = rows.length ? rows[rows.length - 1].at : 0;
     if (last !== expected) throw Error(conflict);
     const at = Math.max(Date.now(), last + 1);
-    if (!Number.isSafeInteger(at)) throw Error(invalid);
+    if (!validTimestamp(at)) throw Error(invalid);
     s.add({ draft, at, hash });
     return at;
   });
@@ -130,9 +165,7 @@ export async function exportBackup(password: string): Promise<Blob> {
   const { encrypt } = await cipher(password, header);
   const parts: BlobPart[] = [header, await encrypt(0, new ArrayBuffer(0))];
   for (const [i, row] of rows.entries()) {
-    validateDraft(row.draft);
-    const data = await encode(row.draft);
-    if (await digest(data) !== row.hash) throw Error(invalid);
+    const data = await verifiedBytes(row);
     const bytes = await new Blob([String(row.at), "\n", data]).arrayBuffer();
     const encrypted = await encrypt(i + 1, bytes);
     parts.push(uint32(encrypted.byteLength), new Blob([encrypted]));
@@ -146,8 +179,9 @@ async function decode(bytes: ArrayBuffer): Promise<Row> {
   const end = view.indexOf(10, first + 1);
   if (first < 1 || end < 0) throw Error(invalid);
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  const at = Number(decoder.decode(view.subarray(0, first)));
-  if (!Number.isSafeInteger(at) || at < 1) throw Error(invalid);
+  const timestamp = decoder.decode(view.subarray(0, first));
+  const at = Number(timestamp);
+  if (!validTimestamp(at) || String(at) !== timestamp) throw Error(invalid);
   const { id, latin, copy, type } = JSON.parse(decoder.decode(view.subarray(first + 1, end)));
   if (type !== null && typeof type !== "string") throw Error(invalid);
   const photo = type === null ? null : new Blob([view.subarray(end + 1)], { type });
@@ -184,7 +218,7 @@ export async function importBackup(file: Blob, password: string): Promise<number
 
   // Accept only a shared prefix for each ID. Reimport is idempotent, older
   // copies never erase newer revisions, divergent branches never interleave.
-  return transaction("readwrite", s => s.getAll(), (local: Row[], store) => {
+  return appendVerified(undefined, (local, store) => {
     const prefixes = new Map<string, number>();
     for (const row of local) {
       const id = row.draft.id;
