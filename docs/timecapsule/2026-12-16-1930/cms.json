@@ -1,0 +1,31 @@
+{
+  "archiveSHA256": "5fccdfceab4224e49bee65f8639ae6032e24b5be8fecd629d22414c839ab635b",
+  "runs": [
+    {
+      "round": 1,
+      "verifiedUTC": "2026-12-16T10:31:20.574045+00:00",
+      "documents": 4,
+      "validReferences": 2,
+      "deliveryVerified": 2,
+      "originalsVerified": 1,
+      "missingOriginals": [
+        "eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665.jpg"
+      ],
+      "localPartialRestore": "pass",
+      "completeRestore": false
+    },
+    {
+      "round": 2,
+      "verifiedUTC": "2026-12-16T10:31:20.707020+00:00",
+      "documents": 4,
+      "validReferences": 2,
+      "deliveryVerified": 2,
+      "originalsVerified": 1,
+      "missingOriginals": [
+        "eaff5c465c3043de9f64c69bd8a4afd43d82305c-2000x2665.jpg"
+      ],
+      "localPartialRestore": "pass",
+      "completeRestore": false
+    }
+  ]
+}

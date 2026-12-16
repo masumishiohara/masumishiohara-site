@@ -1,0 +1,9 @@
+case,requests_mocked,frames,observed_sha256_or_blocked
+current,8,1,5f77a59d749ee7b611d0fd5ba8fbf0e11248a767f7ca73aed572e1e21f2f5e87
+missing,8,0,blocked
+wrong,8,0,blocked
+truncated,8,0,blocked
+bit-flip,8,0,blocked
+reordered,8,0,blocked
+one-old,8,0,blocked
+all-old,8,1,9c3fd51a11c0ad61a8efb8fbe0de6533d33736918dd4255066d05faa313abc3e

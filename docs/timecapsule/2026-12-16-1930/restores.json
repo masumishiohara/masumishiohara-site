@@ -1,0 +1,39 @@
+{
+  "testedAt": "2026-12-16T10:31:14.969060+00:00",
+  "sourceCommit": "57f2a3e0823d0ce83eccf60439f505822af17176",
+  "sourceTree": "1093f38a115fcedcbb52f61cbef8da77962f0ac2",
+  "snapshotCommit": "e956e551cfadaf9961234b4e263c5827a852071d",
+  "branch": "restore-main-57f2a3e",
+  "bundleBytes": 186019910,
+  "bundleSHA256": "2ac9d02e8aa43e973d44e0a54fc831d6015c9462c072a10545d4763f6f930ecc",
+  "restores": [
+    {
+      "run": 1,
+      "emptyBundleVerify": true,
+      "freshClone": true,
+      "alternates": false,
+      "strictFsck": true,
+      "cleanStatus": true,
+      "tree": "1093f38a115fcedcbb52f61cbef8da77962f0ac2",
+      "commits": 1,
+      "filesByteMatched": 449,
+      "series": 12,
+      "imagesSHA256AndDecoded": 178,
+      "imageBytes": 191295160
+    },
+    {
+      "run": 2,
+      "emptyBundleVerify": true,
+      "freshClone": true,
+      "alternates": false,
+      "strictFsck": true,
+      "cleanStatus": true,
+      "tree": "1093f38a115fcedcbb52f61cbef8da77962f0ac2",
+      "commits": 1,
+      "filesByteMatched": 449,
+      "series": 12,
+      "imagesSHA256AndDecoded": 178,
+      "imageBytes": 191295160
+    }
+  ]
+}

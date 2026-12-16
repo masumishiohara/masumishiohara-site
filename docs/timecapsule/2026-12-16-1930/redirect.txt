@@ -1,0 +1,6 @@
+1 /works /projects/botanical-portraits
+1 /ja/works /ja/projects/botanical-portraits
+2 /works /projects/botanical-portraits
+2 /ja/works /ja/projects/botanical-portraits
+3 /works /projects/botanical-portraits
+3 /ja/works /ja/projects/botanical-portraits

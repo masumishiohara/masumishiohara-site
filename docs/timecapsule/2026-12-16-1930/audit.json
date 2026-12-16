@@ -1,0 +1,591 @@
+{
+  "started": "2026-12-16T10:30:41.797085+00:00",
+  "archiveSHA256": "055919bb7de404c1851ed0566c57e7cdd0f8fc9883118968555a3395d5249c6a",
+  "rounds": [
+    {
+      "round": 1,
+      "chromium": "156.0.8078.79",
+      "externalRequests": 0,
+      "exceptions": 0,
+      "grid": [
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        }
+      ],
+      "selections": 88,
+      "switches": 2,
+      "copyMatches": 66,
+      "warnings": [],
+      "ok": true
+    },
+    {
+      "round": 2,
+      "chromium": "156.0.8078.79",
+      "externalRequests": 0,
+      "exceptions": 0,
+      "grid": [
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        }
+      ],
+      "selections": 88,
+      "switches": 2,
+      "copyMatches": 66,
+      "warnings": [],
+      "ok": true
+    },
+    {
+      "round": 3,
+      "chromium": "156.0.8078.79",
+      "externalRequests": 0,
+      "exceptions": 0,
+      "grid": [
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "ja"
+        },
+        {
+          "w": 320,
+          "cols": 4,
+          "side": 64,
+          "gridHeight": 856,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 390,
+          "cols": 4,
+          "side": 81.5,
+          "gridHeight": 1066,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 700,
+          "cols": 4,
+          "side": 159,
+          "gridHeight": 1996,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 701,
+          "cols": 6,
+          "side": 89.796875,
+          "gridHeight": 788.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 768,
+          "cols": 6,
+          "side": 99.171875,
+          "gridHeight": 863.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1000,
+          "cols": 6,
+          "side": 131.65625,
+          "gridHeight": 1123.375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1001,
+          "cols": 8,
+          "side": 96.34375,
+          "gridHeight": 628.15625,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1280,
+          "cols": 8,
+          "side": 125.640625,
+          "gridHeight": 803.9375,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1536,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        },
+        {
+          "w": 1920,
+          "cols": 8,
+          "side": 131.25,
+          "gridHeight": 837.5,
+          "reviewed": 22,
+          "bad": [],
+          "lang": "en"
+        }
+      ],
+      "selections": 88,
+      "switches": 2,
+      "copyMatches": 66,
+      "warnings": [],
+      "ok": true
+    }
+  ],
+  "htmlSHA256": "5f77a59d749ee7b611d0fd5ba8fbf0e11248a767f7ca73aed572e1e21f2f5e87",
+  "restoredParts": 8,
+  "identicalPhotos": 47,
+  "removedHeightAttributesOnly": 94,
+  "finished": "2026-12-16T10:34:30.544381+00:00",
+  "ok": true
+}
