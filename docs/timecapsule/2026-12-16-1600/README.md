@@ -25,3 +25,11 @@ Vercel の production 最新記録は `prj_PM8EFATyyMSNQxS2Odc4dhghxXYQ` の `dp
 ## 未完了の範囲と次の工程
 
 Sanity公開文書4件は前世代と一致。配信画像2点と取得済み原本1点を含む公開範囲の複製を作業環境で3回別々に展開し、参照関係と画像を照合。Sanityへの書き戻しはしていない。システム文書、認証が必要な2,025,571バイトの原本、所有者ブラウザの原本・履歴・下書き、認証情報、未保存の試験入力は含まない。実入力の前に原本を取得して前世代のSHA-1と比較し、所有者側の保存状況確認、暗号化、鍵の分離、隔離復元を完了する。過去の試験原稿を取り込まない。
+
+## 追加検証と再開地点
+
+保存したGit bundleから公開版を隔離復元し、元の依存ライブラリを再利用してビルドした。[HTTP検証記録](restore-http.csv) の日英各42ページと認証未設定の管理室2経路は3周258件が合格。追加の旧URL 2経路×3周はHTTP転送先ヘッダーがないため要注意。Chromiumでの自動移動は6件とも成功した。
+
+[セキュリティ更新のロードマップと検査結果](https://github.com/masumishiohara/masumishiohara-site/tree/395369830861cdb2a4c6318ad44a52927024bc9f/docs/security-20261216) ・ [公開版の修正候補 #67](https://github.com/masumishiohara/masumishiohara-site/pull/67) ・ [未公開管理室の保存履歴検証 #66](https://github.com/masumishiohara/masumishiohara-site/pull/66)
+
+更新版は上記2経路のHTTP転送先が正しく、作品位置の維持・額装・拡大・学名を含む操作試験も3周合格。初回の言語切替の時間超過と画素差はロードマップに記載。更新候補は保存版と別管理。所有者の承認前に公開しない。
