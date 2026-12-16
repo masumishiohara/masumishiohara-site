@@ -71,7 +71,7 @@ export default function WorkSeriesPage({
         <p>{series.statement}</p>
       </section>
 
-      <section className="featured">
+      <section className="featured" id={`work-${heroWork.id.toLowerCase()}`}>
         <div className="featuredImage">
           <img src={heroWork.image} alt={heroWork.title} />
         </div>
@@ -79,14 +79,14 @@ export default function WorkSeriesPage({
           <p>{series.code}</p>
           <h2>{heroWork.title}</h2>
           <span>{heroWork.statement}</span>
-          <small>{series.jp}</small>
+          <small>{heroWork.id}</small>
         </div>
       </section>
 
       <section className="overview">
         <div className="overviewHead">
           <p>SERIES INDEX</p>
-          <h2>{series.works.length} works in this series.</h2>
+          <h2>{series.works.length} {series.works.length === 1 ? "work in this series." : "works in this series."}</h2>
         </div>
         <div className="thumbGrid">
           {series.works.map((work) => (

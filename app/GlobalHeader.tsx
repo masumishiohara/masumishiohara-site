@@ -1,19 +1,18 @@
 "use client";
 
+import routes from "./i18n/routes.json";
+import { counterpart } from "./i18n/paths";
 import { usePathname } from "next/navigation";
 
 export default function GlobalHeader() {
   const pathname = usePathname();
   const isJapanese = pathname === "/ja" || pathname.startsWith("/ja/");
 
-  let languageHref = "/ja";
-
-  if (isJapanese) {
-    if (pathname === "/ja/works" || pathname === "/ja/sanity-works") {
-      languageHref = "/projects/botanical-portraits";
-    } else {
-      languageHref = pathname.replace(/^\/ja/, "") || "/";
-    }
+  const languageHref = counterpart(pathname);
+  function keepPosition(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (!routes.includes(isJapanese ? languageHref : pathname)) return;
+    const target = e.currentTarget;
+    target.href = languageHref + window.location.search + window.location.hash;
   }
 
   return (
@@ -28,11 +27,11 @@ export default function GlobalHeader() {
       <nav className="museuGlobalNav">
         {isJapanese ? (
           <>
-            <a href="/ja/works">作品</a>
+            <a href="/ja/projects/botanical-portraits">作品</a>
             <a href="/ja/about">プロフィール</a>
             <a href="/ja/exhibitions">展示・掲載</a>
             <a href="/ja/contact">お問い合わせ</a>
-            <a href={languageHref} className="languageSwitch">
+            <a href={languageHref} className="languageSwitch" onClick={keepPosition}>
               English
             </a>
           </>
@@ -42,7 +41,7 @@ export default function GlobalHeader() {
             <a href="/about">About</a>
             <a href="/exhibitions">Exhibitions</a>
             <a href="/contact">Contact</a>
-            <a href="/ja" className="languageSwitch">
+            <a href={languageHref} className="languageSwitch" onClick={keepPosition}>
               日本語サイト
             </a>
           </>

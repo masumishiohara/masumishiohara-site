@@ -44,7 +44,7 @@ export default function WorksPage() {
               <div className="seriesMeta">
                 <span>{series.code}</span>
                 <h2>{series.title}</h2>
-                <p className="seriesJp">{series.jp}</p>
+                <p className="seriesJp">{series.works.length} {series.works.length === 1 ? "work" : "works"}</p>
                 <p>{series.statement}</p>
               </div>
             </a>

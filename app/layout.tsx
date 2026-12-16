@@ -1,9 +1,11 @@
 import "./globals.css";
+import { siteConfig } from "./site-config";
 import type { Metadata } from "next";
 import GlobalHeader from "./GlobalHeader";
 import SiteDocument from "./SiteDocument";
 import SiteAnalytics from "./SiteAnalytics";
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.siteUrl),
   other: { google: "notranslate" },
   icons: { icon: "/botanical.jpg" },
   title: "Masumi Shiohara | Cultivated Fruit Works",
