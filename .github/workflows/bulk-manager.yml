@@ -1,0 +1,53 @@
+name: Bulk CMS draft editor tests
+on:
+  pull_request:
+    paths:
+      - "app/ja/kanri-demo/bulk/**"
+      - "app/work-series-data.ts"
+      - "tests/bulk_manager.spec.mjs"
+      - "playwright.config.mjs"
+      - ".github/workflows/bulk-manager.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: bulk-cms-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_ENV: "development"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Install test runner only (no repository lockfile change)
+        run: npm install --no-save --no-package-lock @playwright/test@1.66.0
+      - name: Japanese font support for readable screenshots
+        run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+      - run: npx playwright install --with-deps chromium
+      - name: Audit existing original gallery images (read-only)
+        run: node --experimental-strip-types scripts/cms-audit.mjs
+      - name: Typecheck
+        run: npx tsc --noEmit --incremental false
+      - name: Browser tests on local, isolated drafts
+        run: npx playwright test -c playwright.config.mjs
+      - name: Keep traces, screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulk-manager-browser-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
