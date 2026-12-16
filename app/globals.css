@@ -17717,7 +17717,7 @@ body::after,
   .museuGlobalHeader[data-languages] .museuGlobalNav{flex:1 0 100%;justify-content:space-between;gap:12px}
   .museuGlobalHeader[data-languages] .museuGlobalNav>a{white-space:normal;overflow-wrap:anywhere}
   .museuGlobalHeader[data-languages] [data-picker]{position:absolute;inset-inline-end:16px;top:14px}
-  .museuGlobalHeader[data-languages] .museuGlobalNav>.languageSwitch{position:absolute;inset-inline-end:106px;top:14px;padding:7px 10px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav>.languageSwitch{position:absolute;inset-inline-end:100px;top:14px;padding:7px 8px;letter-spacing:0;font-size:13px}
   html:is(:lang(ja),:lang(en)) .museuGlobalHeader[data-languages] .museuGlobalLogo{max-width:calc(100% - 190px)}
   html:has(dialog[open]){overflow:hidden}
 }
