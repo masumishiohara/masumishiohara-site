@@ -16,6 +16,7 @@ type SanityWork = {
   commentEn?: string;
   sortOrder?: number;
   published?: boolean;
+  imageUrl?: string;
   series?: {
     titleJa?: string;
     titleEn?: string;
@@ -24,8 +25,9 @@ type SanityWork = {
 };
 
 const worksQuery =
-  "*[_type == 'work' && published == true] | order(sortOrder asc) {_id, workId, titleJa, titleEn, commentJa, commentEn, sortOrder, published, series->{titleJa, titleEn, seriesId}}";
+"*[_type == 'work' && published == true] | order(sortOrder asc) {_id, workId, titleJa, titleEn, commentJa, commentEn, sortOrder, published, 'imageUrl': image.asset->url, series->{titleJa, titleEn, seriesId}}";
 
+export const dynamic = 'force-dynamic';
 export default async function JapaneseSanityWorksPage() {
   const works = await client.fetch<SanityWork[]>(worksQuery);
 
@@ -61,20 +63,32 @@ export default async function JapaneseSanityWorksPage() {
               background: 'rgba(255,255,255,.02)',
             }}
           >
+            {work.imageUrl && (
+  <img
+    src={work.imageUrl}
+    alt={work.titleJa || work.workId}
+    style={{
+      width: '100%',
+      height: 'auto',
+      display: 'block',
+      marginBottom: 20,
+    }}
+  />
+)}
             <p style={{ color: '#c9a86a', margin: '0 0 10px' }}>
               {work.workId || '作品IDなし'}
             </p>
 
             <h2 style={{ fontSize: 30, fontWeight: 400, margin: '0 0 14px' }}>
-              {work.titleJa || work.titleEn || 'タイトルなし'}
+              {work.titleJa || 'タイトルなし'}
             </h2>
 
             <p style={{ lineHeight: 1.9, color: 'rgba(239,231,216,.78)' }}>
-              {work.commentJa || work.commentEn || 'コメントなし'}
+              {work.commentJa || 'コメントなし'}
             </p>
 
             <p style={{ color: 'rgba(239,231,216,.58)', marginTop: 20 }}>
-              シリーズ：{work.series?.titleJa || work.series?.titleEn || '未設定'}
+              シリーズ：{work.series?.titleJa || '未設定'}
             </p>
 
             <p style={{ color: 'rgba(239,231,216,.58)' }}>

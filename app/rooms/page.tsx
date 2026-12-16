@@ -5,7 +5,7 @@ const rooms = [
     label: "ROOM I",
     code: "MBA-FM",
     title: "Farm",
-    jp: "農園",
+    theme: "Orchard",
     href: "/projects/farm",
     text: "Cultivation, breeding, orchard time, field memory, and the origin of the works.",
   },
@@ -13,7 +13,7 @@ const rooms = [
     label: "ROOM II",
     code: "MBA-FP",
     title: "Fruit Portraits",
-    jp: "果実",
+    theme: "Fruit",
     href: "/projects/botanical-portraits",
     text: "Cultivated fruit presented as portrait, specimen, and pomological form.",
   },
@@ -21,7 +21,7 @@ const rooms = [
     label: "ROOM III",
     code: "MBA-PF",
     title: "Portrait of Fruits",
-    jp: "人物",
+    theme: "Figures",
     href: "/projects/portrait-of-fruits",
     text: "Human presence represented through cultivated fruit forms and symbolic arrangements.",
   },
@@ -29,7 +29,7 @@ const rooms = [
     label: "ROOM IV",
     code: "MBA-AR",
     title: "Archive",
-    jp: "収蔵",
+    theme: "Collection",
     href: "/projects/archive",
     text: "Breeding records, cultivated memory, selected forms, and agricultural time.",
   },
@@ -37,7 +37,7 @@ const rooms = [
     label: "ROOM V",
     code: "MBA-OW",
     title: "Object Works",
-    jp: "object",
+    theme: "Objects",
     href: "/projects/object-works",
     text: "Canvas objects, monochrome forms, vellum works, and material studies.",
   },
@@ -45,7 +45,7 @@ const rooms = [
     label: "CABINET",
     code: "MBA-CB",
     title: "Cabinet",
-    jp: "別室",
+    theme: "Annex",
     href: "/projects/cabinet",
     text: "Reserved works, future series, material studies, and works outside the main sequence.",
   },
@@ -53,7 +53,7 @@ const rooms = [
     label: "RESEARCH",
     code: "MBA-RW",
     title: "Research Wing",
-    jp: "研究棟",
+    theme: "Research",
     href: "/space",
     text: "Framing studies, installation studies, spatial research, and curatorial visualization.",
   },
@@ -75,7 +75,7 @@ export default function RoomsPage() {
 
       <section className="museumSequence">
         <div className="museumSequenceLine">
-          農園 <span /> 果実 <span /> 人物 <span /> 収蔵 <span /> object
+          Orchard <span /> Fruit <span /> Figures <span /> Collection <span /> Objects
         </div>
       </section>
 
@@ -89,7 +89,7 @@ export default function RoomsPage() {
               </div>
 
               <h2 className="museumRoomTitle">{room.title}</h2>
-              <p className="museumRoomJP">{room.jp}</p>
+              <p className="museumRoomJP">{room.theme}</p>
             </div>
 
             <div>
