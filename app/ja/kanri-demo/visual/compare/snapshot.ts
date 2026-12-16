@@ -22,7 +22,7 @@ export function snapshot(html: string) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const root = template.content;
-  root.querySelectorAll("script, noscript").forEach((node) => node.remove());
+  root.querySelectorAll("script, noscript, [data-picker]").forEach((node) => node.remove());
   const main = root.querySelector("main");
   const sheets = Array.from(
     root.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
