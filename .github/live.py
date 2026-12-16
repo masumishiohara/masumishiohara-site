@@ -55,7 +55,17 @@ async def run():
      if path.removeprefix('/ja').startswith('/works/'):
       seq=series[path.split('/')[-1]]
       ok=ok and a[3]==seq[:1]+seq+seq[1:]
-     if n==1:await page.screenshot(path=out/(str(w)+path.replace('/','_')+'.jpg'),quality=72,full_page=True,animations='disabled')
+     if n==1:
+      if path.startswith('/ja'):
+       session=await ctx.new_cdp_session(page)
+       await session.send('DOM.enable')
+       await session.send('CSS.enable')
+       root=(await session.send('DOM.getDocument'))['root']['nodeId']
+       nav=(await session.send('DOM.querySelector',{'nodeId':root,'selector':'nav a'}))['nodeId']
+       fonts=(await session.send('CSS.getPlatformFontsForNode',{'nodeId':nav}))['fonts']
+       ok=ok and any('CJK' in f['familyName'] and f['glyphCount']>0 for f in fonts)
+       await session.detach()
+      await page.screenshot(path=out/(str(w)+path.replace('/','_')+'.jpg'),quality=72,full_page=True,animations='disabled')
      if dest:
       selector='a.languageSwitch' if n=='language' else 'a'
       await page.locator(selector+'[href="'+dest+'"]:visible').first.click(timeout=7000)
