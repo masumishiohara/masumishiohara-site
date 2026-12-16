@@ -24,3 +24,11 @@ for(const path of ["/","/ja","/ja/kanri-demo/visual","/ja/kanri-demo/visual/comp
     await res.body?.cancel();
   });
 }
+for(const prefix of ["","/ja"]){
+  test("Works alias returns an HTTP destination "+prefix, async()=>{
+    const res=await fetch(base+prefix+"/works",{redirect:"manual"});
+    assert.equal(res.status,307);
+    assert.equal(res.headers.get("location"),prefix+"/projects/botanical-portraits");
+    await res.body?.cancel();
+  });
+}
