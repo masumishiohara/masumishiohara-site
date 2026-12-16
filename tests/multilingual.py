@@ -48,7 +48,7 @@ def run(pw,root,attempt,width,work):
     right=t.get_by_label("右の言語")
     for lang in LANGS[1:]:
         right.select_option(lang)
-        assert all(t.locator("textarea").nth(i).input_value().strip() for i in range(6))
+        assert all(t.locator("textarea:not([data-book])").nth(i).input_value().strip() for i in range(6))
         assert t.evaluate("document.documentElement.scrollWidth")<=width
     right.select_option("de")
     t.get_by_text("日本語から翻訳").click()
@@ -56,7 +56,7 @@ def run(pw,root,attempt,width,work):
     t.get_by_placeholder("原本どおりに入力").fill(LATIN)
     t.locator("input[type=file]").first.set_input_files("public/botanical.jpg")
     expect(t.locator("main img").first).to_have_attribute("src",re.compile("^blob:"))
-    t.locator("textarea").first.fill("動作試験 <b>試作</b>")
+    t.locator("textarea:not([data-book])").first.fill("動作試験 <b>試作</b>")
     t.get_by_text("左右で比較する").click()
     for n in (390,1280):
         t.get_by_text(str(n)+"px",exact=True).click()
@@ -64,21 +64,21 @@ def run(pw,root,attempt,width,work):
             frame=t.frame_locator("iframe").nth(i)
             expect(frame.locator("[data-preview=latin]")).to_have_text(LATIN,timeout=30000)
             assert frame.locator("[data-preview=latin]").text_content()==LATIN
-            expect(frame.locator("[data-preview=title]")).to_have_text(t.locator("textarea").nth(i*3).input_value())
+            expect(frame.locator("[data-preview=title]")).to_have_text(t.locator("textarea:not([data-book])").nth(i*3).input_value())
             expect(frame.locator("script,a[href],[data-preview=title] b")).to_have_count(0)
             expect(frame.locator("[data-preview=photo]").first).to_have_attribute("src",re.compile("^blob:"))
             expect(t.locator("iframe").nth(i)).to_have_attribute("width",str(n))
         assert t.evaluate("document.documentElement.scrollWidth")<=width
     t.get_by_text("下書きを保存",exact=True).click()
     expect(t.locator("main [role=status]")).to_contain_text("保存しました")
-    t.locator("textarea").first.fill("履歴2")
+    t.locator("textarea:not([data-book])").first.fill("履歴2")
     t.get_by_text("下書きを保存",exact=True).click()
     expect(t.locator("main [role=status]")).to_contain_text("保存しました")
     first.close()
     first=browser("source")
     t=visit(first,width)
     t.locator("select").first.select_option(work)
-    expect(t.locator("textarea").first).to_have_value("履歴2")
+    expect(t.locator("textarea:not([data-book])").first).to_have_value("履歴2")
     backup(t)
     with t.expect_download() as download:
         t.get_by_text("暗号化してダウンロード").click()
@@ -97,11 +97,11 @@ def run(pw,root,attempt,width,work):
     t.get_by_text("照合して復元").click()
     expect(t.locator("main [role=status]")).to_contain_text("2件の履歴")
     t.locator("select").first.select_option(work)
-    expect(t.locator("textarea").first).to_have_value("履歴2")
+    expect(t.locator("textarea:not([data-book])").first).to_have_value("履歴2")
     expect(t.get_by_placeholder("原本どおりに入力")).to_have_value(LATIN)
     t.locator("summary").first.click()
     t.get_by_text("編集欄に読み込む").last.click()
-    expect(t.locator("textarea").first).to_have_value("動作試験 <b>試作</b>")
+    expect(t.locator("textarea:not([data-book])").first).to_have_value("動作試験 <b>試作</b>")
     other.close()
     assert not errors,errors
     print(attempt,width,work,"OK",flush=True)

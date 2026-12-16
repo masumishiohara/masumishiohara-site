@@ -35,7 +35,7 @@ function snapshot(source: string, lang: string, id: string) {
   template.innerHTML = source;
   const root = template.content;
   root
-    .querySelectorAll("script,noscript,iframe,object,embed,template")
+    .querySelectorAll("script,noscript,iframe,object,embed,template,[data-picker]")
     .forEach((el) => el.remove());
   const css = Array.from(
     root.querySelectorAll('link[rel="stylesheet"]'),
@@ -55,7 +55,7 @@ function snapshot(source: string, lang: string, id: string) {
 
   const label = (text: string) => {
     const key = text.trim();
-    if (!key || lang === "en" || /^(MS-[A-Z]{2}(-\d{3})?|[0-9]+)$/.test(key))
+    if (!key || lang === "en" || lang === "ja" || /^(MS-[A-Z]{2}(-\d{3})?|[0-9]+)$/.test(key))
       return text;
     const translated = translateLabel(key, lang);
     return translated ? text.replace(key, () => translated) : "";
@@ -96,7 +96,7 @@ function snapshot(source: string, lang: string, id: string) {
 
   // The disabled language button identifies the snapshot rather than linking away.
   const button = root.querySelector(".languageSwitch");
-  if (button)
+  if (button && !["en","ja"].includes(lang))
     button.textContent =
       new Intl.DisplayNames([lang], { type: "language" }).of(lang) || lang;
   const home = id === "home";
@@ -117,6 +117,14 @@ function snapshot(source: string, lang: string, id: string) {
   latin.lang = "la";
   latin.dataset.preview = "latin";
   title.after(latin);
+  if (!home) {
+    for (const key of ["fruit", "cultivar", "caption"]) {
+      const line = document.createElement("bdi");
+      line.dataset.book = key;
+      if (key === "caption") copy.after(line);
+      else latin.before(line);
+    }
+  }
   image.setAttribute("data-preview", "photo");
   if (!home) {
     const thumb = Array.from(root.querySelectorAll(".thumb img")).find(
@@ -131,6 +139,10 @@ function snapshot(source: string, lang: string, id: string) {
     <meta http-equiv="Content-Security-Policy" content="${policy}">
     <meta name="referrer" content="no-referrer">${css}
     <style>html{scroll-behavior:auto!important;scrollbar-width:none}::-webkit-scrollbar{display:none}
+    .workCard,.featuredText{min-width:0}
+    [data-preview=title],[data-preview=latin],[data-preview=body],[data-book]{overflow-wrap:anywhere}
+    [data-book]{display:block;white-space:pre-wrap;margin-block:10px;line-height:1.65;font-size:14px}
+    [data-book]:empty{display:none}
     [data-preview=latin]{display:block;white-space:pre-wrap;text-transform:none;margin-block:12px;font-size:14px;line-height:1.5}
     [data-preview=latin]:empty{display:none} [data-preview=body]{white-space:pre-line}</style>
     </head><body>${blocks.map((el) => el.outerHTML).join("")}</body></html>`;
@@ -161,7 +173,7 @@ function Frame({ draft, lang, width }: Props) {
         s.works.some((work) => work.id === id),
       );
       if (id !== "home" && !series) throw Error();
-      const response = await fetch(series ? "/works/" + series.slug : "/", {
+      const response = await fetch((lang === "ja" ? "/ja" : "") + (series ? "/works/" + series.slug : (lang === "ja" ? "" : "/")), {
         signal: ctrl.signal,
         mode: "same-origin",
         redirect: "error",
@@ -184,13 +196,24 @@ function Frame({ draft, lang, width }: Props) {
     doc.querySelector('[data-preview="title"]')!.textContent =
       copy?.title ?? "";
     doc.querySelector('[data-preview="body"]')!.textContent = copy?.body ?? "";
-    doc.querySelector('[data-preview="latin"]')!.textContent = latin;
+    const scientific = doc.querySelector('[data-preview="latin"]')!;
+    scientific.replaceChildren();
+    latin.split(/<i>([^<>]+)<\/i>/g).forEach((part,i) => {
+      const el = i % 2 ? doc.createElement("i") : doc.createTextNode("");
+      el.textContent = part;
+      scientific.append(el);
+    });
+    if (!latin) scientific.replaceChildren();
+    for (const key of ["fruit","cultivar","caption"] as const) {
+      const el=doc.querySelector('[data-book="'+key+'"]');
+      if (el) el.textContent=copy?.[key] ?? "";
+    }
     doc
       .querySelectorAll<HTMLImageElement>('[data-preview="photo"]')
       .forEach((img) => {
         img.alt = copy?.alt ?? "";
       });
-  }, [doc, copy?.title, copy?.body, copy?.alt, latin]);
+  }, [doc, copy, latin]);
 
   useEffect(() => {
     if (!doc) return;
