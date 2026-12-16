@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { japanesePath } from "./paths";
 
 type Catalog = Record<string, string>;
@@ -15,10 +15,11 @@ export function renderJapanese(node: ReactNode, dictionary: Catalog): ReactNode 
     if (/[A-Za-z]/.test(key)) throw new Error("Missing Japanese copy: " + key);
     return value;
   }
-  function visit(item: ReactNode): ReactNode {
-    if (typeof item === "string") return translated(item);
-    if (Array.isArray(item)) return item.map(visit);
-    if (!isValidElement<Record<string, any>>(item) || item.type === "style") return item;
+  function visit(value: ReactNode): ReactNode {
+    if (typeof value === "string") return translated(value);
+    if (Array.isArray(value)) return value.map(visit);
+    if (!isValidElement(value) || value.type === "style") return value;
+    const item = value as ReactElement<Record<string, unknown> & { children?: ReactNode; dangerouslySetInnerHTML?: { __html: string } }>;
     if (item.type === "script") {
       if (item.props.type !== "application/ld+json") return item;
       const schema = JSON.parse(item.props.dangerouslySetInnerHTML.__html);

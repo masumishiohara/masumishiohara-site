@@ -4,13 +4,15 @@ import { pageMetadata } from "../../../i18n/metadata";
 import catalog from "../../../i18n/botany.json";
 import { notFound } from "next/navigation";
 
-type Props = { params: { slug: string } };
-export function generateMetadata({params}: Props) {
-  const project = projects.find(item => item.slug === params.slug);
+type Props = { params: Promise<{ slug: string }> };
+export async function generateMetadata({params}: Props) {
+  const {slug} = await params;
+  const project = projects.find(item => item.slug === slug);
   if (!project) notFound();
-  return pageMetadata("/projects/" + params.slug, catalog[project.title]);
+  return pageMetadata("/projects/" + slug, catalog[project.title]);
 }
-export default function Page({params}: Props) {
-  if (!projects.some(item => item.slug === params.slug)) notFound();
-  return <ProjectView japanese params={params} />;
+export default async function Page({params}: Props) {
+  const {slug} = await params;
+  if (!projects.some(item => item.slug === slug)) notFound();
+  return <ProjectView japanese params={{slug}} />;
 }

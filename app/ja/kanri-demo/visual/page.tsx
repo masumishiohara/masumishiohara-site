@@ -14,7 +14,7 @@ export default async function Editor() {
     // Keep the successful PR #44 404 security hold until credentials exist.
     // Even when enabled, reject noncanonical domains and Vercel Preview.
     if (!isOwnerAuthConfigured() ||
-        !isCorrectAuthHost(headers().get("host"))) notFound();
+        !isCorrectAuthHost((await headers()).get("host"))) notFound();
 
     // Authentication is checked on the server for every visit, including
     // compare/page.tsx which reexports this component and its dynamic flag.

@@ -7,20 +7,32 @@
     "start": "next start"
   },
   "dependencies": {
-    "@sanity/image-url": "^2.1.1",
-    "@types/node": "^20.0.0",
-    "@types/react": "^18.0.0",
-    "@vercel/analytics": "^2.0.1",
-    "autoprefixer": "^10.4.20",
-    "next": "14.2.5",
-    "next-sanity": "^9.12.3",
-    "postcss": "^8.4.47",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "sanity": "^3.99.0",
-    "styled-components": "^6.4.3",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5.0.0",
-    "next-auth": "4.24.15"
+    "@sanity/client": "8.18.0",
+    "@vercel/analytics": "2.0.1",
+    "next": "16.5.2",
+    "next-auth": "4.24.15",
+    "next-sanity": "13.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "7.1.0",
+    "styled-components": "6.7.0"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@vercel/frameworks@3.35.2": {
+      "js-yaml": "3.15.3",
+      "smol-toml": "1.9.1"
+    },
+    "@oclif/core@4.14.0": {
+      "minimatch": "11.0.13"
+    }
   }
 }

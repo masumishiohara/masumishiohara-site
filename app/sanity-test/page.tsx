@@ -5,6 +5,7 @@ const client = createClient({
   dataset: 'production',
   apiVersion: '2024-01-01',
   useCdn: false,
+  perspective: 'published',
 });
 
 type SanityWork = {
@@ -24,7 +25,7 @@ type SanityWork = {
 };
 
 const worksQuery = groq`
-  *[_type == "work"] | order(sortOrder asc) {
+  *[_type == "work" && published == true] | order(sortOrder asc) {
     _id,
     workId,
     titleJa,

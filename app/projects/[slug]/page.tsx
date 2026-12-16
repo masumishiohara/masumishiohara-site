@@ -1,4 +1,4 @@
 import ProjectView from "./ProjectView";
-export default function ProjectPage({ params }: { params: { slug: string } }) {
-  return <ProjectView params={params} />;
+export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
+  return <ProjectView params={await params} />;
 }
