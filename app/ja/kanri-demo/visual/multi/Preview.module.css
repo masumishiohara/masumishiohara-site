@@ -1,0 +1,32 @@
+.box {
+  width: 100%;
+  min-width: 0;
+  color: #e5d9c7;
+  background: #050403;
+  overflow: hidden;
+}
+
+.box p {
+  margin: 0;
+  padding: 1.5rem;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.viewport {
+  position: relative;
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.viewport iframe {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  border: 0;
+  background: #050403;
+  transform-origin: top left;
+}
