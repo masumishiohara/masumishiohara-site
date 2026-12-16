@@ -4,15 +4,16 @@ import { japaneseView } from "../../../i18n/catalog";
 import { pageMetadata } from "../../../i18n/metadata";
 import { notFound } from "next/navigation";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 export function generateStaticParams() {
   return workSeries.map(({slug}) => ({slug}));
 }
-export function generateMetadata({params}: Props) {
-  const series = workSeries.find(item => item.slug === params.slug);
+export async function generateMetadata({params}: Props) {
+  const {slug} = await params;
+  const series = workSeries.find(item => item.slug === slug);
   if (!series) notFound();
-  return pageMetadata("/works/" + params.slug, series.jp, series.heroImage);
+  return pageMetadata("/works/" + slug, series.jp, series.heroImage);
 }
-export default function Page(props: Props) {
-  return japaneseView(Series(props));
+export default async function Page(props: Props) {
+  return japaneseView(await Series(props));
 }
