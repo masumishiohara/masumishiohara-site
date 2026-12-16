@@ -30,7 +30,7 @@ def compare(t,name):
     t.wait_for_timeout(500)
     t.locator('iframe').first.evaluate('e=>e.parentElement.parentElement.parentElement.parentElement.scrollIntoView({block:"center"})')
     t.wait_for_timeout(300)
-    t.screenshot(path=str(Path(sys.argv[2])/(name+'.png')))
+    t.locator('iframe').first.locator('../../../..').screenshot(path=str(Path(sys.argv[2])/(name+'.png')))
     t.get_by_text('比較を閉じる').click()
 with tempfile.TemporaryDirectory() as root,sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=shutil.which('chromium'))
