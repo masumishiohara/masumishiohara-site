@@ -1,0 +1,22 @@
+name: PR61 public site checks
+on:
+  push:
+    branches: [qa/pr61-live-d40ee34]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install playwright==1.56.0
+      - run: python -u .github/live.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-checks
+          path: evidence/
+          retention-days: 7
