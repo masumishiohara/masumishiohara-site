@@ -4,7 +4,7 @@ import home from "../../../../i18n/home.json";
 import homeWords from "./home.json";
 import workWords from "./works.json";
 
-export type Copy = { title: string; body: string; alt: string };
+export type Copy = { title: string; body: string; alt: string; fruit?: string; cultivar?: string; caption?: string };
 export type Draft = {
   id: string;
   photo: Blob | null;
@@ -130,6 +130,7 @@ export function validateDraft(d: unknown): asserts d is Draft {
     !entries.some((e) => o.id === e.id) ||
     typeof o.latin !== "string" ||
     o.latin.length > 500 ||
+    /[<>]/.test(o.latin.replace(/<i>[^<>]+<\/i>/g, "")) ||
     !o.copy?.ja ||
     !o.copy.en
   )
@@ -151,7 +152,12 @@ export function validateDraft(d: unknown): asserts d is Draft {
       typeof c.alt !== "string" ||
       c.title.length > 500 ||
       c.body.length > 20000 ||
-      c.alt.length > 1000
+      c.alt.length > 1000 ||
+      (["fruit","cultivar","caption"] as const).some(k => {
+        const value = c[k];
+        return value !== undefined && (typeof value !== "string" ||
+          value.length > (k === "caption" ? 20000 : 500));
+      })
     )
       bad();
   }

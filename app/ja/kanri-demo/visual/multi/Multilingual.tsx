@@ -174,7 +174,7 @@ export default function Multilingual() {
           : from[field]
             ? dest[field]
             : "";
-      write(target, translated);
+      write(target, { ...text(target), ...translated });
       say(
         "翻訳案を作成しました。固有名詞と表記を確認してから保存してください。",
       );
@@ -302,7 +302,7 @@ export default function Multilingual() {
               公開写真に戻す
             </button>
             <label>
-              学名（翻訳対象外）
+              学名（翻訳対象外）<small>斜体の部分だけ &lt;i&gt; と &lt;/i&gt; で囲めます。</small>
               <input
                 dir="ltr"
                 spellCheck={false}
@@ -401,11 +401,24 @@ export default function Multilingual() {
                     />
                   </label>
                 ))}
+                {draft.id !== "home" && (
+                  <fieldset>
+                    <legend>写真集の追記（手入力・自動翻訳の対象外）</legend>
+                    {([["fruit","果物名"],["cultivar","品種名"],["caption","キャプション"]] as const).map(([k,name]) => (
+                      <label key={k}>{name}
+                        <textarea data-book={k} dir="auto" lang={l}
+                          rows={k==="caption"?5:2} maxLength={k==="caption"?20000:500}
+                          value={text(l)[k] ?? ""}
+                          onChange={e=>write(l,{...text(l),[k]:e.target.value})} />
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
                 <button
                   disabled={!builtIn.includes(l)}
                   onClick={() => {
-                    if (confirm("この言語の編集を初期原稿に戻しますか？"))
-                      write(l, original(draft.id, l));
+                    if (confirm("見出し・本文・画像の説明を戻しますか？ 写真集の追記は残ります。"))
+                      write(l, { ...text(l), ...original(draft.id, l) });
                   }}
                 >
                   初期原稿に戻す
@@ -417,7 +430,7 @@ export default function Multilingual() {
         <section className={s.preview}>
           <h2>03　公開レイアウトで比較</h2>
           <p>
-            下書きは選択中の1作品だけに適用します。スマホでは公開版の仕様により、シリーズの2作品目以降の説明は非表示です。追加言語で対訳のない周辺文は省略します。
+            下書きは選択中の1作品だけに適用します。写真集の追記は既存原稿と別に表示します。スマホで既存の説明が非表示の場合も追記は読めます。追加言語で対訳のない周辺文は省略します。
           </p>
           <div className={s.row}>
             {[320, 390, 768, 1280].map((n) => (
