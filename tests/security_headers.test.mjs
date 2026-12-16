@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const port=Number(process.env.TEST_PORT || 3610);
 assert(Number.isInteger(port) && port>=1024 && port<=65535);
 const base="http://127.0.0.1:"+port;
-for(const path of ["/","/ja","/ja/kanri-demo/visual","/ja/kanri-demo/visual/compare","/api/auth/session","/api/auth/providers"]){
+for(const path of ["/","/ja","/ja/kanri-demo/visual","/ja/kanri-demo/visual/compare","/ja/kanri-demo/visual/multi","/api/auth/session","/api/auth/providers"]){
   test("Local anonymous response "+path, async()=>{
     const res=await fetch(base+path,{redirect:"manual"});
     const h=name=>res.headers.get(name) || "";

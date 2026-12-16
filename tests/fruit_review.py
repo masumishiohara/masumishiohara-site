@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory() as root,sync_playwright() as pw:
     for lang in ['ja','en']:
         page=c.new_page()
         page.goto(base+('/ja' if lang=='ja' else '')+'/works/canvas-botanical-studies')
-        page.evaluate("async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()}))}")
+        page.evaluate("async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>{const pic=new Image();pic.src=i.src;return pic.decode()}))}")
         for w in sizes:
             page.set_viewport_size({'width':w,'height':844 if w<701 else 900})
             baseline[lang,w]=stable(page.evaluate(measure))

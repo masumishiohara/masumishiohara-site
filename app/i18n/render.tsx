@@ -17,7 +17,16 @@ export function renderJapanese(node: ReactNode, dictionary: Catalog): ReactNode 
   }
   function visit(value: ReactNode): ReactNode {
     if (typeof value === "string") return translated(value);
-    if (Array.isArray(value)) return value.map(visit);
+    if (Array.isArray(value)) {
+      // React 19 treats cloned static JSX siblings as a new list. Keep
+      // explicit artwork keys and give only unkeyed siblings a stable slot.
+      return value.map((child, index) => {
+        const result = visit(child);
+        return isValidElement(result) && result.key == null
+          ? cloneElement(result, { key: `ja-static-${index}` })
+          : result;
+      });
+    }
     if (!isValidElement(value) || value.type === "style") return value;
     const item = value as ReactElement<Record<string, unknown> & { children?: ReactNode; dangerouslySetInnerHTML?: { __html: string } }>;
     if (item.type === "script") {
