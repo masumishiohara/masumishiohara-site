@@ -17702,3 +17702,25 @@ body::after,
 .museumHero:has(+ .museumSequence) h1 {
   overflow-wrap: anywhere;
 }
+
+/* Public language controls. Keep narrow headers within the viewport. */
+.museuGlobalHeader[data-languages] .museuGlobalNav{flex-wrap:wrap;min-width:0}
+.museuGlobalHeader[data-languages] [data-picker]{display:inline-flex;align-items:center}
+.destinationLanguage{font:500 10px/1.3 system-ui,sans-serif;letter-spacing:.05em;vertical-align:super;margin-inline-start:5px;color:#d6b77f}
+@media(max-width:960px){
+  .museuGlobalHeader[data-languages]{padding:18px clamp(16px,4vw,36px);gap:12px;flex-wrap:wrap}
+  .museuGlobalHeader[data-languages] .museuGlobalNav{gap:8px 14px}
+}
+@media(max-width:740px){
+  .museuGlobalHeader[data-languages]{position:relative;padding:14px 16px 18px;gap:14px}
+  .museuGlobalHeader[data-languages] .museuGlobalLogo{display:flex;align-items:center;max-width:calc(100% - 150px);min-height:38px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav{flex:1 0 100%;justify-content:space-between;gap:12px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav>a{white-space:normal;overflow-wrap:anywhere}
+  .museuGlobalHeader[data-languages] [data-picker]{position:absolute;inset-inline-end:16px;top:14px}
+  .museuGlobalHeader[data-languages] .museuGlobalNav>.languageSwitch{position:absolute;inset-inline-end:100px;top:14px;padding:7px 8px;letter-spacing:0;font-size:13px}
+  html:is(:lang(ja),:lang(en)) .museuGlobalHeader[data-languages] .museuGlobalLogo{max-width:calc(100% - 190px)}
+  html:has(dialog[open]){overflow:hidden}
+}
+html:not(:lang(en)):not(:lang(ja)) main :is(h1,h2,h3,p,a,span,div){overflow-wrap:anywhere;min-width:0}
+html:is(:lang(ar),:lang(hi)) main :is(h1,h2,h3,p,a,span,div),html:is(:lang(ar),:lang(hi)) .museuGlobalNav>a{letter-spacing:normal!important;line-height:1.45!important}
+html[dir="rtl"] main img{direction:ltr}
